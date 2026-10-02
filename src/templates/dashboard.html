@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import kpi, bar_row %}
+
+{% block title %}Dashboard &middot; Hogwarts Farm{% endblock %}
+
+{% block content %}
+
+<div class="page-head mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Farm Dashboard</h1>
+        <p class="text-muted mb-0">
+            Welcome back, {{ current_user.username }}. Here is where the venture stands.
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/financials/" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Record money
+        </a>
+        <a href="/animals/" class="btn btn-outline-secondary">
+            <i class="bi bi-piggy-bank"></i> Herd
+        </a>
+    </div>
+</div>
+
+{# ---------------------------------------------------------------- #
+   headline money. the sign is spelled out, not just coloured, so the
+   profit/loss reading does not depend on being able to see red or green.
+#}
+<div class="row g-3 mb-4">
+    {{ kpi(
+        summary.label ~ " (all time)",
+        summary.net_profit | signed_money,
+        "bi-graph-up-arrow" if summary.is_profit else ("bi-graph-down-arrow" if summary.is_loss else "bi-dash-circle"),
+        "success" if summary.is_profit else ("danger" if summary.is_loss else "secondary"),
+        "Margin " ~ (summary.margin | percent) if summary.margin is not none else "No revenue yet"
+    ) }}
+    {{ kpi("Total Revenue", summary.total_revenue | money, "bi-arrow-up-right", "success",
+           summary.revenue_count ~ (' sale' if summary.revenue_count == 1 else ' sales')) }}
+    {{ kpi("Total Expenses", summary.total_expenses | money, "bi-arrow-down-right", "danger",
+           summary.expense_count ~ (' entry' if summary.expense_count == 1 else ' entries')) }}
+    {{ kpi("Active Animals", total_animals, "bi-piggy-bank", "primary",
+           (average_weight | round(1) | string + ' kg avg' if average_weight else 'No weights logged')) }}
+</div>
+
+{# this month vs this year - the short horizons you actually steer by #}
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-uppercase small text-muted fw-semibold mb-3">
+                    <i class="bi bi-calendar-month"></i> This month
+                </h6>
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="small text-muted">In</div>
+                        <div class="fs-5 fw-bold text-success">{{ month_revenue | money }}</div>
+                    </div>
+                    <div>
+                        <div class="small text-muted">Out</div>
+                        <div class="fs-5 fw-bold text-danger">{{ month_expenses | money }}</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="small text-muted">Net</div>
+                        <div class="fs-5 fw-bold {{ 'text-success' if month_net >= 0 else 'text-danger' }}">
+                            {{ month_net | signed_money }}
+                        </div>
+                    </div>
+                </div>
+                <hr class="my-3">
+                <div class="d-flex justify-content-between small">
+                    <span class="text-muted">Year to date ({{ today.year }})</span>
+                    <span>
+                        <span class="text-success">{{ year_summary.total_revenue | money }}</span>
+                        <i class="bi bi-dash"></i>
+                        <span class="text-danger">{{ year_summary.total_expenses | money }}</span>
+                        <i class="bi bi-arrow-right"></i>
+                        <span class="fw-bold {{ 'text-success' if year_summary.net_profit >= 0 else 'text-danger' }}">
+                            {{ year_summary.net_profit | signed_money }}
+                        </span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-uppercase small text-muted fw-semibold mb-3">
+                    <i class="bi bi-clipboard-data"></i> Herd status
+                </h6>
+                <div class="row text-center g-2">
+                    {% for status in status_counts %}
+                    <div class="col">
+                        <div class="fs-4 fw-bold status-{{ status.name | lower }}">{{ status_counts[status] }}</div>
+                        <div class="small text-muted">{{ status.label }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <hr class="my-3">
+                <a href="/animals/" class="btn btn-sm btn-outline-primary w-100">
+                    <i class="bi bi-list-ul"></i> Manage the herd
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    {# ------------------------------------------------- monthly chart #}
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-bar-chart-line text-primary"></i> Last 12 months</h5>
+                    <span class="small text-muted">Revenue vs expenses</span>
+                </div>
+                {% include "partials/monthly_chart.html" %}
+            </div>
+        </div>
+    </div>
+
+    {# --------------------------------------- expense category breakdown #}
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="mb-3 fw-bold"><i class="bi bi-pie-chart text-danger"></i> Where the money goes</h5>
+                {% set non_zero = expense_breakdown | selectattr('total', 'gt', 0) | list %}
+                {% if non_zero %}
+                    {% set max_total = non_zero[0].total %}
+                    {% for item in non_zero %}
+                        {{ bar_row(item, max_total, 'expense') }}
+                    {% endfor %}
+                {% else %}
+                <p class="text-muted mb-0">
+                    <i class="bi bi-info-circle"></i> No expenses recorded yet. Head to
+                    <a href="/financials/">Financials</a> to log your first one.
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {# ------------------------------------------------- recent activity #}
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-clock-history text-primary"></i> Recent activity</h5>
+                    <a href="/financials/" class="btn btn-sm btn-outline-secondary">View all</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>Detail</th>
+                                <th class="text-end">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in transactions %}
+                            <tr>
+                                <td class="text-nowrap">{{ t.date }}</td>
+                                <td>
+                                    {% if t.kind == 'revenue' %}
+                                    <span class="badge bg-success-subtle text-success-emphasis">
+                                        <i class="bi bi-arrow-up-right"></i> Revenue
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-danger-subtle text-danger-emphasis">
+                                        <i class="bi bi-arrow-down-right"></i> Expense
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="fw-semibold">{{ t.label }}</span>
+                                    {% if t.counterparty %}
+                                    <span class="text-muted small">&middot; {{ t.counterparty }}</span>
+                                    {% endif %}
+                                    {% if t.description %}
+                                    <div class="small text-muted">{{ t.description }}</div>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end fw-bold {{ 'text-success' if t.kind == 'revenue' else 'text-danger' }}">
+                                    {{ t.signed_amount | signed_money }}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted">
+                                    Nothing recorded yet. Add an expense or a sale to get started.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

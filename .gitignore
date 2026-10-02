@@ -15,16 +15,81 @@
 # ignore all the databases
 instance/
 *.db_sqlite3
+# the dev sqlite database and any throwaway test databases
+*.db
+*.sqlite
+*.sqlite3
+# python bytecode caches
+*__pycache__/
+*.py[cod]
+
+# uploads written at runtime (profile pictures, sale photos, ...)
+media/
 
 # my secrets
+# ---------------------------------------------------------------------------
+# .env holds SECRET_KEY (which signs the session cookie) and the seed account
+# passwords. it must never be committed.
 .env
+# any other environment variant (.env.local, .env.production, ...) is just as
+# dangerous. .env-example is the committed template and stays tracked.
+.env.*
+!.env.example
+!.env-example
+
+# private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.der
+*.jks
+*.keystore
+id_rsa
+id_rsa.*
+id_ed25519
+id_ecdsa
+id_dsa
+
+# credential stores and keyfiles that are easy to commit by accident
+credentials.json
+secrets.json
+secrets.yaml
+secrets.yml
+.netrc
+.npmrc
+.pgpass
+.aws/
+.ssh/
 
 # ignore my virtual environment
 .venv/
-*__pycache__
+venv/
+env/
+
+# test and coverage artefacts
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# the compiled css is committed on purpose: the app should look right on a fresh
+# clone without anyone having to install libsass first.
+# regenerate with: python scripts/build_css.py
 
 # ignore all the logs
 # logs/**/*.log
 # logs/**/*.json
+
+# os / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
 
 docs/

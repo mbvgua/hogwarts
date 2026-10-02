@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in &middot; Hogwarts Farm{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5 col-lg-4">
+        <div class="card border-0 shadow-sm auth-card">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <i class="bi bi-shield-lock auth-icon"></i>
+                    <h3 class="fw-bold mt-2 mb-1">Sign in</h3>
+                    <p class="text-muted small mb-0">Access your farm records and finances</p>
+                </div>
+
+                {% if error %}
+                <div class="alert alert-danger py-2 small" role="alert">
+                    <i class="bi bi-exclamation-octagon-fill"></i> {{ error }}
+                </div>
+                {% endif %}
+
+                <form action="/login" method="POST" novalidate>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="username">Username or email</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-person"></i></span>
+                            <input type="text" class="form-control" id="username" name="username" required
+                                   autofocus value="{{ username or '' }}" placeholder="farmer123">
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold" for="password">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-key"></i></span>
+                            <input type="password" class="form-control" id="password" name="password" required
+                                   placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;">
+                        </div>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-dark">Sign in</button>
+                    </div>
+                </form>
+
+                <p class="text-center small text-muted mt-3 mb-0">
+                    No account yet? <a href="/register" class="fw-semibold">Register as a farmer</a>
+                </p>
+            </div>
+        </div>
+
+        {# hint only when running the shipped seed credentials on a dev machine #}
+        {% if current_user is none %}
+        <p class="text-center small text-muted mt-3">
+            <i class="bi bi-info-circle"></i>
+            Run <code>python scripts/seed.py</code> to create the default admin and farmer accounts.
+        </p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

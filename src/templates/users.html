@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Users &middot; Hogwarts Farm{% endblock %}
+
+{% block content %}
+
+<div class="page-head mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">User Management</h1>
+        <p class="text-muted mb-0">
+            {{ active_count }} active of {{ total_count }} &middot; {{ admin_count }} admin
+            {{ 'account' if admin_count == 1 else 'accounts' }}
+        </p>
+    </div>
+    <a href="/register" class="btn btn-outline-secondary">
+        <i class="bi bi-person-plus"></i> Add via registration
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Registered</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr class="{{ 'opacity-50' if not u.is_active }}">
+                    <td>
+                        <span class="fw-semibold">{{ u.username }}</span>
+                        {% if u.id == current_user.id %}
+                            <span class="badge bg-info-subtle text-info-emphasis ms-1">you</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">{{ u.email }}</td>
+                    <td>
+                        {% if u.id == current_user.id %}
+                            <span class="badge bg-warning text-dark">{{ u.role.value }}</span>
+                        {% else %}
+                        <form action="/users/{{ u.id }}/role" method="POST" class="d-flex gap-1">
+                            <select name="role" class="form-select form-select-sm w-auto" aria-label="Role for {{ u.username }}">
+                                {% for role in roles %}
+                                <option value="{{ role.value }}" {{ 'selected' if u.role == role }}>{{ role.value }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Set</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if u.is_active %}
+                            <span class="badge bg-success-subtle text-success-emphasis">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary-emphasis">Deactivated</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted text-nowrap">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+                    <td class="text-end text-nowrap">
+                        {% if u.id != current_user.id %}
+                        <form action="/users/{{ u.id }}/toggle" method="POST" class="d-inline">
+                            <button type="submit" class="btn btn-sm {{ 'btn-outline-warning' if u.is_active else 'btn-outline-success' }}">
+                                {{ 'Deactivate' if u.is_active else 'Reactivate' }}
+                            </button>
+                        </form>
+                        <form action="/users/{{ u.id }}/delete" method="POST" class="d-inline"
+                              onsubmit="return confirm('Permanently delete {{ u.username }}?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted small">&mdash;</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="alert alert-info mt-3 small">
+    <i class="bi bi-shield-lock"></i>
+    <strong>Admin</strong> has full access including this page.
+    <strong>Farmer</strong> can record animals, expenses and sales but cannot manage users.
+    The last active admin cannot be demoted or deactivated, so the farm cannot lock itself out.
+</div>
+
+{% endblock %}

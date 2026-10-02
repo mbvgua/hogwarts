@@ -1,0 +1,402 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import bar_row %}
+
+{% block title %}Financials &middot; Hogwarts Farm{% endblock %}
+
+{% block content %}
+
+<div class="page-head mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Money In, Money Out</h1>
+        <p class="text-muted mb-0">
+            {% if is_filtered %}
+                Showing the selected period.
+            {% else %}
+                All time. Use the date filter to narrow it down.
+            {% endif %}
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#addExpenseModal">
+            <i class="bi bi-dash-circle"></i> Add Expense
+        </button>
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addRevenueModal">
+            <i class="bi bi-plus-circle"></i> Add Revenue
+        </button>
+    </div>
+</div>
+
+{# ------------------------------------------------------------------ #
+   the headline answer to "am I making or losing money"
+#}
+<div class="card border-0 shadow-sm mb-4 profit-banner {{ 'is-profit' if summary.is_profit else ('is-loss' if summary.is_loss else 'is-even') }}">
+    <div class="card-body">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-4">
+                <div class="text-uppercase small fw-semibold opacity-75">
+                    Net {{ summary.label }}
+                    {% if is_filtered %}&middot; filtered period{% else %}&middot; all time{% endif %}
+                </div>
+                <div class="display-6 fw-bold lh-1 mt-1">{{ summary.net_profit | signed_money }}</div>
+                <div class="small mt-1 opacity-75">
+                    {% if summary.margin is not none %}
+                        Margin {{ summary.margin | percent }} of revenue
+                    {% else %}
+                        Margin unavailable &mdash; no revenue in this period
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="small opacity-75"><i class="bi bi-arrow-up-right"></i> Revenue</div>
+                <div class="h3 fw-bold mb-0">{{ summary.total_revenue | money }}</div>
+                <div class="small opacity-75">{{ summary.revenue_count }} recorded</div>
+            </div>
+            <div class="col-lg-4">
+                <div class="small opacity-75"><i class="bi bi-arrow-down-right"></i> Expenses</div>
+                <div class="h3 fw-bold mb-0">{{ summary.total_expenses | money }}</div>
+                <div class="small opacity-75">{{ summary.expense_count }} recorded</div>
+            </div>
+        </div>
+
+        {# a single stacked bar: how much of every shilling went where #}
+        <div class="progress mt-3 money-split" role="img"
+             aria-label="Revenue versus expenses">
+            <div class="progress-bar bg-success"
+                 style="width: {{ (summary.total_revenue / (summary.total_revenue + summary.total_expenses) * 100) if (summary.total_revenue + summary.total_expenses) else 50 }}%"></div>
+            <div class="progress-bar bg-danger"
+                 style="width: {{ (summary.total_expenses / (summary.total_revenue + summary.total_expenses) * 100) if (summary.total_revenue + summary.total_expenses) else 50 }}%"></div>
+        </div>
+    </div>
+</div>
+
+{# --------------------------------------------------- date range filter #}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form method="GET" action="/financials/" class="row g-2 align-items-end">
+            <div class="col-12">
+                <label class="form-label small fw-semibold text-muted text-uppercase">
+                    <i class="bi bi-funnel"></i> Period
+                </label>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label class="form-label small fw-semibold" for="start">From</label>
+                <input type="date" class="form-control {{ 'is-invalid' if range_errors.start }}" id="start"
+                       name="start" value="{{ range_start }}">
+                {% if range_errors.start %}
+                <div class="invalid-feedback d-block">{{ range_errors.start }}</div>
+                {% endif %}
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label class="form-label small fw-semibold" for="end">To</label>
+                <input type="date" class="form-control {{ 'is-invalid' if range_errors.end }}" id="end"
+                       name="end" value="{{ range_end }}">
+                {% if range_errors.end %}
+                <div class="invalid-feedback d-block">{{ range_errors.end }}</div>
+                {% endif %}
+            </div>
+            <div class="col-lg-3">
+                {# space for a second line of validation feedback #}
+            </div>
+            <div class="col-lg-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">
+                    <i class="bi bi-search"></i> Apply
+                </button>
+                {% if is_filtered %}
+                <a href="/financials/" class="btn btn-outline-secondary">Clear</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+{# ------------------------------------------------------------ chart #}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-bar-chart-line text-primary"></i> Last 12 months</h5>
+        </div>
+        {% include "partials/monthly_chart.html" %}
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="mb-3 fw-bold"><i class="bi bi-pie-chart text-danger"></i> Expenses by category</h5>
+                {% set non_zero = expense_breakdown | selectattr('total', 'gt', 0) | list %}
+                {% if non_zero %}
+                    {% for item in non_zero %}{{ bar_row(item, non_zero[0].total, 'expense') }}{% endfor %}
+                {% else %}
+                <p class="text-muted mb-0"><i class="bi bi-info-circle"></i> No expenses in this period.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h5 class="mb-3 fw-bold"><i class="bi bi-pie-chart text-success"></i> Revenue by source</h5>
+                {% set earned = revenue_breakdown | selectattr('total', 'gt', 0) | list %}
+                {% if earned %}
+                    {% for item in earned %}{{ bar_row(item, earned[0].total, 'revenue') }}{% endfor %}
+                {% else %}
+                <p class="text-muted mb-0"><i class="bi bi-info-circle"></i> No revenue in this period.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ------------------------------------------------------------ ledgers #}
+<ul class="nav nav-tabs mb-3" id="financialTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active fw-semibold" id="expenses-tab" data-bs-toggle="tab"
+                data-bs-target="#expenses-pane" type="button">
+            <i class="bi bi-arrow-down-right text-danger"></i> Expenses ({{ expenses | length }})
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold" id="revenues-tab" data-bs-toggle="tab"
+                data-bs-target="#revenues-pane" type="button">
+            <i class="bi bi-arrow-up-right text-success"></i> Revenue ({{ revenues | length }})
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="financialTabsContent">
+    <div class="tab-pane fade show active" id="expenses-pane" role="tabpanel">
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th>Animal</th>
+                            <th class="text-end">Amount</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for expense in expenses %}
+                        <tr>
+                            <td class="text-nowrap">{{ expense.date }}</td>
+                            <td><span class="badge bg-warning-subtle text-warning-emphasis">{{ expense.category.label }}</span></td>
+                            <td>{{ expense.description or '-' }}</td>
+                            <td>
+                                {% if expense.animal %}
+                                <a href="/animals/{{ expense.animal.id }}" class="small">{{ expense.animal.tag_number }}</a>
+                                {% else %}
+                                <span class="text-muted small">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end fw-bold text-danger">{{ expense.amount | money }}</td>
+                            <td class="text-end">
+                                <form action="/financials/expense/delete/{{ expense.id }}" method="POST" class="d-inline"
+                                      onsubmit="return confirm('Delete this expense?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="text-center py-4 text-muted">No expenses in this period.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                    {% if expenses %}
+                    <tfoot class="table-light">
+                        <tr>
+                            <th colspan="4" class="text-end">Total</th>
+                            <th class="text-end text-danger">{{ summary.total_expenses | money }}</th>
+                            <th></th>
+                        </tr>
+                    </tfoot>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-pane fade" id="revenues-pane" role="tabpanel">
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Source</th>
+                            <th>Buyer</th>
+                            <th>Description</th>
+                            <th>Animal</th>
+                            <th class="text-end">Amount</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for revenue in revenues %}
+                        <tr>
+                            <td class="text-nowrap">{{ revenue.date }}</td>
+                            <td><span class="badge bg-success-subtle text-success-emphasis">{{ revenue.source.label }}</span></td>
+                            <td>{{ revenue.buyer or '-' }}</td>
+                            <td>{{ revenue.description or '-' }}</td>
+                            <td>
+                                {% if revenue.animal %}
+                                <a href="/animals/{{ revenue.animal.id }}" class="small">{{ revenue.animal.tag_number }}</a>
+                                {% else %}
+                                <span class="text-muted small">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end fw-bold text-success">{{ revenue.amount | money }}</td>
+                            <td class="text-end">
+                                <form action="/financials/revenue/delete/{{ revenue.id }}" method="POST" class="d-inline"
+                                      onsubmit="return confirm('Delete this revenue entry?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="7" class="text-center py-4 text-muted">No revenue in this period.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                    {% if revenues %}
+                    <tfoot class="table-light">
+                        <tr>
+                            <th colspan="5" class="text-end">Total</th>
+                            <th class="text-end text-success">{{ summary.total_revenue | money }}</th>
+                            <th></th>
+                        </tr>
+                    </tfoot>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ------------------------------------------------------------------ #
+   entry modals
+#}
+<div class="modal fade" id="addExpenseModal" tabindex="-1" aria-hidden="true" aria-labelledby="addExpenseModalLabel">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="/financials/expense/add" method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="addExpenseModalLabel">Record an Expense</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="expense-date">Date <span class="text-danger">*</span></label>
+                        <input type="date" class="form-control" id="expense-date" name="date"
+                               value="{{ today if today else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="expense-category">Category <span class="text-danger">*</span></label>
+                        <select class="form-select" id="expense-category" name="category" required>
+                            {% for category in expense_categories %}
+                            <option value="{{ category.value }}">{{ category.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="expense-amount">Amount <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" step="0.01" min="0.01" class="form-control" id="expense-amount"
+                                   name="amount" required placeholder="0.00">
+                        </div>
+                        <div class="form-text">Must be greater than zero.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="expense-animal">Related animal (optional)</label>
+                        <select class="form-select" id="expense-animal" name="animal_id">
+                            <option value="">None / whole farm</option>
+                            {% for animal in animals %}
+                            <option value="{{ animal.id }}">{{ animal.tag_number }}{% if animal.name %} &middot; {{ animal.name }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label fw-semibold" for="expense-description">Description</label>
+                        <textarea class="form-control" id="expense-description" name="description" rows="2"
+                                  placeholder="What was this for?"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Save Expense</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addRevenueModal" tabindex="-1" aria-hidden="true" aria-labelledby="addRevenueModalLabel">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="/financials/revenue/add" method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="addRevenueModalLabel">Record Revenue</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="revenue-date">Date <span class="text-danger">*</span></label>
+                        <input type="date" class="form-control" id="revenue-date" name="date"
+                               value="{{ today if today else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="revenue-source">Source <span class="text-danger">*</span></label>
+                        <select class="form-select" id="revenue-source" name="source" required>
+                            {% for source in revenue_sources %}
+                            <option value="{{ source.value }}">{{ source.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="revenue-amount">Amount received <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" step="0.01" min="0.01" class="form-control" id="revenue-amount"
+                                   name="amount" required placeholder="0.00">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="revenue-buyer">Buyer</label>
+                        <input type="text" class="form-control" id="revenue-buyer" name="buyer"
+                               placeholder="Who bought it?">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="revenue-animal">Related animal (optional)</label>
+                        <select class="form-select" id="revenue-animal" name="animal_id">
+                            <option value="">None / whole farm</option>
+                            {% for animal in animals %}
+                            <option value="{{ animal.id }}">{{ animal.tag_number }}{% if animal.name %} &middot; {{ animal.name }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label fw-semibold" for="revenue-description">Description</label>
+                        <textarea class="form-control" id="revenue-description" name="description" rows="2"
+                                  placeholder="Details of the sale..."></textarea>
+                        {# recording a sale for a specific animal marks it sold automatically #}
+                        <div class="form-text">
+                            Linking a live animal or breeding stock sale will mark that animal as sold.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Save Revenue</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

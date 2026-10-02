@@ -1,0 +1,45 @@
+{#
+    a headline metric tile. call with the "kpi" macro:
+        {{ kpi("Net Profit", net_profit, "bi-graph-up-arrow", "success") }}
+    "value" is pre-formatted by the caller (usually with the "money" filter).
+#}
+{% macro kpi(label, value, icon="bi-cash", tone="primary", subtext="") %}
+<div class="col-6 col-lg-3">
+    <div class="card metric-card border-0 shadow-sm h-100 metric-{{ tone }}">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+                <h6 class="text-muted text-uppercase small fw-semibold mb-2">{{ label }}</h6>
+                <i class="bi {{ icon }} metric-icon"></i>
+            </div>
+            <div class="fs-3 fw-bold lh-1">{{ value }}</div>
+            {% if subtext %}
+            <div class="small text-muted mt-1">{{ subtext }}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
+
+{#
+    a horizontal proportion bar used for the expense-by-category breakdown.
+    "width" is a percentage already scaled against the largest value.
+#}
+{% macro bar_row(item, max_total, tone="expense") %}
+<div class="bar-row">
+    <div class="d-flex justify-content-between align-items-baseline">
+        <span class="fw-semibold small">{{ item.label }}</span>
+        <span class="small text-muted">
+            <span class="fw-bold text-body">{{ item.total | money }}</span>
+            &middot; {{ item.count }} {{ 'entry' if item.count == 1 else 'entries' }}
+            &middot; {{ item.share | percent }}
+        </span>
+    </div>
+    <div class="progress mt-1" role="progressbar" aria-label="{{ item.label }}"
+         aria-valuenow="{{ (item.total / max_total * 100) | round(1) if max_total else 0 }}"
+         aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar bg-{{ 'danger' if tone == 'expense' else 'success' }}"
+             style="width: {{ (item.total / max_total * 100) if max_total else 0 }}%"></div>
+    </div>
+</div>
+{% endmacro %}

@@ -1,0 +1,24 @@
+{#
+    one-shot messages queued by add_flash() and popped off by the flash
+    middleware before the page renders.
+#}
+{% set flashes = request.state.flashes | default([], true) %}
+{% if flashes %}
+<div class="flash-stack">
+    {% for flash in flashes %}
+    <div class="alert alert-{{ flash_style(flash.category) }} alert-dismissible fade show shadow-sm" role="alert">
+        {% if flash.category == 'success' %}
+            <i class="bi bi-check-circle-fill"></i>
+        {% elif flash.category == 'error' %}
+            <i class="bi bi-exclamation-octagon-fill"></i>
+        {% elif flash.category == 'warning' %}
+            <i class="bi bi-exclamation-triangle-fill"></i>
+        {% else %}
+            <i class="bi bi-info-circle-fill"></i>
+        {% endif %}
+        {{ flash.message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}

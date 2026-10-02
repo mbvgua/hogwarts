@@ -1,0 +1,71 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-hogwarts shadow-sm sticky-top">
+    <div class="container-lg">
+        <a class="navbar-brand fw-bold" href="/">
+            <i class="bi bi-house-heart-fill text-warning"></i> Hogwarts Farm
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                {% if current_user %}
+                <li class="nav-item">
+                    <a class="nav-link {% if request.url.path == '/' %}active{% endif %}" href="/">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.url.path.startswith('/animals') %}active{% endif %}" href="/animals/">
+                        <i class="bi bi-piggy-bank"></i> Animals
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.url.path.startswith('/financials') %}active{% endif %}" href="/financials/">
+                        <i class="bi bi-cash-coin"></i> Financials
+                    </a>
+                </li>
+                {% if current_user.is_admin %}
+                <li class="nav-item">
+                    <a class="nav-link {% if request.url.path.startswith('/users') %}active{% endif %}" href="/users/">
+                        <i class="bi bi-people-fill"></i> Users
+                    </a>
+                </li>
+                {% endif %}
+                {% endif %}
+            </ul>
+
+            <ul class="navbar-nav">
+                {% if current_user %}
+                <li class="nav-item d-flex align-items-center px-2">
+                    <span class="navbar-text small">
+                        <i class="bi bi-person-circle"></i>
+                        {{ current_user.username }}
+                        <span class="badge ms-1 text-bg-{{ 'warning text-dark' if current_user.is_admin else 'secondary' }}">
+                            {{ current_user.role.value }}
+                        </span>
+                    </span>
+                </li>
+                {# logout is a POST so a stray link/prefetch cannot sign the user out #}
+                <li class="nav-item">
+                    <form action="/logout" method="POST" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-outline-light">
+                            <i class="bi bi-box-arrow-right"></i> Sign out
+                        </button>
+                    </form>
+                </li>
+                {% else %}
+                <li class="nav-item">
+                    <a class="nav-link" href="/login"><i class="bi bi-person-circle"></i> Sign in</a>
+                </li>
+                <li class="nav-item">
+                    <a class="btn btn-sm btn-warning ms-2 text-dark fw-semibold" href="/register">
+                        <i class="bi bi-person-plus"></i> Register
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>

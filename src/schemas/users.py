@@ -1,0 +1,49 @@
+"""
+schemas for the user domain. "UserRole" is declared here (rather than on the
+model) so that the role vocabulary has exactly one definition which both the
+pydantic validation layer and the SQLAlchemy Enum column can share.
+"""
+
+import uuid
+from datetime import datetime
+from enum import Enum
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+
+class UserRole(str, Enum):
+    """
+    roles defined by the MVP:
+        * ADMIN  - full system configuration and user management
+        * FARMER - day to day data entry (animals, expenses, sales)
+    """
+
+    ADMIN = "admin"
+    FARMER = "farmer"
+
+
+class UserBase(BaseModel):
+    username: str = Field(min_length=3, max_length=50)
+    email: EmailStr
+    role: UserRole = UserRole.FARMER
+
+
+class UserCreate(UserBase):
+    password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("username")
+    @classmethod
+    def strip_username(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("username cannot be blank")
+        return cleaned
+
+
+class UserResponse(UserBase):
+    # NOTE: the primary key is a UUID, not an int. the original schema said int.
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    is_active: bool
+    created_at: datetime

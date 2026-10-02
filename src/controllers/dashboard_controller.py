@@ -1,0 +1,81 @@
+"""
+the landing page: a farm-at-a-glance summary with the financial position front
+and centre.
+
+the earlier version of this controller imported Expense and Revenue, which did
+not exist, and rendered only two of the four metrics it computed.
+"""
+
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import HTMLResponse
+from sqlalchemy.orm import Session
+
+from src.database.config import get_db
+from src.database.models import User
+from src.deps import require_user
+from src.schemas.animals import AnimalStatus
+from src.services import animal_service
+from src.services import finance_service as finance
+from src.templating import templates
+
+router = APIRouter(tags=["Dashboard"])
+
+DbSession = Annotated[Session, Depends(get_db)]
+CurrentUser = Annotated[User, Depends(require_user)]
+
+
+@router.get("/", response_class=HTMLResponse)
+def dashboard_home(request: Request, db: DbSession, user: CurrentUser):
+    """
+    headline numbers for the venture.
+
+    three time horizons are shown side by side because they answer different
+    questions:
+        * all time   - has the venture made money overall?
+        * this year  - is the current season profitable?
+        * this month - where do i stand right now?
+    """
+
+    today = date.today()
+
+    summary = finance.summarize(db)
+    year_summary = finance.summarize(db, start=date(today.year, 1, 1), end=today)
+    month_revenue, month_expenses, month_net = finance.monthly_totals(db)
+
+    monthly = finance.monthly_series(db, months=12)
+    status_counts = animal_service.count_by_status(db)
+
+    return templates.TemplateResponse(
+        request,
+        "dashboard.html",
+        {
+            "current_user": user,
+            # --- money ---
+            "summary": summary,
+            "total_expenses": summary.total_expenses,
+            "total_revenues": summary.total_revenue,
+            "net_profit": summary.net_profit,
+            "year_summary": year_summary,
+            "month_revenue": month_revenue,
+            "month_expenses": month_expenses,
+            "month_net": month_net,
+            "expense_breakdown": finance.expenses_by_category(db),
+            "monthly": monthly,
+            "monthly_peak": max(
+                [float(p.revenue) for p in monthly]
+                + [float(p.expenses) for p in monthly]
+                + [1.0]
+            ),
+            "transactions": finance.recent_transactions(db, limit=8),
+            # --- herd ---
+            "total_animals": animal_service.active_count(db),
+            "status_counts": status_counts,
+            "average_weight": animal_service.average_current_weight(db),
+            "sold_count": status_counts.get(AnimalStatus.SOLD, 0),
+            # --- misc ---
+            "today": today,
+        },
+    )

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Register &middot; Hogwarts Farm{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border-0 shadow-sm auth-card">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <i class="bi bi-person-plus auth-icon"></i>
+                    <h3 class="mb-1 fw-bold">Create an account</h3>
+                    <p class="text-muted small mb-0">
+                        New accounts start with the <span class="badge bg-secondary">farmer</span> role
+                    </p>
+                </div>
+
+                <form action="/register" method="POST" novalidate>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="username">Username</label>
+                        <input type="text" class="form-control {{ 'is-invalid' if errors.username }}" id="username"
+                               name="username" required autofocus value="{{ username or '' }}">
+                        {% if errors.username %}
+                        <div class="invalid-feedback">{{ errors.username }}</div>
+                        {% else %}
+                        <div class="form-text">At least 3 characters.</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="email">Email</label>
+                        <input type="email" class="form-control {{ 'is-invalid' if errors.email }}" id="email"
+                               name="email" required value="{{ email or '' }}">
+                        {% if errors.email %}
+                        <div class="invalid-feedback">{{ errors.email }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold" for="password">Password</label>
+                        <input type="password" class="form-control {{ 'is-invalid' if errors.password }}"
+                               id="password" name="password" required>
+                        {% if errors.password %}
+                        <div class="invalid-feedback">{{ errors.password }}</div>
+                        {% else %}
+                        <div class="form-text">At least 8 characters.</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Create account</button>
+                    </div>
+                </form>
+
+                <p class="text-center small text-muted mt-3 mb-0">
+                    Already registered? <a href="/login" class="fw-semibold">Sign in</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

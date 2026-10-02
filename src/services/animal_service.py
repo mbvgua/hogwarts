@@ -1,0 +1,138 @@
+"""
+animal domain logic: weight logging and growth (ADG) calculation.
+
+average daily gain is the metric a pig farmer actually watches - it tells you
+whether an animal is converting feed into weight efficiently. it is derived at
+read time from the previous weighing rather than stored, so correcting a past
+entry automatically corrects the gains computed after it.
+"""
+
+from dataclasses import dataclass
+from datetime import date
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from src.database.models import Animal, WeightLog
+from src.schemas.animals import AnimalStatus
+
+
+@dataclass(frozen=True)
+class WeightEntry:
+    """
+    a weighing joined with the growth achieved since the previous one.
+
+    "days_elapsed" and "gain_kg" are None/0 for the first log for an animal,
+    since there is nothing to compare against.
+    """
+
+    log: WeightLog
+    #: kilograms gained per day since the previous log, None for the first log
+    adg: float | None = None
+    #: total kilograms gained since the previous log, None for the first log
+    gain_kg: float | None = None
+    #: days between this log and the previous one, None for the first log
+    days_elapsed: int | None = None
+
+    @property
+    def weight_kg(self) -> float:
+        return self.log.weight_kg
+
+    @property
+    def recorded_on(self) -> date:
+        return self.log.recorded_on
+
+
+def weight_history(db: Session, animal_id: int) -> list[WeightEntry]:
+    """
+    the animal's weighings, oldest first, each carrying the gain since the one
+    before it.
+
+    two weighings recorded on the same day are still returned, but no ADG is
+    computed between them because the day divisor would be zero.
+    """
+
+    logs = list(
+        db.execute(
+            select(WeightLog)
+            .where(WeightLog.animal_id == animal_id)
+            .order_by(WeightLog.recorded_on, WeightLog.id)
+        ).scalars()
+    )
+
+    entries: list[WeightEntry] = []
+    previous: WeightLog | None = None
+
+    for log in logs:
+        adg: float | None = None
+        gain: float | None = None
+        days: int | None = None
+
+        if previous is not None:
+            gap = (log.recorded_on - previous.recorded_on).days
+            if gap > 0:
+                gain = log.weight_kg - previous.weight_kg
+                adg = gain / gap
+                days = gap
+
+        entries.append(WeightEntry(log=log, adg=adg, gain_kg=gain, days_elapsed=days))
+        previous = log
+
+    return entries
+
+
+def latest_weight(db: Session, animal_id: int) -> WeightLog | None:
+    """the most recent weighing for an animal, or None if never weighed."""
+
+    return db.execute(
+        select(WeightLog)
+        .where(WeightLog.animal_id == animal_id)
+        .order_by(WeightLog.recorded_on.desc(), WeightLog.id.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+
+
+def refresh_current_weight(db: Session, animal: Animal) -> float | None:
+    """
+    recompute and store the denormalised current_weight on the animal row.
+
+    called after any weight log is added or removed so the animals list can show
+    a weight without a correlated subquery per row.
+    """
+
+    latest = latest_weight(db, animal.id)
+    animal.current_weight = latest.weight_kg if latest else None
+    return animal.current_weight
+
+
+def count_by_status(db: Session) -> dict[AnimalStatus, int]:
+    """headcount per status, including statuses that currently have none."""
+
+    rows = db.execute(
+        select(Animal.status, func.count(Animal.id)).group_by(Animal.status)
+    ).all()
+
+    counts = dict.fromkeys(AnimalStatus, 0)
+    for status, count in rows:
+        counts[status] = count
+
+    return counts
+
+
+def active_count(db: Session) -> int:
+    """number of animals still in the herd."""
+
+    return count_by_status(db).get(AnimalStatus.ACTIVE, 0)
+
+
+def average_current_weight(db: Session) -> float | None:
+    """mean latest weight across active animals, in kg. None if none recorded."""
+
+    value = db.execute(
+        select(func.avg(Animal.current_weight)).where(
+            Animal.status == AnimalStatus.ACTIVE,
+            Animal.current_weight.is_not(None),
+        )
+    ).scalar()
+
+    return float(value) if value is not None else None

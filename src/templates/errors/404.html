@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Not found &middot; Hogwarts Farm{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center text-center py-5">
+    <div class="col-md-6">
+        <i class="bi bi-signpost-split fs-1 text-muted"></i>
+        <h1 class="h3 fw-bold mt-3">Page not found</h1>
+        <p class="text-muted">{{ detail }}</p>
+        <a href="/" class="btn btn-primary"><i class="bi bi-house"></i> Back to the dashboard</a>
+    </div>
+</div>
+{% endblock %}
