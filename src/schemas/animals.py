@@ -20,7 +20,7 @@ class AnimalSex(str, Enum):
 
 class AnimalStatus(str, Enum):
     """
-    lifecycle states from the MVP: "active, sold, culled, deceased".
+    lifecycle states: "active, sold, culled, deceased".
 
     ACTIVE is the only state in which an animal still counts towards the herd
     headcount, which is what the dashboard reports.

@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from src.database.config import get_db
 from src.database.models import User
-from src.deps import require_user
+from src.utils.auth import require_user
 from src.schemas.animals import AnimalStatus
 from src.services import animal_service
 from src.services import finance_service as finance

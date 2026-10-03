@@ -41,7 +41,6 @@ class UserCreate(UserBase):
 
 
 class UserResponse(UserBase):
-    # NOTE: the primary key is a UUID, not an int. the original schema said int.
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID

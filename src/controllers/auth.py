@@ -9,20 +9,20 @@ it, and posted to "/auth/login" while registering the route at "/login".
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from src.database.config import get_db
-from src.database.models import User
-from src.deps import SESSION_USER_KEY, get_current_user
+from src.database import models
+from src.utils.auth import SESSION_USER_KEY, get_current_user
 from src.schemas.users import UserRole
-from src.security import get_password_hash, verify_password
+from src.utils.passwords import hash_password, verify_password
 from src.templating import add_flash, templates
 
-router = APIRouter(tags=["Auth"])
+router = APIRouter(tags=["Users", "Auth"])
 
 DbSession = Annotated[Session, Depends(get_db)]
 
@@ -43,10 +43,13 @@ def _render_login(
 
 
 @router.get("/login", response_class=HTMLResponse)
-def login_page(request: Request, user: User | None = Depends(get_current_user)):
+def login_page(request: Request, user: models.User | None = Depends(get_current_user)):
     # already signed in? no reason to show the form again
     if user is not None:
-        return RedirectResponse(url="/", status_code=303)
+        return RedirectResponse(
+            url="/",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
 
     return _render_login(request)
 
@@ -59,8 +62,11 @@ def login(
     db: DbSession,
 ):
     user = db.execute(
-        select(User).where(
-            or_(User.username == username.strip(), User.email == username.strip())
+        select(models.User).where(
+            or_(
+                models.User.username == username.strip(),
+                models.User.email == username.strip(),
+            )
         )
     ).scalar_one_or_none()
 
@@ -83,23 +89,34 @@ def login(
     request.session[SESSION_USER_KEY] = str(user.id)
     add_flash(request, "success", f"Welcome back, {user.username}.")
 
-    return RedirectResponse(url="/", status_code=303)
+    return RedirectResponse(
+        url="/",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
 
 
 @router.post("/logout", response_class=RedirectResponse)
-def logout(request: Request, user: User | None = Depends(get_current_user)):
+def logout(request: Request, user: models.User | None = Depends(get_current_user)):
     if user is not None:
         add_flash(request, "info", "You have been signed out.")
 
     request.session.clear()
 
-    return RedirectResponse(url="/login", status_code=303)
+    return RedirectResponse(
+        url="/login",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
 
 
 @router.get("/register", response_class=HTMLResponse)
-def register_page(request: Request, user: User | None = Depends(get_current_user)):
+def register_page(
+    request: Request, user: models.User | None = Depends(get_current_user)
+):
     if user is not None:
-        return RedirectResponse(url="/", status_code=303)
+        return RedirectResponse(
+            url="/",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
 
     return templates.TemplateResponse(request, "register.html", {})
 
@@ -135,7 +152,9 @@ def register(
 
     if not errors:
         clash = db.execute(
-            select(User).where(or_(User.username == username, User.email == email))
+            select(models.User).where(
+                or_(models.User.username == username, models.User.email == email)
+            )
         ).scalar_one_or_none()
 
         if clash is not None:
@@ -150,10 +169,10 @@ def register(
             {"errors": errors, "username": username, "email": email},
         )
 
-    new_user = User(
+    new_user = models.User(
         username=username,
         email=email,
-        hashed_password=get_password_hash(password),
+        hashed_password=hash_password(password),
         role=UserRole.FARMER,
     )
     db.add(new_user)
@@ -177,4 +196,7 @@ def register(
     request.session[SESSION_USER_KEY] = str(new_user.id)
     add_flash(request, "success", "Account created. Welcome to Hogwarts Farm.")
 
-    return RedirectResponse(url="/", status_code=303)
+    return RedirectResponse(
+        url="/",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )

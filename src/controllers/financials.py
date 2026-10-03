@@ -19,13 +19,13 @@ from sqlalchemy.orm import Session
 
 from src.database.config import get_db
 from src.database.models import Animal, Expense, Revenue, User
-from src.deps import (
+from src.utils.forms import (
     clean_str,
     parse_money,
     parse_optional_int,
     parse_required_date,
-    require_user,
 )
+from src.utils.auth import require_user
 from src.schemas.animals import AnimalStatus
 from src.schemas.financials import ExpenseCategory, RevenueSource
 from src.services import finance_service as finance
@@ -84,7 +84,9 @@ def view_financials(
     range_start, range_end, range_errors = finance.parse_date_range(start, end)
 
     summary = finance.summarize(db, start=range_start, end=range_end)
-    expense_breakdown = finance.expenses_by_category(db, start=range_start, end=range_end)
+    expense_breakdown = finance.expenses_by_category(
+        db, start=range_start, end=range_end
+    )
     revenue_breakdown = finance.revenue_by_source(db, start=range_start, end=range_end)
     monthly = finance.monthly_series(db, months=12)
 
@@ -106,7 +108,9 @@ def view_financials(
             "revenue_breakdown": revenue_breakdown,
             "monthly": monthly,
             "monthly_peak": max(
-                [float(p.revenue) for p in monthly] + [float(p.expenses) for p in monthly] + [1.0]
+                [float(p.revenue) for p in monthly]
+                + [float(p.expenses) for p in monthly]
+                + [1.0]
             ),
             "expenses": expenses,
             "revenues": revenues,

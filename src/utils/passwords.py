@@ -9,15 +9,14 @@ database, and login compares against that hash.
 from pwdlib import PasswordHash
 from pwdlib.hashers.bcrypt import BcryptHasher
 
-# a single shared instance. bcrypt cost defaults to 12 in pwdlib, which is a
-# sensible balance between login latency and resistance to offline cracking.
-password_hash = PasswordHash((BcryptHasher(),))
+# create password hasher using argon2 with recommended settings
+hashing_algo = PasswordHash.recommended()
 
 
-def get_password_hash(password: str) -> str:
+def hash_password(password: str) -> str:
     """hash a plain text password for storage."""
 
-    return password_hash.hash(password)
+    return hashing_algo.hash(password)
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -31,6 +30,6 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         return False
 
     try:
-        return password_hash.verify(plain_password, hashed_password)
-    except Exception:
+        return hashing_algo.verify(plain_password, hashed_password)
+    except Exception as e:
         return False

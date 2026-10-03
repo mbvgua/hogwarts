@@ -33,8 +33,8 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    database_url: str = "sqlite:///./app.db"
-    secret_key: str = "change-me-in-production"
+    database_url: str
+    secret_key: str
 
     # --- session handling -----------------------------------------------------
     session_cookie_name: str = "hogwarts_session"
@@ -42,8 +42,8 @@ class Settings(BaseSettings):
 
     # --- filesystem -----------------------------------------------------------
     media_dir: Path = BASE_DIR / "media"
-    static_dir: Path = BASE_DIR / "src" / "static"
-    templates_dir: Path = BASE_DIR / "src" / "templates"
+    static_dir: Path = BASE_DIR / "static"
+    templates_dir: Path = BASE_DIR / "templates"
 
     # --- first run seed credentials ------------------------------------------
     # NOTE: only used by scripts/seed.py. change these before deploying.

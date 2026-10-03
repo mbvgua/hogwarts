@@ -3,10 +3,7 @@ shared jinja2 environment.
 
 one Jinja2Templates instance is created here and imported by every controller,
 which means the template directory is resolved from this module's location
-rather than from the process working directory. that matters: the old code used
-Jinja2Templates(directory="app/templates"), which both pointed at a directory
-that does not exist and broke whenever the server was started from a different
-working directory.
+rather than from the process working directory.
 
 this module also registers the formatting filters and the flash message helper.
 """

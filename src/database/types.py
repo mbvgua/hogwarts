@@ -58,12 +58,12 @@ class Money(TypeDecorator):
     impl = Numeric(12, 2)
     cache_ok = True
 
-    def load_dialect_impl(self, dialect):  # noqa: ANN001, ANN201
+    def load_dialect_impl(self, dialect):
         if dialect.name == "sqlite":
             return dialect.type_descriptor(String(24))
         return dialect.type_descriptor(Numeric(12, 2))
 
-    def process_bind_param(self, value: Any, dialect) -> Any:  # noqa: ANN001, ANN201
+    def process_bind_param(self, value: Any, dialect) -> Any:
         if value is None:
             return None
 
@@ -71,7 +71,7 @@ class Money(TypeDecorator):
         # sqlite columns are TEXT here, so bind the string form
         return format(dec, "f") if dialect.name == "sqlite" else dec
 
-    def process_result_value(self, value: Any, dialect) -> Decimal | None:  # noqa: ANN001, ANN201
+    def process_result_value(self, value: Any, dialect) -> Decimal | None:
         if value is None:
             return None
 

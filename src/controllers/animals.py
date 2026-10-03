@@ -11,15 +11,16 @@ from typing import Annotated
 
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, Form, Query, Request
+from fastapi import APIRouter, Depends, Form, Query, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from src.database.config import get_db
-from src.database.models import Animal, Expense, Revenue, User, WeightLog
-from src.deps import clean_str, parse_optional_date, require_user
+from src.database import models
+from src.utils.forms import clean_str, parse_optional_date
+from src.utils.auth import require_user
 from src.schemas.animals import AnimalSex, AnimalStatus
 from src.services import animal_service
 from src.templating import add_flash, templates
@@ -27,11 +28,9 @@ from src.templating import add_flash, templates
 router = APIRouter(prefix="/animals", tags=["Animals"])
 
 DbSession = Annotated[Session, Depends(get_db)]
-CurrentUser = Annotated[User, Depends(require_user)]
+CurrentUser = Annotated[models.User, Depends(require_user)]
 
-#: how many animals one page of the inventory shows
-PAGE_SIZE = 25
-
+PAGE_SIZE = 25  #: how many animals one page of the inventory shows
 MAX_WEIGHT_KG = 1000.0
 
 
@@ -66,31 +65,43 @@ def list_animals(
     summary tiles agree with what the table is showing.
     """
 
-    stmt = select(Animal)
+    stmt = select(models.Animal)
 
     if q and q.strip():
         needle = f"%{q.strip()}%"
         stmt = stmt.where(
-            or_(Animal.tag_number.ilike(needle), Animal.name.ilike(needle))
+            or_(
+                models.Animal.tag_number.ilike(needle), models.Animal.name.ilike(needle)
+            )
         )
 
     if status and status.strip() and status != "all":
         try:
-            stmt = stmt.where(Animal.status == AnimalStatus(status.strip().lower()))
+            stmt = stmt.where(
+                models.Animal.status == models.AnimalStatus(status.strip().lower())
+            )
         except ValueError:
             pass  # unknown status in the query string: ignore the filter
 
     if pen and pen.strip():
-        stmt = stmt.where(Animal.pen == pen.strip())
+        stmt = stmt.where(models.Animal.pen == pen.strip())
 
     total = len(list(db.execute(stmt).scalars()))
 
-    stmt = stmt.order_by(Animal.tag_number).offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE)
+    stmt = (
+        stmt.order_by(models.Animal.tag_number)
+        .offset((page - 1) * PAGE_SIZE)
+        .limit(PAGE_SIZE)
+    )
     animals = list(db.execute(stmt).scalars())
 
     pens = [
-        row for row in db.execute(
-            select(Animal.pen).where(Animal.pen.is_not(None)).distinct().order_by(Animal.pen)
+        row
+        for row in db.execute(
+            select(models.Animal.pen)
+            .where(models.Animal.pen.is_not(None))
+            .distinct()
+            .order_by(models.Animal.pen)
         ).scalars()
     ]
 
@@ -126,10 +137,13 @@ def animal_detail(
 ):
     """one animal's profile: weights, growth and the money linked to it."""
 
-    animal = db.get(Animal, animal_id)
+    animal = db.get(models.Animal, animal_id)
     if animal is None:
         add_flash(request, "warning", "That animal was not found.")
-        return RedirectResponse(url="/animals/", status_code=303)
+        return RedirectResponse(
+            url="/animals/",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
 
     history = animal_service.weight_history(db, animal.id)
     # the most recent gain, which is the number that tells you how it is doing
@@ -137,16 +151,16 @@ def animal_detail(
 
     expenses = list(
         db.execute(
-            select(Expense)
-            .where(Expense.animal_id == animal.id)
-            .order_by(Expense.date.desc(), Expense.id.desc())
+            select(models.Expense)
+            .where(models.Expense.animal_id == animal.id)
+            .order_by(models.Expense.date.desc(), models.Expense.id.desc())
         ).scalars()
     )
     revenues = list(
         db.execute(
-            select(Revenue)
-            .where(Revenue.animal_id == animal.id)
-            .order_by(Revenue.date.desc(), Revenue.id.desc())
+            select(models.Revenue)
+            .where(models.Revenue.animal_id == animal.id)
+            .order_by(models.Revenue.date.desc(), models.Revenue.id.desc())
         ).scalars()
     )
 
@@ -191,7 +205,9 @@ def add_animal(
     tag = clean_str(tag_number, 50)
     if not tag:
         errors["tag_number"] = "Tag number is required"
-    elif db.execute(select(Animal.id).where(Animal.tag_number == tag)).first():
+    elif db.execute(
+        select(models.Animal.id).where(models.Animal.tag_number == tag)
+    ).first():
         errors["tag_number"] = f"Tag {tag} is already in use"
 
     breed_name = clean_str(breed, 50)
@@ -205,10 +221,15 @@ def add_animal(
         errors["acquisition_date"] = "Acquisition date cannot precede the birth date"
 
     if errors:
-        add_flash(request, "error", "Could not add the animal: " + "; ".join(errors.values()))
-        return RedirectResponse(url="/animals/", status_code=303)
+        add_flash(
+            request, "error", "Could not add the animal: " + "; ".join(errors.values())
+        )
+        return RedirectResponse(
+            url="/animals/",
+            status_code=303,
+        )
 
-    animal = Animal(
+    animal = models.Animal(
         tag_number=tag,
         name=clean_str(name, 50),
         breed=breed_name,
@@ -226,11 +247,17 @@ def add_animal(
     except IntegrityError:
         db.rollback()
         add_flash(request, "error", f"Tag {tag} is already in use.")
-        return RedirectResponse(url="/animals/", status_code=303)
+        return RedirectResponse(
+            url="/animals/",
+            status_code=303,
+        )
 
     add_flash(request, "success", f"Animal {tag} added to the herd.")
 
-    return RedirectResponse(url="/animals/", status_code=303)
+    return RedirectResponse(
+        url="/animals/",
+        status_code=303,
+    )
 
 
 @router.post("/{animal_id}/edit", response_class=RedirectResponse)
@@ -251,17 +278,22 @@ def update_animal(
 ):
     errors: dict[str, str] = {}
 
-    animal = db.get(Animal, animal_id)
+    animal = db.get(models.Animal, animal_id)
     if animal is None:
         add_flash(request, "warning", "That animal was not found.")
-        return RedirectResponse(url="/animals/", status_code=303)
+        return RedirectResponse(
+            url="/animals/",
+            status_code=303,
+        )
 
     tag = clean_str(tag_number, 50)
     if not tag:
         errors["tag_number"] = "Tag number is required"
     else:
         clash = db.execute(
-            select(Animal.id).where(Animal.tag_number == tag, Animal.id != animal_id)
+            select(models.Animal.id).where(
+                models.Animal.tag_number == tag, models.Animal.id != animal_id
+            )
         ).first()
         if clash:
             errors["tag_number"] = f"Tag {tag} is already in use"
@@ -277,8 +309,13 @@ def update_animal(
         errors["acquisition_date"] = "Acquisition date cannot precede the birth date"
 
     if errors:
-        add_flash(request, "error", "Could not save the animal: " + "; ".join(errors.values()))
-        return RedirectResponse(url=f"/animals/{animal_id}", status_code=303)
+        add_flash(
+            request, "error", "Could not save the animal: " + "; ".join(errors.values())
+        )
+        return RedirectResponse(
+            url=f"/animals/{animal_id}",
+            status_code=303,
+        )
 
     animal.tag_number = tag
     animal.name = clean_str(name, 50)
@@ -295,11 +332,17 @@ def update_animal(
     except IntegrityError:
         db.rollback()
         add_flash(request, "error", f"Tag {tag} is already in use.")
-        return RedirectResponse(url=f"/animals/{animal_id}", status_code=303)
+        return RedirectResponse(
+            url=f"/animals/{animal_id}",
+            status_code=303,
+        )
 
     add_flash(request, "success", f"Animal {tag} updated.")
 
-    return RedirectResponse(url=f"/animals/{animal_id}", status_code=303)
+    return RedirectResponse(
+        url=f"/animals/{animal_id}",
+        status_code=303,
+    )
 
 
 @router.post("/{animal_id}/weights", response_class=RedirectResponse)
@@ -316,10 +359,13 @@ def add_weight_log(
 
     errors: dict[str, str] = {}
 
-    animal = db.get(Animal, animal_id)
+    animal = db.get(models.Animal, animal_id)
     if animal is None:
         add_flash(request, "warning", "That animal was not found.")
-        return RedirectResponse(url="/animals/", status_code=303)
+        return RedirectResponse(
+            url="/animals/",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
 
     try:
         weight = float(str(weight_kg).strip())
@@ -337,11 +383,16 @@ def add_weight_log(
         else None
     )
     if errors:
-        add_flash(request, "error", "Could not log the weight: " + "; ".join(errors.values()))
-        return RedirectResponse(url=f"/animals/{animal_id}", status_code=303)
+        add_flash(
+            request, "error", "Could not log the weight: " + "; ".join(errors.values())
+        )
+        return RedirectResponse(
+            url=f"/animals/{animal_id}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
 
     db.add(
-        WeightLog(
+        models.WeightLog(
             animal_id=animal.id,
             recorded_on=logged_on,
             weight_kg=weight,
@@ -355,7 +406,10 @@ def add_weight_log(
 
     add_flash(request, "success", f"Weight logged: {weight} kg.")
 
-    return RedirectResponse(url=f"/animals/{animal_id}", status_code=303)
+    return RedirectResponse(
+        url=f"/animals/{animal_id}",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
 
 
 @router.post("/{animal_id}/weights/{log_id}/delete", response_class=RedirectResponse)
@@ -366,12 +420,15 @@ def delete_weight_log(
     db: DbSession,
     user: CurrentUser,
 ):
-    animal = db.get(Animal, animal_id)
+    animal = db.get(models.Animal, animal_id)
     if animal is None:
         add_flash(request, "warning", "That animal was not found.")
-        return RedirectResponse(url="/animals/", status_code=303)
+        return RedirectResponse(
+            url="/animals/",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
 
-    log = db.get(WeightLog, log_id)
+    log = db.get(models.WeightLog, log_id)
     if log is None or log.animal_id != animal.id:
         add_flash(request, "warning", "That weight entry had already been removed.")
     else:
@@ -381,7 +438,10 @@ def delete_weight_log(
         db.commit()
         add_flash(request, "success", "Weight entry deleted.")
 
-    return RedirectResponse(url=f"/animals/{animal_id}", status_code=303)
+    return RedirectResponse(
+        url=f"/animals/{animal_id}",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
 
 
 @router.post("/delete/{animal_id}", response_class=RedirectResponse)
@@ -400,16 +460,19 @@ def delete_animal(
     records reference the animal, and suggest marking it sold or culled instead.
     """
 
-    animal = db.get(Animal, animal_id)
+    animal = db.get(models.Animal, animal_id)
     if animal is None:
         add_flash(request, "warning", "That animal had already been removed.")
-        return RedirectResponse(url="/animals/", status_code=303)
+        return RedirectResponse(
+            url="/animals/",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
 
     linked_expenses = db.execute(
-        select(Expense.id).where(Expense.animal_id == animal.id).limit(1)
+        select(models.Expense.id).where(models.Expense.animal_id == animal.id).limit(1)
     ).first()
     linked_revenues = db.execute(
-        select(Revenue.id).where(Revenue.animal_id == animal.id).limit(1)
+        select(models.Revenue.id).where(models.Revenue.animal_id == animal.id).limit(1)
     ).first()
 
     if linked_expenses or linked_revenues:
@@ -419,11 +482,17 @@ def delete_animal(
             f"Cannot delete {animal.tag_number}: it has financial records attached. "
             "Mark it sold or culled instead.",
         )
-        return RedirectResponse(url=f"/animals/{animal_id}", status_code=303)
+        return RedirectResponse(
+            url=f"/animals/{animal_id}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
 
     db.delete(animal)
     db.commit()
 
     add_flash(request, "success", f"Animal {animal.tag_number} removed.")
 
-    return RedirectResponse(url="/animals/", status_code=303)
+    return RedirectResponse(
+        url="/animals/",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )

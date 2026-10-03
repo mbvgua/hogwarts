@@ -36,7 +36,7 @@ from src.database.models import Animal, Expense, Revenue, User, WeightLog  # noq
 from src.schemas.animals import AnimalSex, AnimalStatus  # noqa: E402
 from src.schemas.financials import ExpenseCategory, RevenueSource  # noqa: E402
 from src.schemas.users import UserRole  # noqa: E402
-from src.security import get_password_hash  # noqa: E402
+from src.security import hash_password  # noqa: E402
 
 # a dedicated engine/session factory for the tests, independent of the app's
 TEST_ENGINE = create_engine(
@@ -143,7 +143,7 @@ def _make_user(
     user = User(
         username=username,
         email=email,
-        hashed_password=get_password_hash(password),
+        hashed_password=hash_password(password),
         role=role,
         is_active=is_active,
     )
@@ -157,22 +157,22 @@ def _make_user(
 
 @pytest.fixture
 def admin_user() -> User:
-    return _make_user(
-        "admin", "admin@test.local", ADMIN_PASSWORD, UserRole.ADMIN
-    )
+    return _make_user("admin", "admin@test.local", ADMIN_PASSWORD, UserRole.ADMIN)
 
 
 @pytest.fixture
 def farmer_user() -> User:
-    return _make_user(
-        "farmer", "farmer@test.local", FARMER_PASSWORD, UserRole.FARMER
-    )
+    return _make_user("farmer", "farmer@test.local", FARMER_PASSWORD, UserRole.FARMER)
 
 
 @pytest.fixture
 def deactivated_user() -> User:
     return _make_user(
-        "retired", "retired@test.local", FARMER_PASSWORD, UserRole.FARMER, is_active=False
+        "retired",
+        "retired@test.local",
+        FARMER_PASSWORD,
+        UserRole.FARMER,
+        is_active=False,
     )
 
 
@@ -180,7 +180,9 @@ def login(client: TestClient, username: str, password: str):
     """sign a client in through the real login form"""
 
     return client.post(
-        "/login", data={"username": username, "password": password}, follow_redirects=False
+        "/login",
+        data={"username": username, "password": password},
+        follow_redirects=False,
     )
 
 
