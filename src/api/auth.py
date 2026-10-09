@@ -1,57 +1,31 @@
 """
-authentication routes: login, logout and registration.
+authentication api: login, logout and registration.
 
-the previous version of this controller was non-functional: it imported from a
-package named "app" which does not exist, referenced a "verify_password"
-function that was never written, called "get_password_hash" without importing
-it, and posted to "/auth/login" while registering the route at "/login".
+NOTE:
+    - login and logout are standard, registration however is not. a user can
+      only be registered by a logged in admin.
 """
 
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from src.database.config import get_db
 from src.database import models
+from src.views.auth import _render_login
 from src.utils.auth import SESSION_USER_KEY, get_current_user
 from src.schemas.users import UserRole
 from src.utils.passwords import hash_password, verify_password
-from src.templating import add_flash, templates
+from src.templating import FLASH_STYLES, add_flash, templates
 
 router = APIRouter(tags=["Users", "Auth"])
 
 DbSession = Annotated[Session, Depends(get_db)]
-
 MIN_PASSWORD_LENGTH = 8
-
-
-def _render_login(
-    request: Request,
-    *,
-    error: str | None = None,
-    username: str = "",
-) -> HTMLResponse:
-    return templates.TemplateResponse(
-        request,
-        "login.html",
-        {"error": error, "username": username},
-    )
-
-
-@router.get("/login", response_class=HTMLResponse)
-def login_page(request: Request, user: models.User | None = Depends(get_current_user)):
-    # already signed in? no reason to show the form again
-    if user is not None:
-        return RedirectResponse(
-            url="/",
-            status_code=status.HTTP_303_SEE_OTHER,
-        )
-
-    return _render_login(request)
 
 
 @router.post("/login", response_class=HTMLResponse)
@@ -64,8 +38,8 @@ def login(
     user = db.execute(
         select(models.User).where(
             or_(
-                models.User.username == username.strip(),
-                models.User.email == username.strip(),
+                func.lower(models.User.username) == username.strip().lower(),
+                func.lower(models.User.email) == username.strip().lower(),
             )
         )
     ).scalar_one_or_none()
@@ -75,14 +49,14 @@ def login(
     if user is None or not verify_password(password, user.hashed_password):
         return _render_login(
             request,
-            error="Invalid username or password.",
+            error="Oops! Looks like you entered and invalid username or password. Try again?",
             username=username,
         )
 
     if not user.is_active:
         return _render_login(
             request,
-            error="This account has been deactivated. Contact an administrator.",
+            error="Oh no! Looks like this account has been deactivated. Contact an administrator.",
             username=username,
         )
 
@@ -97,28 +71,17 @@ def login(
 
 @router.post("/logout", response_class=RedirectResponse)
 def logout(request: Request, user: models.User | None = Depends(get_current_user)):
-    if user is not None:
-        add_flash(request, "info", "You have been signed out.")
 
+    # clear session data, logging out user
     request.session.clear()
+
+    if user is not None:
+        add_flash(request, "info", "Oops! Looks like you have been logged out.")
 
     return RedirectResponse(
         url="/login",
         status_code=status.HTTP_303_SEE_OTHER,
     )
-
-
-@router.get("/register", response_class=HTMLResponse)
-def register_page(
-    request: Request, user: models.User | None = Depends(get_current_user)
-):
-    if user is not None:
-        return RedirectResponse(
-            url="/",
-            status_code=status.HTTP_303_SEE_OTHER,
-        )
-
-    return templates.TemplateResponse(request, "register.html", {})
 
 
 @router.post("/register", response_class=HTMLResponse)
@@ -128,19 +91,25 @@ def register(
     email: Annotated[str, Form()],
     password: Annotated[str, Form()],
     db: DbSession,
+    current_user: models.User = Depends(get_current_user),
 ):
     """
-    self-service registration.
-
-    every account created here is a FARMER. promoting somebody to admin is an
-    explicit action an admin takes from the /users page, which keeps the signup
-    form from being a privilege escalation route.
+    Admin-only user creation endpoint.
+    Adds a new farmer account from the /users modal and redirects back to /users/.
     """
+    # Enforce admin permission
+    if not current_user or not current_user.is_admin:
+        add_flash(request, "error", "Only administrators can add new users.")
+        return RedirectResponse(
+            url="/",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
 
     errors: dict[str, str] = {}
     username = username.strip()
     email = email.strip()
 
+    # Validation
     if len(username) < 3:
         errors["username"] = "Username must be at least 3 characters."
     if "@" not in email or "." not in email.split("@")[-1]:
@@ -150,23 +119,40 @@ def register(
             f"Password must be at least {MIN_PASSWORD_LENGTH} characters."
         )
 
-    if not errors:
-        clash = db.execute(
-            select(models.User).where(
-                or_(models.User.username == username, models.User.email == email)
+    existing_user = db.execute(
+        select(models.User).where(
+            or_(
+                func.lower(models.User.username) == username.lower(),
+                func.lower(models.User.email) == email.lower(),
             )
-        ).scalar_one_or_none()
+        )
+    ).scalar_one_or_none()
 
-        if clash is not None:
+    if not errors:
+        if existing_user is not None:
             # report against whichever field actually collided
-            field = "username" if clash.username == username else "email"
+            field = "username" if existing_user.username == username else "email"
             errors[field] = "That username or email is already registered."
 
+    # If validation failed, re-render users.html and trigger modal auto-open
     if errors:
-        return templates.TemplateResponse(
-            request,
-            "register.html",
-            {"errors": errors, "username": username, "email": email},
+        users = (
+            db.execute(select(models.User).order_by(models.User.username))
+            .scalars()
+            .all()
+        )
+
+        # Flash error toast if user exists
+        if existing_user is not None:
+            add_flash(
+                request,
+                "warning",
+                f"User '{existing_user.username}' already exists. Try again?",
+            )
+
+        return RedirectResponse(
+            url="/users/",
+            status_code=status.HTTP_303_SEE_OTHER,
         )
 
     new_user = models.User(
@@ -180,23 +166,29 @@ def register(
     try:
         db.commit()
     except IntegrityError:
-        # lost a race against a concurrent signup with the same username/email
         db.rollback()
+        users = (
+            db.execute(select(models.User).order_by(models.User.username))
+            .scalars()
+            .all()
+        )
         return templates.TemplateResponse(
             request,
-            "register.html",
+            "users/index.html",
             {
-                "errors": {"username": "That username is already taken."},
+                "errors": {"username": "That username or email is already taken."},
                 "username": username,
                 "email": email,
+                "users": users,
+                "show_modal": True,
             },
         )
 
     db.refresh(new_user)
-    request.session[SESSION_USER_KEY] = str(new_user.id)
-    add_flash(request, "success", "Account created. Welcome to Hogwarts Farm.")
 
+    # Flash success toast and redirect back to the users management page
+    add_flash(request, "success", f"User '{new_user.username}' created successfully.")
     return RedirectResponse(
-        url="/",
+        url="/users/",
         status_code=status.HTTP_303_SEE_OTHER,
     )

@@ -1,12 +1,6 @@
 """
 financial routes: recording money out (expenses) and money in (revenue), plus
 the profitability dashboard page.
-
-NOTE: this controller previously imported Expense and Revenue from the models,
-but neither class existed in the database layer - the module raised ImportError
-on import and the whole application refused to start. The classes now live in
-src/database/models.py, and all of the arithmetic lives in
-src/services/finance_service.py.
 """
 
 from datetime import date
@@ -28,13 +22,13 @@ from src.utils.forms import (
 from src.utils.auth import require_user
 from src.schemas.animals import AnimalStatus
 from src.schemas.financials import ExpenseCategory, RevenueSource
-from src.services import finance_service as finance
+from src.services import finance_service
 from src.templating import add_flash, templates
 
 router = APIRouter(prefix="/financials", tags=["Financials"])
 
 DbSession = Annotated[Session, Depends(get_db)]
-CurrentUser = Annotated[User, Depends(require_user)]
+current_user = Annotated[User, Depends(require_user)]
 
 
 def _active_animals(db: Session) -> list[Animal]:
@@ -60,7 +54,9 @@ def _resolve_animal(
 
     animal = db.get(Animal, animal_id)
     if animal is None:
-        errors["animal_id"] = "That animal no longer exists"
+        errors["animal_id"] = (
+            f"Oops! Looks like the animal({animal_id}) no longer exists"
+        )
 
     return animal
 
@@ -69,7 +65,7 @@ def _resolve_animal(
 def view_financials(
     request: Request,
     db: DbSession,
-    user: CurrentUser,
+    user: current_user,
     start: Annotated[str | None, Query()] = None,
     end: Annotated[str | None, Query()] = None,
 ):
@@ -81,18 +77,24 @@ def view_financials(
     can be bookmarked.
     """
 
-    range_start, range_end, range_errors = finance.parse_date_range(start, end)
+    range_start, range_end, range_errors = finance_service.parse_date_range(start, end)
 
-    summary = finance.summarize(db, start=range_start, end=range_end)
-    expense_breakdown = finance.expenses_by_category(
+    summary = finance_service.summarize(db, start=range_start, end=range_end)
+    expense_breakdown = finance_service.expenses_by_category(
         db, start=range_start, end=range_end
     )
-    revenue_breakdown = finance.revenue_by_source(db, start=range_start, end=range_end)
-    monthly = finance.monthly_series(db, months=12)
+    revenue_breakdown = finance_service.revenue_by_source(
+        db, start=range_start, end=range_end
+    )
+    monthly = finance_service.monthly_series(db, months=12)
 
     # the ledgers are capped so a long history cannot make the page unusable
-    expenses = finance.list_expenses(db, start=range_start, end=range_end, limit=200)
-    revenues = finance.list_revenues(db, start=range_start, end=range_end, limit=200)
+    expenses = finance_service.list_expenses(
+        db, start=range_start, end=range_end, limit=200
+    )
+    revenues = finance_service.list_revenues(
+        db, start=range_start, end=range_end, limit=200
+    )
 
     return templates.TemplateResponse(
         request,
@@ -129,7 +131,7 @@ def view_financials(
 def add_expense(
     request: Request,
     db: DbSession,
-    user: CurrentUser,
+    user: current_user,
     date: Annotated[str, Form()],
     category: Annotated[str, Form()],
     amount: Annotated[str, Form()],
@@ -183,7 +185,7 @@ def add_expense(
 def add_revenue(
     request: Request,
     db: DbSession,
-    user: CurrentUser,
+    user: current_user,
     date: Annotated[str, Form()],
     source: Annotated[str, Form()],
     amount: Annotated[str, Form()],
@@ -244,7 +246,7 @@ def delete_expense(
     expense_id: int,
     request: Request,
     db: DbSession,
-    user: CurrentUser,
+    user: current_user,
 ):
     expense = db.get(Expense, expense_id)
     if expense is None:
@@ -263,7 +265,7 @@ def delete_revenue(
     revenue_id: int,
     request: Request,
     db: DbSession,
-    user: CurrentUser,
+    user: current_user,
 ):
     revenue = db.get(Revenue, revenue_id)
     if revenue is None:

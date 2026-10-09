@@ -1,0 +1,61 @@
+<aside class="offcanvas-md offcanvas-start app-sidebar p-3 border-end" 
+       tabindex="-1" 
+       id="sidebarMenu" 
+       aria-labelledby="sidebarMenuLabel">
+    
+    <!-- Mobile Close Header (Visible only on mobile drawer) -->
+    <div class="offcanvas-header d-md-none px-0 pb-3 mb-2 border-bottom">
+        <h5 class="offcanvas-title fw-bold" id="sidebarMenuLabel">
+            <i class="bi bi-house-heart-fill text-primary me-2"></i>Hogwarts Farm
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebarMenu" aria-label="Close"></button>
+    </div>
+
+    <!-- Navigation List -->
+    <div class="offcanvas-body p-0">
+        <ul class="nav nav-pills flex-column mb-auto gap-1 w-100">
+            {% if current_user %}
+            <li class="nav-item">
+                <a href="/" class="nav-link d-flex align-items-center gap-2 {% if request.url.path == '/' %}active{% endif %}">
+                    <i class="bi bi-speedometer2 fs-5"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/animals/" class="nav-link d-flex align-items-center gap-2 {% if request.url.path.startswith('/animals') %}active{% endif %}">
+                    <i class="bi bi-piggy-bank fs-5"></i>
+                    <span>Animals</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="/financials/" class="nav-link d-flex align-items-center gap-2 {% if request.url.path.startswith('/financials') %}active{% endif %}">
+                    <i class="bi bi-cash-coin fs-5"></i>
+                    <span>Financials</span>
+                </a>
+            </li>
+            {#
+            <li class="nav-item">
+                <a href="#" class="nav-link d-flex align-items-center gap-2">
+                    <i class="bi bi-graph-up"></i>
+                    <span>Reports</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#" class="nav-link d-flex align-items-center gap-2">
+                    <i class="bi bi-sliders2"></i>
+                    <span>Settings</span>
+                </a>
+            </li>
+            #}
+            {% if current_user.is_admin %}
+            <li class="nav-item">
+                <a href="/users/" class="nav-link d-flex align-items-center gap-2 {% if request.url.path.startswith('/users') %}active{% endif %}">
+                    <i class="bi bi-people-fill fs-5"></i>
+                    <span>Users</span>
+                </a>
+            </li>
+            {% endif %}
+            {% endif %}
+        </ul>
+    </div>
+</aside>

@@ -15,7 +15,7 @@ from src.database.types import to_decimal
 
 
 class ExpenseCategory(str, Enum):
-    """the operational cost buckets listed in MVP section 2.C."""
+    """the operational cost suitable for an MVP"""
 
     FEED = "feed"
     MEDICAL = "medical"

@@ -35,7 +35,7 @@ from src.database.models import (
 from src.schemas.animals import AnimalSex, AnimalStatus
 from src.schemas.financials import ExpenseCategory, RevenueSource
 from src.schemas.users import UserRole
-from src.security import hash_password
+from src.utils.passwords import hash_password
 
 
 def ensure_user(

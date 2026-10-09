@@ -3,22 +3,49 @@
     middleware before the page renders.
 #}
 {% set flashes = request.state.flashes | default([], true) %}
-{% if flashes %}
-<div class="flash-stack">
-    {% for flash in flashes %}
-    <div class="alert alert-{{ flash_style(flash.category) }} alert-dismissible fade show shadow-sm" role="alert">
-        {% if flash.category == 'success' %}
-            <i class="bi bi-check-circle-fill"></i>
-        {% elif flash.category == 'error' %}
-            <i class="bi bi-exclamation-octagon-fill"></i>
-        {% elif flash.category == 'warning' %}
-            <i class="bi bi-exclamation-triangle-fill"></i>
-        {% else %}
-            <i class="bi bi-info-circle-fill"></i>
-        {% endif %}
-        {{ flash.message }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-    {% endfor %}
+
+<!-- Toast Container (Fixed Top-Right) -->
+<div class="toast-container position-fixed top-3 end-0 p-3" style="z-index: 1100;">
+    {% if flashes %}
+        {% for flash in flashes %}
+            {% set style = flash_style(flash.category) %}
+            {% set bg_class = 'text-bg-danger' if style == 'danger' or flash.category == 'error' else ('text-bg-' ~ style) %}
+
+            <div class="toast align-items-center {{ bg_class }} border-0 flash-toast" 
+                 role="alert" 
+                 aria-live="assertive" 
+                 aria-atomic="true"
+                 data-bs-delay="3000">
+                <div class="d-flex">
+                    <div class="toast-body d-flex align-items-center gap-2">
+                        {% if flash.category == 'success' %}
+                            <i class="bi bi-check-circle-fill fs-5"></i>
+                        {% elif flash.category == 'error' or flash.category == 'danger' %}
+                            <i class="bi bi-exclamation-octagon-fill fs-5"></i>
+                        {% elif flash.category == 'warning' %}
+                            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                        {% else %}
+                            <i class="bi bi-info-circle-fill fs-5"></i>
+                        {% endif %}
+                        <div>{{ flash.message }}</div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
 </div>
-{% endif %}
+
+<!-- Auto-Initialize and Show Toasts -->
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const toastElements = document.querySelectorAll('.flash-toast');
+        toastElements.forEach(function (toastEl) {
+            const toast = new bootstrap.Toast(toastEl, {
+                delay: 5000,
+                autohide: true
+            });
+            toast.show();
+        });
+    });
+</script>

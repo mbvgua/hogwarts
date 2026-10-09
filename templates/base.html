@@ -20,10 +20,18 @@
 <body class="bg-body-tertiary d-flex flex-column min-vh-100">
     {% include "partials/navbar.html" %}
 
-    <main class="container-lg py-4 flex-grow-1">
-        {% include "partials/flash.html" %}
-        {% block content %}{% endblock %}
-    </main>
+    <!-- Side-by-Side Flex Layout -->
+    <div class="app-layout">
+        {% if current_user %}
+            {% include "partials/sidebar.html" %}
+        {% endif %}
+
+        <!-- Main Workspace -->
+        <main class="container-lg py-4 flex-grow-1">
+            {% include "partials/flash.html" %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
 
     {% include "partials/footer.html" %}
 

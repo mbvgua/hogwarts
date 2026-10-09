@@ -1,10 +1,6 @@
 """
-animal and herd routes: the inventory list, individual profiles and weight
+animal and herd api: the inventory list, individual profiles and weight
 logging.
-
-NOTE: the previous version imported from a non-existent "app" package, stored
-birth dates as datetime.date into a DateTime column, and crashed with a 500 on
-a duplicate tag number because the unique constraint was never handled.
 """
 
 from typing import Annotated
@@ -28,9 +24,9 @@ from src.templating import add_flash, templates
 router = APIRouter(prefix="/animals", tags=["Animals"])
 
 DbSession = Annotated[Session, Depends(get_db)]
-CurrentUser = Annotated[models.User, Depends(require_user)]
+current_user = Annotated[models.User, Depends(require_user)]
 
-PAGE_SIZE = 25  #: how many animals one page of the inventory shows
+PAGE_SIZE = 10  #: how many animals one page of the inventory shows
 MAX_WEIGHT_KG = 1000.0
 
 
@@ -48,148 +44,11 @@ def _parse_sex(raw: str | None) -> AnimalSex:
         return AnimalSex.UNKNOWN
 
 
-@router.get("/", response_class=HTMLResponse)
-def list_animals(
-    request: Request,
-    db: DbSession,
-    user: CurrentUser,
-    q: Annotated[str | None, Query()] = None,
-    status: Annotated[str | None, Query()] = None,
-    pen: Annotated[str | None, Query()] = None,
-    page: Annotated[int, Query(ge=1)] = 1,
-):
-    """
-    the herd inventory with search and filters.
-
-    filters combine with AND, and the counts come from animal_service so the
-    summary tiles agree with what the table is showing.
-    """
-
-    stmt = select(models.Animal)
-
-    if q and q.strip():
-        needle = f"%{q.strip()}%"
-        stmt = stmt.where(
-            or_(
-                models.Animal.tag_number.ilike(needle), models.Animal.name.ilike(needle)
-            )
-        )
-
-    if status and status.strip() and status != "all":
-        try:
-            stmt = stmt.where(
-                models.Animal.status == models.AnimalStatus(status.strip().lower())
-            )
-        except ValueError:
-            pass  # unknown status in the query string: ignore the filter
-
-    if pen and pen.strip():
-        stmt = stmt.where(models.Animal.pen == pen.strip())
-
-    total = len(list(db.execute(stmt).scalars()))
-
-    stmt = (
-        stmt.order_by(models.Animal.tag_number)
-        .offset((page - 1) * PAGE_SIZE)
-        .limit(PAGE_SIZE)
-    )
-    animals = list(db.execute(stmt).scalars())
-
-    pens = [
-        row
-        for row in db.execute(
-            select(models.Animal.pen)
-            .where(models.Animal.pen.is_not(None))
-            .distinct()
-            .order_by(models.Animal.pen)
-        ).scalars()
-    ]
-
-    counts = animal_service.count_by_status(db)
-
-    return templates.TemplateResponse(
-        request,
-        "animals.html",
-        {
-            "current_user": user,
-            "animals": animals,
-            "total": total,
-            "page": page,
-            "pages": max(1, -(-total // PAGE_SIZE)),
-            "q": q or "",
-            "status_filter": status or "all",
-            "pen_filter": pen or "",
-            "pens": pens,
-            "statuses": list(AnimalStatus),
-            "sexes": list(AnimalSex),
-            "status_counts": counts,
-            "active_count": counts[AnimalStatus.ACTIVE],
-        },
-    )
-
-
-@router.get("/{animal_id}", response_class=HTMLResponse)
-def animal_detail(
-    animal_id: int,
-    request: Request,
-    db: DbSession,
-    user: CurrentUser,
-):
-    """one animal's profile: weights, growth and the money linked to it."""
-
-    animal = db.get(models.Animal, animal_id)
-    if animal is None:
-        add_flash(request, "warning", "That animal was not found.")
-        return RedirectResponse(
-            url="/animals/",
-            status_code=status.HTTP_303_SEE_OTHER,
-        )
-
-    history = animal_service.weight_history(db, animal.id)
-    # the most recent gain, which is the number that tells you how it is doing
-    latest_adg = next((e.adg for e in reversed(history) if e.adg is not None), None)
-
-    expenses = list(
-        db.execute(
-            select(models.Expense)
-            .where(models.Expense.animal_id == animal.id)
-            .order_by(models.Expense.date.desc(), models.Expense.id.desc())
-        ).scalars()
-    )
-    revenues = list(
-        db.execute(
-            select(models.Revenue)
-            .where(models.Revenue.animal_id == animal.id)
-            .order_by(models.Revenue.date.desc(), models.Revenue.id.desc())
-        ).scalars()
-    )
-
-    total_spent = sum((e.amount for e in expenses), Decimal("0.00"))
-    total_earned = sum((r.amount for r in revenues), Decimal("0.00"))
-
-    return templates.TemplateResponse(
-        request,
-        "animal_detail.html",
-        {
-            "current_user": user,
-            "animal": animal,
-            "history": history,
-            "latest_adg": latest_adg,
-            "expenses": expenses,
-            "revenues": revenues,
-            "total_spent": total_spent,
-            "total_earned": total_earned,
-            "statuses": list(AnimalStatus),
-            "sexes": list(AnimalSex),
-        },
-    )
-
-
 @router.post("/add", response_class=RedirectResponse)
 def add_animal(
     request: Request,
     db: DbSession,
-    user: CurrentUser,
+    user: current_user,
     tag_number: Annotated[str, Form()],
     breed: Annotated[str, Form()],
     sex: Annotated[str, Form()],
@@ -265,7 +124,7 @@ def update_animal(
     animal_id: int,
     request: Request,
     db: DbSession,
-    user: CurrentUser,
+    user: current_user,
     tag_number: Annotated[str, Form()],
     breed: Annotated[str, Form()],
     sex: Annotated[str, Form()],
@@ -350,7 +209,7 @@ def add_weight_log(
     animal_id: int,
     request: Request,
     db: DbSession,
-    user: CurrentUser,
+    user: current_user,
     weight_kg: Annotated[str, Form()],
     recorded_on: Annotated[str | None, Form()] = None,
     notes: Annotated[str | None, Form()] = None,
@@ -418,7 +277,7 @@ def delete_weight_log(
     log_id: int,
     request: Request,
     db: DbSession,
-    user: CurrentUser,
+    user: current_user,
 ):
     animal = db.get(models.Animal, animal_id)
     if animal is None:
@@ -449,7 +308,7 @@ def delete_animal(
     animal_id: int,
     request: Request,
     db: DbSession,
-    user: CurrentUser,
+    user: current_user,
 ):
     """
     remove an animal.
@@ -480,7 +339,7 @@ def delete_animal(
             request,
             "error",
             f"Cannot delete {animal.tag_number}: it has financial records attached. "
-            "Mark it sold or culled instead.",
+            "Mark it as sold or culled instead.",
         )
         return RedirectResponse(
             url=f"/animals/{animal_id}",

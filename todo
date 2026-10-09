@@ -1,0 +1,2 @@
+rename controllers to views
+add api, separate from views, deals with logic

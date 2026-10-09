@@ -1,0 +1,55 @@
+"""
+authentication routes: login and logout.
+
+NOTE:
+    - login and logout are standard, registration however is not. a user can
+      only be registered by a logged in admin.
+"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request, status
+from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy.orm import Session
+
+from src.database.config import get_db
+from src.database import models
+from src.utils.auth import get_current_user
+from src.templating import add_flash, templates
+
+router = APIRouter(tags=["Users", "Auth"])
+
+DbSession = Annotated[Session, Depends(get_db)]
+MIN_PASSWORD_LENGTH = 8
+
+
+def _render_login(
+    request: Request,
+    *,
+    error: str | None = None,
+    username: str = "",
+) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        "login.html",
+        {"error": error, "username": username},
+    )
+
+
+@router.get("/login", response_class=HTMLResponse)
+def login_page(
+    request: Request,
+    user: models.User | None = Depends(get_current_user),
+):
+    """
+    "/login" endpoint. renders the login page if the user is not logged in,
+    else they'll be redirected to the homepage within app
+    """
+    # already signed in? no reason to show the form again
+    if user is not None:
+        return RedirectResponse(
+            url="/",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    return _render_login(request)

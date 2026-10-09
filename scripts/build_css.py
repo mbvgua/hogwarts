@@ -23,15 +23,14 @@ try:
     import sass
 except ImportError:  # pragma: no cover - developer convenience only
     print(
-        "libsass is not installed. Run:\n"
-        "    pip install libsass\n",
+        "libsass is not installed. Run:\n" "    pip install libsass\n",
         file=sys.stderr,
     )
     raise SystemExit(1)
 
 ROOT = Path(__file__).resolve().parent.parent
-SCSS_DIR = ROOT / "src" / "static" / "scss"
-CSS_DIR = ROOT / "src" / "static" / "css"
+SCSS_DIR = ROOT / "static" / "scss"
+CSS_DIR = ROOT / "static" / "css"
 
 
 def compile_all(watch: bool = False) -> int:
@@ -90,9 +89,7 @@ def _watch(sources: list[Path]) -> None:
         while True:
             time.sleep(1)
             changed = [
-                p
-                for p in sources
-                if p.exists() and stamps.get(p) != p.stat().st_mtime
+                p for p in sources if p.exists() and stamps.get(p) != p.stat().st_mtime
             ]
             if changed:
                 for path in changed:

@@ -114,7 +114,7 @@ class User(Base):
         if self.image_file:
             return f"/media/profile_pictures/{self.image_file}"
 
-        return "/static/profile_pictures/default.webp"
+        return "/static/profile_pictures/default-avatar.webp"
 
     @property
     def is_admin(self) -> bool:

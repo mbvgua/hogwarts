@@ -1,9 +1,5 @@
 """
 schemas for the animal domain.
-
-the MVP asks for tag number, nickname, breed, sex, birth/acquisition date,
-source, current status and pen assignment - so all of those live on the model
-and are mirrored here for validation and documentation purposes.
 """
 
 from datetime import date, datetime
@@ -69,6 +65,13 @@ class AnimalCreate(AnimalBase):
 
 
 class AnimalUpdate(BaseModel):
+    """
+    schema for updating an animals data
+
+    model config helps to prevent a user from sending in additional data
+    alongside those required
+    """
+
     model_config = ConfigDict(from_attributes=True)
 
     tag_number: str | None = Field(default=None, min_length=1, max_length=50)
@@ -83,6 +86,13 @@ class AnimalUpdate(BaseModel):
 
 
 class AnimalResponse(AnimalBase):
+    """
+    schema for response sent back to user
+
+    model config helps to prevent a user from sending in additional data
+    alongside those required
+    """
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int

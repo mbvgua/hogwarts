@@ -19,25 +19,25 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
 from src.config import get_settings
 from src.database.config import Base, engine, get_db
-from src.database import models  # registers the tables on Base
+from src.database import models  # registers the tables on Base, dont remove
 
 # Register MVC Controllers (Routers)
-from src.controllers import (
+from src.views import (
     animals,
     admin,
     auth,
     financials,
     dashboard,
 )
+from src.api import auth as auth_api, animals as animals_api
 from src.templating import FLASH_SESSION_KEY, templates
 from src.utils.auth import resolve_session_user
 
@@ -128,8 +128,10 @@ app.mount(
 # register the application routers
 app.include_router(admin.router)
 app.include_router(animals.router)
+app.include_router(animals_api.router)
 app.include_router(financials.router)
 app.include_router(auth.router)
+app.include_router(auth_api.router)
 app.include_router(dashboard.router)
 
 

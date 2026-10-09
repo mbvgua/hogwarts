@@ -1,71 +1,72 @@
-<nav class="navbar navbar-expand-lg navbar-dark bg-hogwarts shadow-sm sticky-top">
-    <div class="container-lg">
-        <a class="navbar-brand fw-bold" href="/">
-            <i class="bi bi-house-heart-fill text-warning"></i> Hogwarts Farm
-        </a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
-                aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
+<nav class="navbar navbar-expand bg-hogwarts shadow-sm sticky-top px-3">
+    <div class="container-fluid">
+        <!-- Mobile Sidebar Toggle Button -->
+        {% if current_user %}
+        <button class="btn btn-link text-white d-md-none me-2 p-0 border-0" 
+                type="button" 
+                data-bs-toggle="offcanvas" 
+                data-bs-target="#sidebarMenu" 
+                aria-controls="sidebarMenu" 
+                aria-label="Toggle navigation">
+            <i class="bi bi-list fs-2"></i>
         </button>
+        {% endif %}
 
-        <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav me-auto">
-                {% if current_user %}
-                <li class="nav-item">
-                    <a class="nav-link {% if request.url.path == '/' %}active{% endif %}" href="/">
-                        <i class="bi bi-speedometer2"></i> Dashboard
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {% if request.url.path.startswith('/animals') %}active{% endif %}" href="/animals/">
-                        <i class="bi bi-piggy-bank"></i> Animals
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {% if request.url.path.startswith('/financials') %}active{% endif %}" href="/financials/">
-                        <i class="bi bi-cash-coin"></i> Financials
-                    </a>
-                </li>
-                {% if current_user.is_admin %}
-                <li class="nav-item">
-                    <a class="nav-link {% if request.url.path.startswith('/users') %}active{% endif %}" href="/users/">
-                        <i class="bi bi-people-fill"></i> Users
-                    </a>
-                </li>
-                {% endif %}
-                {% endif %}
-            </ul>
+        <!-- Brand Logo & Name -->
+        <a class="navbar-brand fw-bold d-flex align-items-center gap-2 me-auto" href="/">
+            <i class="bi bi-house-heart-fill text-warning fs-4"></i>
+            <span>Hogwarts Farm</span>
+        </a>
 
-            <ul class="navbar-nav">
-                {% if current_user %}
-                <li class="nav-item d-flex align-items-center px-2">
-                    <span class="navbar-text small">
-                        <i class="bi bi-person-circle"></i>
-                        {{ current_user.username }}
-                        <span class="badge ms-1 text-bg-{{ 'warning text-dark' if current_user.is_admin else 'secondary' }}">
+        <!-- User Profile Dropdown / Auth Link -->
+        <ul class="navbar-nav ms-auto align-items-center">
+            {% if current_user %}
+            <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle d-flex align-items-center p-0 border-0" 
+                   href="#" 
+                   id="profileDropdown" 
+                   role="button" 
+                   data-bs-toggle="dropdown" 
+                   aria-expanded="false">
+                    <img src="{{ current_user.image_file or '/static/profile_pictures/default-avatar.webp' }}" 
+                         alt="{{ current_user.username }}" 
+                         width="38" 
+                         height="38" 
+                         class="rounded-circle border border-2 border-light object-fit-cover">
+                </a>
+
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm mt-2" aria-labelledby="profileDropdown">
+                    <li class="px-3 py-2 border-bottom">
+                        <div class="fw-bold">{{ current_user.username }}</div>
+                        <span class="badge text-bg-{{ 'warning text-dark' if current_user.is_admin else 'secondary' }} small">
                             {{ current_user.role.value }}
                         </span>
-                    </span>
-                </li>
-                {# logout is a POST so a stray link/prefetch cannot sign the user out #}
-                <li class="nav-item">
-                    <form action="/logout" method="POST" class="d-inline">
-                        <button type="submit" class="btn btn-sm btn-outline-light">
-                            <i class="bi bi-box-arrow-right"></i> Sign out
+                    </li>
+                    <li>
+                        <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="/profile">
+                            <i class="bi bi-person-circle"></i> Profile
+                        </a>
+                    </li>
+                    <li>
+                        <button class="dropdown-item d-flex align-items-center gap-2 py-2" type="button" id="themeToggle">
+                            <i class="bi bi-moon-stars"></i> Change Theme
                         </button>
-                    </form>
-                </li>
-                {% else %}
-                <li class="nav-item">
-                    <a class="nav-link" href="/login"><i class="bi bi-person-circle"></i> Sign in</a>
-                </li>
-                <li class="nav-item">
-                    <a class="btn btn-sm btn-warning ms-2 text-dark fw-semibold" href="/register">
-                        <i class="bi bi-person-plus"></i> Register
-                    </a>
-                </li>
-                {% endif %}
-            </ul>
-        </div>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <form action="/logout" method="POST" class="m-0">
+                            <button type="submit" class="dropdown-item text-danger d-flex align-items-center gap-2 py-2">
+                                <i class="bi bi-box-arrow-right"></i> Sign out
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </li>
+            {% else %}
+            <li class="nav-item">
+                <a class="nav-link" href="/login"><i class="bi bi-person-circle me-1"></i> Sign in</a>
+            </li>
+            {% endif %}
+        </ul>
     </div>
 </nav>
