@@ -34,12 +34,27 @@
         "success" if summary.is_profit else ("danger" if summary.is_loss else "secondary"),
         "Margin " ~ (summary.margin | percent) if summary.margin is not none else "No revenue yet"
     ) }}
-    {{ kpi("Total Revenue", summary.total_revenue | money, "bi-arrow-up-right", "success",
-           summary.revenue_count ~ (' sale' if summary.revenue_count == 1 else ' sales')) }}
-    {{ kpi("Total Expenses", summary.total_expenses | money, "bi-arrow-down-right", "danger",
-           summary.expense_count ~ (' entry' if summary.expense_count == 1 else ' entries')) }}
-    {{ kpi("Active Animals", total_animals, "bi-piggy-bank", "primary",
-           (average_weight | round(1) | string + ' kg avg' if average_weight else 'No weights logged')) }}
+    {{ kpi(
+        "Total Revenue",
+        summary.total_revenue | money,
+        "bi-arrow-up-right",
+        "success",
+        summary.revenue_count ~ (' sale' if summary.revenue_count == 1 else ' sales'))
+    }}
+    {{ kpi(
+        "Total Expenses",
+        summary.total_expenses | money,
+        "bi-arrow-down-right",
+        "danger",
+        summary.expense_count ~ (' entry' if summary.expense_count == 1 else ' entries'))
+    }}
+    {{ kpi(
+        "Active Animals",
+        total_animals,
+        "bi-piggy-bank",
+        "primary",
+        (average_weight | round(1) | string + ' kg avg' if average_weight else 'No weights logged'))
+    }}
 </div>
 
 {# this month vs this year - the short horizons you actually steer by #}
@@ -48,7 +63,7 @@
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body">
                 <h6 class="text-uppercase small text-muted fw-semibold mb-3">
-                    <i class="bi bi-calendar-month"></i> This month
+                    <i class="bi bi-calendar-month"></i> This month ({{month}})
                 </h6>
                 <div class="d-flex justify-content-between">
                     <div>
@@ -66,18 +81,29 @@
                         </div>
                     </div>
                 </div>
+
                 <hr class="my-3">
-                <div class="d-flex justify-content-between small">
-                    <span class="text-muted">Year to date ({{ today.year }})</span>
-                    <span>
-                        <span class="text-success">{{ year_summary.total_revenue | money }}</span>
-                        <i class="bi bi-dash"></i>
-                        <span class="text-danger">{{ year_summary.total_expenses | money }}</span>
-                        <i class="bi bi-arrow-right"></i>
-                        <span class="fw-bold {{ 'text-success' if year_summary.net_profit >= 0 else 'text-danger' }}">
-                            {{ year_summary.net_profit | signed_money }}
-                        </span>
-                    </span>
+
+                <div class="card-body">
+                    <h6 class="text-uppercase small text-muted fw-semibold mb-3">
+                        <i class="bi bi-calendar-month"></i> This Year ({{today.year}})
+                    </h6>
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="small text-muted">In</div>
+                            <div class="fs-5 fw-bold text-success">{{ year_summary.total_revenue | money }}</div>
+                        </div>
+                        <div>
+                            <div class="small text-muted">Out</div>
+                            <div class="fs-5 fw-bold text-danger">{{ year_summary.total_expenses | money }}</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="small text-muted">Net</div>
+                            <div class="fs-5 fw-bold {{ 'text-success' if year_summary.net_profit >= 0 else 'text-danger' }}">
+                                {{ year_summary.net_profit | signed_money }}
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

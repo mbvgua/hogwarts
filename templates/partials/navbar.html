@@ -2,70 +2,70 @@
     <div class="container-fluid">
         <!-- Mobile Sidebar Toggle Button -->
         {% if current_user %}
-        <button class="btn btn-link text-white d-md-none me-2 p-0 border-0" 
-                type="button" 
-                data-bs-toggle="offcanvas" 
-                data-bs-target="#sidebarMenu" 
-                aria-controls="sidebarMenu" 
-                aria-label="Toggle navigation">
-            <i class="bi bi-list fs-2"></i>
-        </button>
+            <button class="btn btn-link text-white d-md-none me-2 p-0 border-0" 
+                    type="button" 
+                    data-bs-toggle="offcanvas" 
+                    data-bs-target="#sidebarMenu" 
+                    aria-controls="sidebarMenu" 
+                    aria-label="Toggle navigation">
+                <i class="bi bi-list fs-2"></i>
+            </button>
         {% endif %}
 
         <!-- Brand Logo & Name -->
         <a class="navbar-brand fw-bold d-flex align-items-center gap-2 me-auto" href="/">
-            <i class="bi bi-house-heart-fill text-warning fs-4"></i>
+            <i class="bi bi-piggy-bank-fill text-danger fs-3"></i>
             <span>Hogwarts Farm</span>
         </a>
 
         <!-- User Profile Dropdown / Auth Link -->
         <ul class="navbar-nav ms-auto align-items-center">
             {% if current_user %}
-            <li class="nav-item dropdown">
-                <a class="nav-link dropdown-toggle d-flex align-items-center p-0 border-0" 
-                   href="#" 
-                   id="profileDropdown" 
-                   role="button" 
-                   data-bs-toggle="dropdown" 
-                   aria-expanded="false">
-                    <img src="{{ current_user.image_file or '/static/profile_pictures/default-avatar.webp' }}" 
-                         alt="{{ current_user.username }}" 
-                         width="38" 
-                         height="38" 
-                         class="rounded-circle border border-2 border-light object-fit-cover">
-                </a>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle d-flex align-items-center p-0 border-0" 
+                    href="#" 
+                    id="profileDropdown" 
+                    role="button" 
+                    data-bs-toggle="dropdown" 
+                    aria-expanded="false">
+                        <img src="{{ current_user.image_path}}" 
+                            alt="{{ current_user.username }}" 
+                            width="38" 
+                            height="38" 
+                            class="rounded-circle border border-2 border-light object-fit-cover">
+                    </a>
 
-                <ul class="dropdown-menu dropdown-menu-end shadow-sm mt-2" aria-labelledby="profileDropdown">
-                    <li class="px-3 py-2 border-bottom">
-                        <div class="fw-bold">{{ current_user.username }}</div>
-                        <span class="badge text-bg-{{ 'warning text-dark' if current_user.is_admin else 'secondary' }} small">
-                            {{ current_user.role.value }}
-                        </span>
-                    </li>
-                    <li>
-                        <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="/profile">
-                            <i class="bi bi-person-circle"></i> Profile
-                        </a>
-                    </li>
-                    <li>
-                        <button class="dropdown-item d-flex align-items-center gap-2 py-2" type="button" id="themeToggle">
-                            <i class="bi bi-moon-stars"></i> Change Theme
-                        </button>
-                    </li>
-                    <li><hr class="dropdown-divider"></li>
-                    <li>
-                        <form action="/logout" method="POST" class="m-0">
-                            <button type="submit" class="dropdown-item text-danger d-flex align-items-center gap-2 py-2">
-                                <i class="bi bi-box-arrow-right"></i> Sign out
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm mt-2" aria-labelledby="profileDropdown">
+                        <li class="px-3 py-2 border-bottom">
+                            <label class="fw-bold">@{{ current_user.username }}</label>
+                            <span class="badge text-bg-{{ 'warning text-dark' if current_user.is_admin else 'secondary' }} small">
+                                {{ current_user.role.value.capitalize() }}
+                            </span>
+                        </li>
+                        <li>
+                            <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="/account">
+                                <i class="bi bi-person-circle"></i> Profile & Settings
+                            </a>
+                        </li>
+                        <li>
+                            <button class="dropdown-item d-flex align-items-center gap-2 py-2" type="button" id="themeToggle">
+                                <i class="bi bi-moon-stars"></i> Change Theme
                             </button>
-                        </form>
-                    </li>
-                </ul>
-            </li>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form action="/logout" method="POST" class="m-0">
+                                <button type="submit" class="dropdown-item text-danger d-flex align-items-center gap-2 py-2">
+                                    <i class="bi bi-box-arrow-right"></i> Sign out
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </li>
             {% else %}
-            <li class="nav-item">
-                <a class="nav-link" href="/login"><i class="bi bi-person-circle me-1"></i> Sign in</a>
-            </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="/login"><i class="bi bi-person-circle me-1"></i> Sign in</a>
+                </li>
             {% endif %}
         </ul>
     </div>

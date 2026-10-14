@@ -40,20 +40,20 @@
                     <span>Reports</span>
                 </a>
             </li>
+            #}
             <li class="nav-item">
-                <a href="#" class="nav-link d-flex align-items-center gap-2">
+                <a href="/account" class="nav-link d-flex align-items-center gap-2">
                     <i class="bi bi-sliders2"></i>
                     <span>Settings</span>
                 </a>
             </li>
-            #}
             {% if current_user.is_admin %}
-            <li class="nav-item">
-                <a href="/users/" class="nav-link d-flex align-items-center gap-2 {% if request.url.path.startswith('/users') %}active{% endif %}">
-                    <i class="bi bi-people-fill fs-5"></i>
-                    <span>Users</span>
-                </a>
-            </li>
+                <li class="nav-item">
+                    <a href="/users/" class="nav-link d-flex align-items-center gap-2 {% if request.url.path.startswith('/users') %}active{% endif %}">
+                        <i class="bi bi-people-fill fs-5"></i>
+                        <span>Users</span>
+                    </a>
+                </li>
             {% endif %}
             {% endif %}
         </ul>

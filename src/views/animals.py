@@ -7,24 +7,23 @@ from typing import Annotated
 
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, Form, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import or_, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from src.database.config import get_db
 from src.database import models
-from src.utils.forms import clean_str, parse_optional_date
 from src.utils.auth import require_user
 from src.schemas.animals import AnimalSex, AnimalStatus
 from src.services import animal_service
+from src.utils.images import get_images
 from src.templating import add_flash, templates
 
 router = APIRouter(prefix="/animals", tags=["Animals"])
 
 DbSession = Annotated[Session, Depends(get_db)]
-current_user = Annotated[models.User, Depends(require_user)]
+CurrentUser = Annotated[models.User, Depends(require_user)]
 
 PAGE_SIZE = 10  #: how many animals one page of the inventory shows
 MAX_WEIGHT_KG = 1000.0
@@ -34,7 +33,7 @@ MAX_WEIGHT_KG = 1000.0
 def list_animals(
     request: Request,
     db: DbSession,
-    user: current_user,
+    user: CurrentUser,
     query: Annotated[str | None, Query()] = None,
     status: Annotated[str | None, Query()] = None,
     pen: Annotated[str | None, Query()] = None,
@@ -120,7 +119,7 @@ def animal_detail(
     animal_id: int,
     request: Request,
     db: DbSession,
-    user: current_user,
+    user: CurrentUser,
 ):
     """one animal's profile: weights, growth and the money linked to it."""
 
@@ -154,6 +153,9 @@ def animal_detail(
     total_spent = sum((e.amount for e in expenses), Decimal("0.00"))
     total_earned = sum((r.amount for r in revenues), Decimal("0.00"))
 
+    images = get_images(db, animal.id)
+    # print(images[0].image_path)
+
     return templates.TemplateResponse(
         request,
         "animal_detail.html",
@@ -168,5 +170,6 @@ def animal_detail(
             "total_earned": total_earned,
             "statuses": list(AnimalStatus),
             "sexes": list(AnimalSex),
+            "images": images,
         },
     )

@@ -1,0 +1,229 @@
+"""
+financial routes: recording money out (expenses) and money in (revenue), plus
+the profitability dashboard page.
+"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Form, Request, status
+from fastapi.responses import RedirectResponse
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from src.database.config import get_db
+from src.database.models import Animal, Expense, Revenue, User
+from src.utils.forms import (
+    clean_str,
+    parse_money,
+    parse_optional_int,
+    parse_required_date,
+)
+from src.utils.auth import require_user
+from src.schemas.animals import AnimalStatus
+from src.schemas.financials import ExpenseCategory, RevenueSource
+from src.templating import add_flash
+
+router = APIRouter(prefix="/financials", tags=["Financials"])
+
+DbSession = Annotated[Session, Depends(get_db)]
+CurrentUser = Annotated[User, Depends(require_user)]
+
+
+def _active_animals(db: Session) -> list[Animal]:
+    """options for the optional "related animal" select on both entry forms."""
+
+    return list(
+        db.execute(
+            select(Animal)
+            .where(Animal.status == AnimalStatus.ACTIVE)
+            .order_by(Animal.tag_number)
+        ).scalars()
+    )
+
+
+def _resolve_animal(
+    db: Session, raw: str | None, errors: dict[str, str]
+) -> Animal | None:
+    """validate the optional animal link, dropping it if the row is gone."""
+
+    animal_id = parse_optional_int(raw, "animal_id", errors)
+    if animal_id is None:
+        return None
+
+    animal = db.get(Animal, animal_id)
+    if animal is None:
+        errors["animal_id"] = (
+            f"Oops! Looks like the animal({animal_id}) no longer exists"
+        )
+
+    return animal
+
+
+@router.post("/expense/add", response_class=RedirectResponse)
+def add_expense(
+    request: Request,
+    db: DbSession,
+    user: CurrentUser,
+    date: Annotated[str, Form()],
+    category: Annotated[str, Form()],
+    amount: Annotated[str, Form()],
+    description: Annotated[str | None, Form()] = None,
+    animal_id: Annotated[str | None, Form()] = None,
+):
+    """
+    record an expense.
+
+    every field is validated before touching the database; a bad value re-renders
+    the page with an inline message instead of raising a 500.
+    """
+
+    errors: dict[str, str] = {}
+
+    entry_date = parse_required_date(date, "date", errors)
+
+    try:
+        parsed_category = ExpenseCategory(category.strip().lower())
+    except ValueError:
+        parsed_category = None
+        errors["category"] = "Choose a valid category"
+
+    parsed_amount = parse_money(amount, errors)
+    animal = _resolve_animal(db, animal_id, errors)
+
+    if errors:
+        add_flash(
+            request,
+            "error",
+            "Could not save the expense: " + "; ".join(errors.values()),
+        )
+        return RedirectResponse(
+            url="/financials/",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    expense = Expense(
+        date=entry_date,
+        category=parsed_category,
+        amount=parsed_amount,
+        description=clean_str(description, 500),
+        animal_id=animal.id if animal else None,
+    )
+    db.add(expense)
+    db.commit()
+
+    add_flash(request, "success", f"Expense of {parsed_amount} recorded.")
+
+    return RedirectResponse(
+        url="/financials/",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/revenue/add", response_class=RedirectResponse)
+def add_revenue(
+    request: Request,
+    db: DbSession,
+    user: CurrentUser,
+    date: Annotated[str, Form()],
+    source: Annotated[str, Form()],
+    amount: Annotated[str, Form()],
+    buyer: Annotated[str | None, Form()] = None,
+    description: Annotated[str | None, Form()] = None,
+    animal_id: Annotated[str | None, Form()] = None,
+):
+    """record money in: a live animal sale, breeding stock or other output."""
+
+    errors: dict[str, str] = {}
+
+    entry_date = parse_required_date(date, "date", errors)
+
+    try:
+        parsed_source = RevenueSource(source.strip().lower())
+    except ValueError:
+        parsed_source = None
+        errors["source"] = "Choose a valid source"
+
+    parsed_amount = parse_money(amount, errors)
+    animal = _resolve_animal(db, animal_id, errors)
+
+    if errors:
+        add_flash(
+            request,
+            "error",
+            "Could not save the revenue: " + "; ".join(errors.values()),
+        )
+        return RedirectResponse(
+            url="/financials/",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    revenue = Revenue(
+        date=entry_date,
+        source=parsed_source,
+        amount=parsed_amount,
+        buyer=clean_str(buyer, 100),
+        description=clean_str(description, 500),
+        animal_id=animal.id if animal else None,
+    )
+
+    # a sale of a specific animal flips that animal to "sold" so the herd count
+    # and the ledger cannot disagree with each other
+    if animal is not None and parsed_source in (
+        RevenueSource.LIVE_ANIMAL,
+        RevenueSource.BREEDING_STOCK,
+    ):
+        animal.status = AnimalStatus.SOLD
+
+    db.add(revenue)
+    db.commit()
+
+    add_flash(request, "success", f"Revenue of {parsed_amount} recorded.")
+
+    return RedirectResponse(
+        url="/financials/",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/expense/delete/{expense_id}", response_class=RedirectResponse)
+def delete_expense(
+    expense_id: int,
+    request: Request,
+    db: DbSession,
+    user: CurrentUser,
+):
+    expense = db.get(Expense, expense_id)
+    if expense is None:
+        add_flash(request, "warning", "That expense had already been removed.")
+    else:
+        amount = expense.amount
+        db.delete(expense)
+        db.commit()
+        add_flash(request, "success", f"Deleted expense of {amount}.")
+
+    return RedirectResponse(
+        url="/financials/",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/revenue/delete/{revenue_id}", response_class=RedirectResponse)
+def delete_revenue(
+    revenue_id: int,
+    request: Request,
+    db: DbSession,
+    user: CurrentUser,
+):
+    revenue = db.get(Revenue, revenue_id)
+    if revenue is None:
+        add_flash(request, "warning", "That revenue entry had already been removed.")
+    else:
+        amount = revenue.amount
+        db.delete(revenue)
+        db.commit()
+        add_flash(request, "success", f"Deleted revenue of {amount}.")
+
+    return RedirectResponse(
+        url="/financials/",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )

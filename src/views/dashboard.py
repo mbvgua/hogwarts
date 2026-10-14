@@ -6,7 +6,7 @@ the earlier version of this controller imported Expense and Revenue, which did
 not exist, and rendered only two of the four metrics it computed.
 """
 
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
@@ -40,6 +40,7 @@ def dashboard_home(request: Request, db: DbSession, user: CurrentUser):
     """
 
     today = date.today()
+    month = datetime.now().strftime("%B")
 
     summary = finance.summarize(db)
     year_summary = finance.summarize(db, start=date(today.year, 1, 1), end=today)
@@ -77,5 +78,6 @@ def dashboard_home(request: Request, db: DbSession, user: CurrentUser):
             "sold_count": status_counts.get(AnimalStatus.SOLD, 0),
             # --- misc ---
             "today": today,
+            "month": month,
         },
     )

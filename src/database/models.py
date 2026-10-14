@@ -112,9 +112,9 @@ class User(Base):
         deployments much easier
         """
         if self.image_file:
-            return f"/media/profile_pictures/{self.image_file}"
+            return f"/media/profiles/{self.image_file}"
 
-        return "/static/profile_pictures/default-avatar.webp"
+        return "/static/images/profiles/default-profile.webp"
 
     @property
     def is_admin(self) -> bool:
@@ -173,6 +173,11 @@ class Animal(Base):
     )
     expenses: Mapped[list["Expense"]] = relationship(back_populates="animal")
     revenues: Mapped[list["Revenue"]] = relationship(back_populates="animal")
+    images: Mapped[list["AnimalImage"]] = relationship(
+        back_populates="animal",
+        cascade="all, delete-orphan",
+        order_by="AnimalImage.id",
+    )
 
     @property
     def age_in_days(self) -> int | None:
@@ -184,6 +189,42 @@ class Animal(Base):
 
     def __repr__(self) -> str:
         return f"Animal(tag={self.tag_number!r}, name={self.name!r})"
+
+
+class AnimalImage(Base):
+    """
+    stores images linked to an animal.
+
+    first uploaded image is treated as the "primary/default" one for display
+    purposes on the animal detail page.
+    """
+
+    __tablename__ = "animal_images"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    animal_id: Mapped[int] = mapped_column(
+        ForeignKey("animals.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    filename: Mapped[str] = mapped_column(String(200), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow
+    )
+
+    animal: Mapped[Animal] = relationship(back_populates="images")
+
+    @property
+    def image_path(self) -> str:
+        """
+        decorator ensure that if an animal image is not uploaded, it
+        redirects to the default animal image
+        """
+        if self.filename:
+            return f"/media/animals/{self.filename}"
+
+        return "/static/images/animals/default-pig.webp"
+
+    def __repr__(self) -> str:
+        return f"AnimalImage(animal_id={self.animal_id!r}, filename={self.filename!r})"
 
 
 class WeightLog(Base):

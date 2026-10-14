@@ -7,9 +7,9 @@ from typing import Annotated
 
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, Form, Query, Request, status
-from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy import or_, select
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
+from fastapi.responses import RedirectResponse
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -19,12 +19,16 @@ from src.utils.forms import clean_str, parse_optional_date
 from src.utils.auth import require_user
 from src.schemas.animals import AnimalSex, AnimalStatus
 from src.services import animal_service
-from src.templating import add_flash, templates
+from src.utils.images import (
+    add_image,
+    delete_image,
+)
+from src.templating import add_flash
 
 router = APIRouter(prefix="/animals", tags=["Animals"])
 
 DbSession = Annotated[Session, Depends(get_db)]
-current_user = Annotated[models.User, Depends(require_user)]
+CurrentUser = Annotated[models.User, Depends(require_user)]
 
 PAGE_SIZE = 10  #: how many animals one page of the inventory shows
 MAX_WEIGHT_KG = 1000.0
@@ -48,7 +52,7 @@ def _parse_sex(raw: str | None) -> AnimalSex:
 def add_animal(
     request: Request,
     db: DbSession,
-    user: current_user,
+    user: CurrentUser,
     tag_number: Annotated[str, Form()],
     breed: Annotated[str, Form()],
     sex: Annotated[str, Form()],
@@ -124,7 +128,7 @@ def update_animal(
     animal_id: int,
     request: Request,
     db: DbSession,
-    user: current_user,
+    user: CurrentUser,
     tag_number: Annotated[str, Form()],
     breed: Annotated[str, Form()],
     sex: Annotated[str, Form()],
@@ -209,7 +213,7 @@ def add_weight_log(
     animal_id: int,
     request: Request,
     db: DbSession,
-    user: current_user,
+    user: CurrentUser,
     weight_kg: Annotated[str, Form()],
     recorded_on: Annotated[str | None, Form()] = None,
     notes: Annotated[str | None, Form()] = None,
@@ -277,7 +281,7 @@ def delete_weight_log(
     log_id: int,
     request: Request,
     db: DbSession,
-    user: current_user,
+    user: CurrentUser,
 ):
     animal = db.get(models.Animal, animal_id)
     if animal is None:
@@ -308,7 +312,7 @@ def delete_animal(
     animal_id: int,
     request: Request,
     db: DbSession,
-    user: current_user,
+    user: CurrentUser,
 ):
     """
     remove an animal.
@@ -355,3 +359,101 @@ def delete_animal(
         url="/animals/",
         status_code=status.HTTP_303_SEE_OTHER,
     )
+
+
+@router.post("/{animal_id}/images/upload", response_class=RedirectResponse)
+async def upload_animal_image(
+    animal_id: int,
+    request: Request,
+    db: DbSession,
+    user: CurrentUser,
+    file: UploadFile = File(...),
+):
+    if not file.filename:
+        add_flash(request, "error", "No image selected.")
+        return RedirectResponse(
+            url=f"/animals/{animal_id}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    try:
+        # add_animal_image(db, animal_id, file.file)
+        add_flash(request, "success", "Animal image updated.")
+    except Exception:
+        add_flash(request, "error", "Failed to upload image.")
+    finally:
+        await file.close()
+
+    return RedirectResponse(
+        url=f"/animals/{animal_id}",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/{animal_id}/images/add", response_class=RedirectResponse)
+async def add_animal_image(
+    animal_id: int,
+    request: Request,
+    db: DbSession,
+    user: CurrentUser,
+    file: UploadFile = File(...),
+):
+    if not file.filename:
+        add_flash(request, "error", "No image selected.")
+        return RedirectResponse(
+            url=f"/animals/{animal_id}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    try:
+        add_image(db, animal_id, file.file)
+        add_flash(request, "success", "Animal image added to gallery.")
+    except Exception:
+        add_flash(request, "error", "Failed to upload image.")
+    finally:
+        await file.close()
+
+    return RedirectResponse(
+        url=f"/animals/{animal_id}",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/{animal_id}/images/{image_id}/delete", response_class=RedirectResponse)
+def delete_animal_image(
+    animal_id: int,
+    image_id: int,
+    request: Request,
+    db: DbSession,
+    user: CurrentUser,
+):
+    success = delete_image(db, animal_id, image_id)
+    if success:
+        add_flash(request, "success", "Animal image deleted.")
+    else:
+        add_flash(request, "error", "Could not delete image.")
+
+    return RedirectResponse(
+        url=f"/animals/{animal_id}",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+# @router.post("/{animal_id}/images/{image_id}/primary", response_class=RedirectResponse)
+# def set_animal_image_primary(
+#     animal_id: int,
+#     image_id: int,
+#     request: Request,
+#     db: DbSession,
+#     user: CurrentUser,
+# ):
+#     success = set_primary_image(db, animal_id, image_id)
+#     if success:
+#         add_flash(request, "success", "Primary image updated.")
+#     else:
+#         add_flash(request, "error", "Could not set primary image.")
+#
+#     return RedirectResponse(
+#         url=f"/animals/{animal_id}",
+#         status_code=status.HTTP_303_SEE_OTHER,
+#     )

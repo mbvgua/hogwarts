@@ -14,12 +14,13 @@ from sqlalchemy.orm import Session
 
 from src.database.config import get_db
 from src.database import models
-from src.utils.auth import get_current_user
+from src.utils.auth import get_current_user, require_user
 from src.templating import add_flash, templates
 
 router = APIRouter(tags=["Users", "Auth"])
 
 DbSession = Annotated[Session, Depends(get_db)]
+CurrentUser = Annotated[models.User, Depends(require_user)]
 MIN_PASSWORD_LENGTH = 8
 
 
@@ -53,3 +54,19 @@ def login_page(
         )
 
     return _render_login(request)
+
+
+@router.get("/account", response_class=HTMLResponse)
+def account_page(
+    request: Request,
+    user: CurrentUser,
+):
+    """
+    renders the user profile & settings page
+    """
+    title: str = "Account"
+    return templates.TemplateResponse(
+        request,
+        "account.html",
+        {"current_user": user, "title": title},
+    )
