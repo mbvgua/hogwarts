@@ -19,7 +19,7 @@
 <div class="row g-3 mb-4">
     {% for status in statuses %}
     <div class="col-6 col-md-3">
-        <a href="/animals/?status={{ status.value }}"
+        <a href="{{ url_for("animals_page") }}?status={{ status.value }}"
            class="card border-0 shadow-sm h-100 text-decoration-none {{ 'ring' if status_filter == status.value }}">
             <div class="card-body py-3">
                 <div class="small text-muted text-uppercase fw-semibold">{{ status.label }}</div>
@@ -65,7 +65,7 @@
             <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-search"></i> Filter</button>
                 {% if query_filter or status_filter != 'all' or pen_filter != 'all' %}
-                    <a href="/animals/" class="btn btn-outline-secondary">Clear</a>
+                <a href="{{ url_for("animals_page") }}" class="btn btn-outline-secondary">Clear</a>
                 {% endif %}
             </div>
         </form>
@@ -92,7 +92,7 @@
                 {% for animal in animals %}
                     <tr>
                         <td>
-                            <a href="/animals/{{ animal.id }}" class="fw-bold text-decoration-none">{{ animal.tag_number }}</a>
+                            <a href="{{ url_for("get_animal_by_id_page", animal_id=animal.id) }}" class="fw-bold text-decoration-none">{{ animal.tag_number }}</a>
                         </td>
                         <td>{{ animal.name or '-' }}</td>
                         <td>{{ animal.breed }}</td>
@@ -122,7 +122,7 @@
                             <span class="badge status-badge-{{ animal.status.name | lower }}">{{ animal.status.label }}</span>
                         </td>
                         <td class="text-end text-nowrap">
-                            <a href="/animals/{{ animal.id }}" class="btn btn-sm btn-outline-primary" title="Open">
+                            <a href="{{ url_for("get_animal_by_id_page", animal_id=animal.id) }}" class="btn btn-sm btn-outline-primary" title="Open">
                                 <i class="bi bi-arrow-right"></i>
                             </a>
                             <button type="button" class="btn btn-sm btn-outline-danger" title="Delete"
@@ -164,9 +164,9 @@
 {# --------------------------------------------------------------- modals #}
 {# ------- addAnimal Modal #}
 <div class="modal fade" id="addAnimalModal" tabindex="-1" aria-hidden="true" aria-labelledby="addAnimalModalLabel">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
-            <form action="/animals/add" method="POST">
+            <form action="{{ url_for("add_animal") }}" method="POST">
                 <div class="modal-header">
                     <h5 class="modal-title fw-bold" id="addAnimalModalLabel">Register an Animal</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -200,7 +200,7 @@
             </div>
             <div class="modal-footer bg-light">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <form action="/animals/delete/{{ animal.id }}" method="POST" class="d-inline">
+                <form action="{{ url_for("delete_animal", animal_id=animal.id) }}" method="POST" class="d-inline">
                     <button type="submit" class="btn btn-danger">Delete Animal</button>
                 </form>
             </div>

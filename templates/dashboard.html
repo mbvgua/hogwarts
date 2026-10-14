@@ -13,10 +13,10 @@
         </p>
     </div>
     <div class="d-flex gap-2">
-        <a href="/financials/" class="btn btn-primary">
+        <a href="{{ url_for("financials_page") }}" class="btn btn-primary">
             <i class="bi bi-plus-lg"></i> Record money
         </a>
-        <a href="/animals/" class="btn btn-outline-secondary">
+        <a href="{{ url_for("animals_page") }}" class="btn btn-outline-secondary">
             <i class="bi bi-piggy-bank"></i> Herd
         </a>
     </div>
@@ -62,7 +62,7 @@
     <div class="col-lg-6">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body">
-                <h6 class="text-uppercase small text-muted fw-semibold mb-3">
+                <h6 class="text-uppercase small fw-semibold mb-3">
                     <i class="bi bi-calendar-month"></i> This month ({{month}})
                 </h6>
                 <div class="d-flex justify-content-between">
@@ -84,24 +84,22 @@
 
                 <hr class="my-3">
 
-                <div class="card-body">
-                    <h6 class="text-uppercase small text-muted fw-semibold mb-3">
-                        <i class="bi bi-calendar-month"></i> This Year ({{today.year}})
-                    </h6>
-                    <div class="d-flex justify-content-between">
-                        <div>
-                            <div class="small text-muted">In</div>
-                            <div class="fs-5 fw-bold text-success">{{ year_summary.total_revenue | money }}</div>
-                        </div>
-                        <div>
-                            <div class="small text-muted">Out</div>
-                            <div class="fs-5 fw-bold text-danger">{{ year_summary.total_expenses | money }}</div>
-                        </div>
-                        <div class="text-end">
-                            <div class="small text-muted">Net</div>
-                            <div class="fs-5 fw-bold {{ 'text-success' if year_summary.net_profit >= 0 else 'text-danger' }}">
-                                {{ year_summary.net_profit | signed_money }}
-                            </div>
+                <h6 class="text-uppercase small fw-semibold mb-3">
+                    <i class="bi bi-calendar-month"></i> This Year ({{today.year}})
+                </h6>
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="small text-muted">In</div>
+                        <div class="fs-5 fw-bold text-success">{{ year_summary.total_revenue | money }}</div>
+                    </div>
+                    <div>
+                        <div class="small text-muted">Out</div>
+                        <div class="fs-5 fw-bold text-danger">{{ year_summary.total_expenses | money }}</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="small text-muted">Net</div>
+                        <div class="fs-5 fw-bold {{ 'text-success' if year_summary.net_profit >= 0 else 'text-danger' }}">
+                            {{ year_summary.net_profit | signed_money }}
                         </div>
                     </div>
                 </div>
@@ -124,7 +122,7 @@
                     {% endfor %}
                 </div>
                 <hr class="my-3">
-                <a href="/animals/" class="btn btn-sm btn-outline-primary w-100">
+                <a href="{{ url_for("animals_page") }}" class="btn btn-sm btn-outline-primary w-100">
                     <i class="bi bi-list-ul"></i> Manage the herd
                 </a>
             </div>
@@ -158,10 +156,10 @@
                         {{ bar_row(item, max_total, 'expense') }}
                     {% endfor %}
                 {% else %}
-                <p class="text-muted mb-0">
-                    <i class="bi bi-info-circle"></i> No expenses recorded yet. Head to
-                    <a href="/financials/">Financials</a> to log your first one.
-                </p>
+                    <p class="text-muted mb-0">
+                        <i class="bi bi-info-circle"></i> No expenses recorded yet. Head to
+                        <a href="{{ url_for("financials_page") }}">Financials</a> to log your first one.
+                    </p>
                 {% endif %}
             </div>
         </div>
@@ -173,7 +171,7 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 class="mb-0 fw-bold"><i class="bi bi-clock-history text-primary"></i> Recent activity</h5>
-                    <a href="/financials/" class="btn btn-sm btn-outline-secondary">View all</a>
+                    <a href="{{ url_for("financials_page") }}" class="btn btn-sm btn-outline-secondary">View all</a>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">

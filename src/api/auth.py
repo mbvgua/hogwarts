@@ -22,66 +22,10 @@ from src.schemas.users import UserRole
 from src.utils.passwords import hash_password, verify_password
 from src.templating import FLASH_STYLES, add_flash, templates
 
-router = APIRouter(tags=["Users", "Auth"])
+router = APIRouter(prefix="/api/auth", tags=["Users", "Auth"])
 
 DbSession = Annotated[Session, Depends(get_db)]
 MIN_PASSWORD_LENGTH = 8
-
-
-@router.post("/login", response_class=HTMLResponse)
-def login(
-    request: Request,
-    username: Annotated[str, Form()],
-    password: Annotated[str, Form()],
-    db: DbSession,
-):
-    user = db.execute(
-        select(models.User).where(
-            or_(
-                func.lower(models.User.username) == username.strip().lower(),
-                func.lower(models.User.email) == username.strip().lower(),
-            )
-        )
-    ).scalar_one_or_none()
-
-    # NOTE: the same generic message is returned whether the username is unknown
-    # or the password is wrong, so the form cannot be used to enumerate accounts.
-    if user is None or not verify_password(password, user.hashed_password):
-        return _render_login(
-            request,
-            error="Oops! Looks like you entered and invalid username or password. Try again?",
-            username=username,
-        )
-
-    if not user.is_active:
-        return _render_login(
-            request,
-            error="Oh no! Looks like this account has been deactivated. Contact an administrator.",
-            username=username,
-        )
-
-    request.session[SESSION_USER_KEY] = str(user.id)
-    add_flash(request, "success", f"Welcome back, {user.username}.")
-
-    return RedirectResponse(
-        url="/",
-        status_code=status.HTTP_303_SEE_OTHER,
-    )
-
-
-@router.post("/logout", response_class=RedirectResponse)
-def logout(request: Request, user: models.User | None = Depends(get_current_user)):
-
-    # clear session data, logging out user
-    request.session.clear()
-
-    if user is not None:
-        add_flash(request, "info", "Oops! Looks like you have been logged out.")
-
-    return RedirectResponse(
-        url="/login",
-        status_code=status.HTTP_303_SEE_OTHER,
-    )
 
 
 @router.post("/register", response_class=HTMLResponse)
@@ -190,5 +134,61 @@ def register(
     add_flash(request, "success", f"User '{new_user.username}' created successfully.")
     return RedirectResponse(
         url="/users/",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/login", response_class=HTMLResponse)
+def login(
+    request: Request,
+    username: Annotated[str, Form()],
+    password: Annotated[str, Form()],
+    db: DbSession,
+):
+    user = db.execute(
+        select(models.User).where(
+            or_(
+                func.lower(models.User.username) == username.strip().lower(),
+                func.lower(models.User.email) == username.strip().lower(),
+            )
+        )
+    ).scalar_one_or_none()
+
+    # NOTE: the same generic message is returned whether the username is unknown
+    # or the password is wrong, so the form cannot be used to enumerate accounts.
+    if user is None or not verify_password(password, user.hashed_password):
+        return _render_login(
+            request,
+            error="Oops! Looks like you entered and invalid username or password. Try again?",
+            username=username,
+        )
+
+    if not user.is_active:
+        return _render_login(
+            request,
+            error="Oh no! Looks like this account has been deactivated. Contact an administrator.",
+            username=username,
+        )
+
+    request.session[SESSION_USER_KEY] = str(user.id)
+    add_flash(request, "success", f"Welcome back, {user.username}.")
+
+    return RedirectResponse(
+        url="/dashboard",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/logout", response_class=RedirectResponse)
+def logout(request: Request, user: models.User | None = Depends(get_current_user)):
+
+    # clear session data, logging out user
+    request.session.clear()
+
+    if user is not None:
+        add_flash(request, "info", "Oops! Looks like you have been logged out.")
+
+    return RedirectResponse(
+        url="/auth/login",
         status_code=status.HTTP_303_SEE_OTHER,
     )

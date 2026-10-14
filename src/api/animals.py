@@ -5,8 +5,6 @@ logging.
 
 from typing import Annotated
 
-from decimal import Decimal
-
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
@@ -25,7 +23,7 @@ from src.utils.images import (
 )
 from src.templating import add_flash
 
-router = APIRouter(prefix="/animals", tags=["Animals"])
+router = APIRouter(prefix="/api/animals", tags=["Animals"])
 
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[models.User, Depends(require_user)]
@@ -361,6 +359,7 @@ def delete_animal(
     )
 
 
+# TODO: work on image logic from here
 @router.post("/{animal_id}/images/upload", response_class=RedirectResponse)
 async def upload_animal_image(
     animal_id: int,

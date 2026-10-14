@@ -13,7 +13,7 @@
         {% endif %}
 
         <!-- Brand Logo & Name -->
-        <a class="navbar-brand fw-bold d-flex align-items-center gap-2 me-auto" href="/">
+        <a class="navbar-brand fw-bold d-flex align-items-center gap-2 me-auto" href="{{ url_for("homepage") }}">
             <i class="bi bi-piggy-bank-fill text-danger fs-3"></i>
             <span>Hogwarts Farm</span>
         </a>
@@ -43,7 +43,7 @@
                             </span>
                         </li>
                         <li>
-                            <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="/account">
+                            <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{{ url_for("account_page") }}">
                                 <i class="bi bi-person-circle"></i> Profile & Settings
                             </a>
                         </li>
@@ -64,7 +64,7 @@
                 </li>
             {% else %}
                 <li class="nav-item">
-                    <a class="nav-link" href="/login"><i class="bi bi-person-circle me-1"></i> Sign in</a>
+                    <a class="nav-link" href="{{ url_for("login_page") }}"><i class="bi bi-person-circle me-1"></i> Sign in</a>
                 </li>
             {% endif %}
         </ul>

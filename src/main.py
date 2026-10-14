@@ -31,13 +31,18 @@ from src.database import models  # registers the tables on Base, dont remove
 
 # Register MVC Controllers (Routers)
 from src.views import (
-    animals,
-    admin,
     auth,
+    admin,
+    animals,
     financials,
-    dashboard,
+    home,
 )
-from src.api import auth as auth_api, animals as animals_api
+from src.api import (
+    auth as auth_api,
+    admin as admin_api,
+    animals as animals_api,
+    financials as financials_api,
+)
 from src.templating import FLASH_SESSION_KEY, templates
 from src.utils.auth import resolve_session_user
 
@@ -100,7 +105,7 @@ async def flash_middleware(request: Request, call_next):
 # user id it carries cannot be forged by the client.
 app.add_middleware(
     SessionMiddleware,
-    secret_key=settings.secret_key,
+    secret_key=settings.secret_key.get_secret_value(),
     session_cookie=settings.session_cookie_name,
     max_age=settings.session_max_age,
     same_site="lax",
@@ -126,13 +131,16 @@ app.mount(
 
 
 # register the application routers
+app.include_router(auth_api.router)
+app.include_router(admin_api.router)
+app.include_router(animals_api.router)
+app.include_router(financials_api.router)
+
+app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(animals.router)
-app.include_router(animals_api.router)
+app.include_router(home.router)
 app.include_router(financials.router)
-app.include_router(auth.router)
-app.include_router(auth_api.router)
-app.include_router(dashboard.router)
 
 
 @app.get("/health", tags=["System"])

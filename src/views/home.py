@@ -28,7 +28,20 @@ CurrentUser = Annotated[User, Depends(require_user)]
 
 
 @router.get("/", response_class=HTMLResponse)
-def dashboard_home(request: Request, db: DbSession, user: CurrentUser):
+def homepage(request: Request):
+    """
+    renders the public homepage, forusers not logegd in
+    """
+    title: str = "Homepage"
+    return templates.TemplateResponse(
+        request,
+        "index.html",
+        {"title": title},
+    )
+
+
+@router.get("/dashboard", response_class=HTMLResponse)
+def dashboard_page(request: Request, db: DbSession, user: CurrentUser):
     """
     headline numbers for the venture.
 

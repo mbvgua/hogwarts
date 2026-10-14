@@ -30,7 +30,7 @@ MAX_WEIGHT_KG = 1000.0
 
 
 @router.get("/", response_class=HTMLResponse)
-def list_animals(
+def animals_page(
     request: Request,
     db: DbSession,
     user: CurrentUser,
@@ -115,7 +115,7 @@ def list_animals(
 
 
 @router.get("/{animal_id}", response_class=HTMLResponse)
-def animal_detail(
+def get_animal_by_id_page(
     animal_id: int,
     request: Request,
     db: DbSession,

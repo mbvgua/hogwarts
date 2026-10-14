@@ -9,7 +9,9 @@ tests can point DATABASE_URL at a throwaway database before anything is imported
 
 from functools import lru_cache
 from pathlib import Path
+import secrets
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # repository root, resolved from this file's location (src/config.py -> parent.parent)
@@ -34,7 +36,7 @@ class Settings(BaseSettings):
     )
 
     database_url: str
-    secret_key: str
+    secret_key: SecretStr = SecretStr(secrets.token_hex(32))
 
     # --- session handling -----------------------------------------------------
     session_cookie_name: str = "hogwarts_session"

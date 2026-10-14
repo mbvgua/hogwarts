@@ -6,7 +6,7 @@
 
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="/animals/">Animals</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for("animals_page") }}">Animals</a></li>
         <li class="breadcrumb-item active" aria-current="page">{{ animal.tag_number }}</li>
     </ol>
 </nav>
@@ -95,7 +95,7 @@
         <div class="card border-0 shadow-sm mb-3">
             <div class="card-body text-center">
                 <h5 class="mb-3 fw-bold text-start"><i class="bi bi-image text-primary"></i> Animal Image</h5>
-                <img src="{{ images[0] }}"
+                <img src="{{ animal.image_path }}"
                      alt="{{ animal.tag_number }} image"
                      class="img-fluid rounded mb-3"
                      style="max-height: 260px; object-fit: cover; width: 100%;">
@@ -141,7 +141,7 @@
                     <dt class="col-5 text-muted fw-normal">Pen / barn</dt>
                     <dd class="col-7">
                         {% if animal.pen %}
-                            <a href="/animals/?pen={{ animal.pen }}">{{ animal.pen }}</a>
+                            <a href="{{ url_for("animals_page") }}?pen={{ animal.pen }}">{{ animal.pen }}</a>
                         {% else %}
                             -
                         {% endif %}
@@ -227,7 +227,7 @@
                 <h5 class="mb-3 fw-bold"><i class="bi bi-receipt text-primary"></i> Money linked to this animal</h5>
                 <p class="small text-muted">
                     Any expense or sale you attributed to {{ animal.tag_number }} on the
-                    <a href="/financials/">Financials</a> page.
+                    <a href="{{ url_for("financials_page") }}">Financials</a> page.
                 </p>
 
                 <div class="table-responsive">
@@ -277,7 +277,7 @@
 <div class="modal fade" id="editAnimalModal" tabindex="-1" aria-hidden="true" aria-labelledby="editAnimalModalLabel">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
-            <form action="/animals/{{ animal.id }}/edit" method="POST">
+            <form action="{{ url_for("update_animal", animal_id=animal.id) }}" method="POST">
                 <div class="modal-header">
                     <h5 class="modal-title fw-bold" id="editAnimalModalLabel">Edit {{ animal.tag_number }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -296,9 +296,9 @@
 
 {#-------- addWeightModal#}
 <div class="modal fade" id="addWeightModal" tabindex="-1" aria-hidden="true" aria-labelledby="addWeightModalLabel">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <form action="/animals/{{ animal.id }}/weights" method="POST">
+            <form action="{{ url_for("add_weight_log", animal_id=animal.id) }}" method="POST">
                 <div class="modal-header">
                     <h5 class="modal-title fw-bold" id="addWeightModalLabel">Log a Weighing</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -345,7 +345,7 @@
             </div>
             <div class="modal-footer bg-light">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <form action="/animals/{{ animal.id }}/weights/{{ entry.log.id }}/delete" method="POST" class="d-inline">
+                <form action="{{ url_for("delete_weight_log", animal_id=animal.id, log_id=entry.log.id) }}" method="POST" class="d-inline">
                     <button type="submit" class="btn btn-danger">Delete</button>
                 </form>
             </div>
@@ -369,7 +369,7 @@
             </div>
             <div class="modal-footer bg-light">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <form action="/animals/delete/{{ animal.id }}" method="POST" class="d-inline">
+                <form action="{{ url_for("delete_animal", animal_id=animal.id) }}" method="POST" class="d-inline">
                     <button type="submit" class="btn btn-danger">Delete Animal</button>
                 </form>
             </div>
@@ -381,7 +381,7 @@
 <div class="modal fade" id="uploadImageModal" tabindex="-1" aria-hidden="true" aria-labelledby="uploadImageModalLabel">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form action="/animals/{{ animal.id }}/images/upload" method="POST" enctype="multipart/form-data">
+            <form action="{{ url_for("upload_animal_image", animal_id=animal.id) }}" method="POST" enctype="multipart/form-data">
                 <div class="modal-header">
                     <h5 class="modal-title fw-bold" id="uploadImageModalLabel">Upload/Replace Animal Image</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

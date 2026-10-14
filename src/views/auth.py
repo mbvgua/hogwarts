@@ -17,7 +17,7 @@ from src.database import models
 from src.utils.auth import get_current_user, require_user
 from src.templating import add_flash, templates
 
-router = APIRouter(tags=["Users", "Auth"])
+router = APIRouter(prefix="/auth", tags=["Users", "Auth"])
 
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[models.User, Depends(require_user)]
@@ -43,13 +43,13 @@ def login_page(
     user: models.User | None = Depends(get_current_user),
 ):
     """
-    "/login" endpoint. renders the login page if the user is not logged in,
+    "/auth/login" endpoint. renders the login page if the user is not logged in,
     else they'll be redirected to the homepage within app
     """
     # already signed in? no reason to show the form again
     if user is not None:
         return RedirectResponse(
-            url="/",
+            url="/dashboard",
             status_code=status.HTTP_303_SEE_OTHER,
         )
 

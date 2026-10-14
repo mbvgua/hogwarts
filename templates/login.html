@@ -22,7 +22,7 @@
                 </div>
             {% endif %}
 
-            <form action="/login" method="POST" novalidate>
+            <form action="{{ url_for("login") }}" method="POST" novalidate>
                 <div class="mb-3">
                     <label class="form-label fw-semibold" for="username">Username or email</label>
                     <input type="text" class="form-control auth-input" id="username" name="username" required

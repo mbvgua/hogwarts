@@ -72,7 +72,7 @@
 {# --------------------------------------------------- date range filter #}
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-body">
-        <form method="GET" action="/financials/" class="row g-2 align-items-end">
+        <form method="GET" action="{{ url_for("financials_page") }}" class="row g-2 align-items-end">
             <div class="col-12">
                 <label class="form-label small fw-semibold text-muted text-uppercase">
                     <i class="bi bi-funnel"></i> Period
@@ -102,7 +102,7 @@
                     <i class="bi bi-search"></i> Apply
                 </button>
                 {% if is_filtered %}
-                <a href="/financials/" class="btn btn-outline-secondary">Clear</a>
+                    <a href="{{ url_for("financials_page") }}" class="btn btn-outline-secondary">Clear</a>
                 {% endif %}
             </div>
         </form>
@@ -255,9 +255,9 @@
                             <td>{{ expense.description or '-' }}</td>
                             <td>
                                 {% if expense.animal %}
-                                <a href="/animals/{{ expense.animal.id }}" class="small">{{ expense.animal.tag_number }}</a>
+                                    <a href="{{ url_for("get_animal_by_id_page", animal_id=expense.animal.id) }}" class="small">{{ expense.animal.tag_number }}</a>
                                 {% else %}
-                                <span class="text-muted small">-</span>
+                                    <span class="text-muted small">-</span>
                                 {% endif %}
                             </td>
                             <td class="text-end fw-bold text-danger">{{ expense.amount | money }}</td>
@@ -310,9 +310,9 @@
                             <td>{{ revenue.description or '-' }}</td>
                             <td>
                                 {% if revenue.animal %}
-                                <a href="/animals/{{ revenue.animal.id }}" class="small">{{ revenue.animal.tag_number }}</a>
+                                    <a href="{{ url_for("get_animal_by_id_page", animal_id=revenue.animal.id) }}" class="small">{{ revenue.animal.tag_number }}</a>
                                 {% else %}
-                                <span class="text-muted small">-</span>
+                                    <span class="text-muted small">-</span>
                                 {% endif %}
                             </td>
                             <td class="text-end fw-bold text-success">{{ revenue.amount | money }}</td>
@@ -348,7 +348,7 @@
 <div class="modal fade" id="addExpenseModal" tabindex="-1" aria-hidden="true" aria-labelledby="addExpenseModalLabel">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <form action="/financials/expense/add" method="POST">
+            <form action="{{ url_for("add_expense") }}" method="POST">
                 <div class="modal-header">
                     <h5 class="modal-title fw-bold" id="addExpenseModalLabel">Record an Expense</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -363,7 +363,7 @@
                         <label class="form-label fw-semibold" for="expense-category">Category <span class="text-danger">*</span></label>
                         <select class="form-select" id="expense-category" name="category" required>
                             {% for category in expense_categories %}
-                            <option value="{{ category.value }}">{{ category.label }}</option>
+                                <option value="{{ category.value }}">{{ category.label }}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -381,7 +381,7 @@
                         <select class="form-select" id="expense-animal" name="animal_id">
                             <option value="">None / whole farm</option>
                             {% for animal in animals %}
-                            <option value="{{ animal.id }}">{{ animal.tag_number }}{% if animal.name %} &middot; {{ animal.name }}{% endif %}</option>
+                                <option value="{{ animal.id }}">{{ animal.tag_number }}{% if animal.name %} &middot; {{ animal.name }}{% endif %}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -403,7 +403,7 @@
 <div class="modal fade" id="addRevenueModal" tabindex="-1" aria-hidden="true" aria-labelledby="addRevenueModalLabel">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <form action="/financials/revenue/add" method="POST">
+            <form action="{{ url_for("add_revenue") }}" method="POST">
                 <div class="modal-header">
                     <h5 class="modal-title fw-bold" id="addRevenueModalLabel">Record Revenue</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -418,7 +418,7 @@
                         <label class="form-label fw-semibold" for="revenue-source">Source <span class="text-danger">*</span></label>
                         <select class="form-select" id="revenue-source" name="source" required>
                             {% for source in revenue_sources %}
-                            <option value="{{ source.value }}">{{ source.label }}</option>
+                                <option value="{{ source.value }}">{{ source.label }}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -440,7 +440,7 @@
                         <select class="form-select" id="revenue-animal" name="animal_id">
                             <option value="">None / whole farm</option>
                             {% for animal in animals %}
-                            <option value="{{ animal.id }}">{{ animal.tag_number }}{% if animal.name %} &middot; {{ animal.name }}{% endif %}</option>
+                                <option value="{{ animal.id }}">{{ animal.tag_number }}{% if animal.name %} &middot; {{ animal.name }}{% endif %}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -477,7 +477,7 @@
             </div>
             <div class="modal-footer bg-light">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <form action="/financials/expense/delete/{{ expense.id }}" method="POST" class="d-inline">
+                <form action="{{ url_for("delete_expense", expense_id=expense.id) }}" method="POST" class="d-inline">
                     <button type="submit" class="btn btn-danger">Delete</button>
                 </form>
             </div>
@@ -499,7 +499,7 @@
             </div>
             <div class="modal-footer bg-light">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                <form action="/financials/revenue/delete/{{ revenue.id }}" method="POST" class="d-inline">
+                <form action="{{ url_for("delete_revenue", revenue_id=revenue.id) }}" method="POST" class="d-inline">
                     <button type="submit" class="btn btn-danger">Delete</button>
                 </form>
             </div>

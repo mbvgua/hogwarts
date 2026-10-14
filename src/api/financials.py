@@ -29,18 +29,6 @@ DbSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(require_user)]
 
 
-def _active_animals(db: Session) -> list[Animal]:
-    """options for the optional "related animal" select on both entry forms."""
-
-    return list(
-        db.execute(
-            select(Animal)
-            .where(Animal.status == AnimalStatus.ACTIVE)
-            .order_by(Animal.tag_number)
-        ).scalars()
-    )
-
-
 def _resolve_animal(
     db: Session, raw: str | None, errors: dict[str, str]
 ) -> Animal | None:
