@@ -5,12 +5,14 @@ logging.
 
 from typing import Annotated
 
+from PIL import UnidentifiedImageError
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from src.config import get_settings
 from src.database.config import get_db
 from src.database import models
 from src.utils.forms import clean_str, parse_optional_date
@@ -18,7 +20,7 @@ from src.utils.auth import require_user
 from src.schemas.animals import AnimalSex, AnimalStatus
 from src.services import animal_service
 from src.utils.images import (
-    add_image,
+    add_animal_image,
     delete_image,
 )
 from src.templating import add_flash
@@ -27,6 +29,7 @@ router = APIRouter(prefix="/api/animals", tags=["Animals"])
 
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[models.User, Depends(require_user)]
+settings = get_settings()
 
 PAGE_SIZE = 10  #: how many animals one page of the inventory shows
 MAX_WEIGHT_KG = 1000.0
@@ -359,7 +362,6 @@ def delete_animal(
     )
 
 
-# TODO: work on image logic from here
 @router.post("/{animal_id}/images/upload", response_class=RedirectResponse)
 async def upload_animal_image(
     animal_id: int,
@@ -368,6 +370,12 @@ async def upload_animal_image(
     user: CurrentUser,
     file: UploadFile = File(...),
 ):
+    """
+    add an image to an animal's gallery. the upload is appended to the list of
+    existing images and the most recent one becomes the picture shown on the
+    animal's profile page.
+    """
+
     if not file.filename:
         add_flash(request, "error", "No image selected.")
         return RedirectResponse(
@@ -375,38 +383,28 @@ async def upload_animal_image(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
+    content = await file.read()
+
     try:
-        # add_animal_image(db, animal_id, file.file)
-        add_flash(request, "success", "Animal image updated.")
-    except Exception:
-        add_flash(request, "error", "Failed to upload image.")
-    finally:
-        await file.close()
-
-    return RedirectResponse(
-        url=f"/animals/{animal_id}",
-        status_code=status.HTTP_303_SEE_OTHER,
-    )
-
-
-@router.post("/{animal_id}/images/add", response_class=RedirectResponse)
-async def add_animal_image(
-    animal_id: int,
-    request: Request,
-    db: DbSession,
-    user: CurrentUser,
-    file: UploadFile = File(...),
-):
-    if not file.filename:
-        add_flash(request, "error", "No image selected.")
-        return RedirectResponse(
-            url=f"/animals/{animal_id}",
-            status_code=status.HTTP_303_SEE_OTHER,
+        if len(content) > settings.max_upload_size_bytes:
+            add_flash(
+                request,
+                "error",
+                "Image too large. Maximum size is "
+                f"{settings.max_upload_size_bytes // (1024 * 1024)}MB.",
+            )
+        else:
+            image = add_animal_image(db, animal_id, content)
+            if image is None:
+                add_flash(request, "warning", "That animal was not found.")
+            else:
+                add_flash(request, "success", "Animal image uploaded.")
+    except UnidentifiedImageError:
+        add_flash(
+            request,
+            "error",
+            "Invalid image file. Please upload a JPG, PNG or WEBP image.",
         )
-
-    try:
-        add_image(db, animal_id, file.file)
-        add_flash(request, "success", "Animal image added to gallery.")
     except Exception:
         add_flash(request, "error", "Failed to upload image.")
     finally:
@@ -426,33 +424,17 @@ def delete_animal_image(
     db: DbSession,
     user: CurrentUser,
 ):
-    success = delete_image(db, animal_id, image_id)
-    if success:
-        add_flash(request, "success", "Animal image deleted.")
-    else:
+    image = db.get(models.AnimalImage, image_id)
+    if image is None or image.animal_id != animal_id:
         add_flash(request, "error", "Could not delete image.")
+    else:
+        filename = image.filename
+        db.delete(image)
+        db.commit()
+        delete_image(filename)
+        add_flash(request, "success", "Animal image deleted.")
 
     return RedirectResponse(
         url=f"/animals/{animal_id}",
         status_code=status.HTTP_303_SEE_OTHER,
     )
-
-
-# @router.post("/{animal_id}/images/{image_id}/primary", response_class=RedirectResponse)
-# def set_animal_image_primary(
-#     animal_id: int,
-#     image_id: int,
-#     request: Request,
-#     db: DbSession,
-#     user: CurrentUser,
-# ):
-#     success = set_primary_image(db, animal_id, image_id)
-#     if success:
-#         add_flash(request, "success", "Primary image updated.")
-#     else:
-#         add_flash(request, "error", "Could not set primary image.")
-#
-#     return RedirectResponse(
-#         url=f"/animals/{animal_id}",
-#         status_code=status.HTTP_303_SEE_OTHER,
-#     )

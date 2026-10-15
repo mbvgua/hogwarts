@@ -255,7 +255,7 @@
                             <td>{{ expense.description or '-' }}</td>
                             <td>
                                 {% if expense.animal %}
-                                    <a href="{{ url_for("get_animal_by_id_page", animal_id=expense.animal.id) }}" class="small">{{ expense.animal.tag_number }}</a>
+                                    <a href="{{ url_for("animal_detail_page", animal_id=expense.animal.id) }}" class="small">{{ expense.animal.tag_number }}</a>
                                 {% else %}
                                     <span class="text-muted small">-</span>
                                 {% endif %}
@@ -310,7 +310,7 @@
                             <td>{{ revenue.description or '-' }}</td>
                             <td>
                                 {% if revenue.animal %}
-                                    <a href="{{ url_for("get_animal_by_id_page", animal_id=revenue.animal.id) }}" class="small">{{ revenue.animal.tag_number }}</a>
+                                    <a href="{{ url_for("animal_detail_page", animal_id=revenue.animal.id) }}" class="small">{{ revenue.animal.tag_number }}</a>
                                 {% else %}
                                     <span class="text-muted small">-</span>
                                 {% endif %}

@@ -40,6 +40,17 @@ class UserCreate(UserBase):
         return cleaned
 
 
+class UserUpdate(BaseModel):
+    """
+    update user data. makes all fields optional, hence why I cannot inherit
+    things from UserCreate
+    """
+
+    username: str | None = Field(default=None, min_length=3, max_length=50)
+    email: EmailStr | None = Field(default=None)
+    password: str = Field(min_length=8, max_length=128)
+
+
 class UserResponse(UserBase):
     model_config = ConfigDict(from_attributes=True)
 

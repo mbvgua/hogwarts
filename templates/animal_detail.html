@@ -95,13 +95,13 @@
         <div class="card border-0 shadow-sm mb-3">
             <div class="card-body text-center">
                 <h5 class="mb-3 fw-bold text-start"><i class="bi bi-image text-primary"></i> Animal Image</h5>
-                <img src="{{ animal.image_path }}"
-                     alt="{{ animal.tag_number }} image"
-                     class="img-fluid rounded mb-3"
-                     style="max-height: 260px; object-fit: cover; width: 100%;">
+                <div class="animal-cover">
+                    <img src="{{ animal.image_path }}"
+                         alt="{{ animal.tag_number }} image">
+                </div>
                 <div class="d-flex flex-wrap justify-content-center gap-2">
                     <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#uploadImageModal">
-                        <i class="bi bi-upload"></i> Upload/Replace
+                        <i class="bi bi-upload"></i> Upload image
                     </button>
                     <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#galleryModal">
                         <i class="bi bi-images"></i> Gallery ({{ images|length }})
@@ -275,7 +275,7 @@
 {# --------------------------------------------------------------- modals #}
 {#------- editAnimal Modal#}
 <div class="modal fade" id="editAnimalModal" tabindex="-1" aria-hidden="true" aria-labelledby="editAnimalModalLabel">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <form action="{{ url_for("update_animal", animal_id=animal.id) }}" method="POST">
                 <div class="modal-header">
@@ -379,18 +379,18 @@
 
 {# ------- upload image modal #}
 <div class="modal fade" id="uploadImageModal" tabindex="-1" aria-hidden="true" aria-labelledby="uploadImageModalLabel">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form action="{{ url_for("upload_animal_image", animal_id=animal.id) }}" method="POST" enctype="multipart/form-data">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold" id="uploadImageModalLabel">Upload/Replace Animal Image</h5>
+                    <h5 class="modal-title fw-bold" id="uploadImageModalLabel">Upload Animal Image</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label" for="animalImage">Choose image</label>
                         <input class="form-control" type="file" id="animalImage" name="file" accept="image/*" required>
-                        <div class="form-text">First upload replaces the default image. Subsequent uploads build the gallery.</div>
+                        <div class="form-text">The most recent image is the one shown on the profile.</div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -403,53 +403,67 @@
 </div>
 
 {# ------- gallery modal #}
-<div class="modal fade" id="galleryModal" tabindex="-1" aria-hidden="true" aria-labelledby="galleryModalLabel">
-    <div class="modal-dialog modal-lg">
+<div class="modal fade gallery-modal" id="galleryModal" tabindex="-1" aria-hidden="true" aria-labelledby="galleryModalLabel">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold" id="galleryModalLabel">Animal Image Gallery</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div class="row g-3">
-                    {% for img in images %}
-                    <div class="col-md-4">
-                        <div class="card h-100">
-                            <img src="{{ img.url }}" class="card-img-top" alt="Animal image" style="height: 180px; object-fit: cover;">
-                            <div class="card-body p-2 text-center">
-                                {% if img.is_primary %}
-                                <span class="badge bg-primary mb-2">Primary</span>
-                                {% endif %}
-                                <div class="d-flex justify-content-center gap-2 flex-wrap">
-                                    {% if not img.is_primary %}
-                                    <form action="/animals/{{ animal.id }}/images/{{ img.id }}/primary" method="POST" class="d-inline">
-                                        <button type="submit" class="btn btn-sm btn-outline-primary">Set Primary</button>
-                                    </form>
-                                    {% endif %}
-                                    <form action="/animals/{{ animal.id }}/images/{{ img.id }}/delete" method="POST" class="d-inline" onsubmit="return confirm('Delete this image?');">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
-                                    </form>
-                                </div>
+                {% if images %}
+                <div id="animalGallery" class="carousel slide" data-bs-ride="false">
+                    <div class="carousel-inner">
+                        {% for img in images | reverse %}
+                        <div class="carousel-item {% if loop.first %}active{% endif %}">
+                            <div class="gallery-slide">
+                                <img src="{{ img.image_path }}" alt="Animal image {{ loop.index }}">
+                                <form action="{{ url_for("delete_animal_image", animal_id=animal.id, image_id=img.id) }}" method="POST" class="d-inline">
+                                    <button type="submit" class="gallery-delete" title="Delete image">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
                             </div>
                         </div>
+                        {% endfor %}
                     </div>
-                    {% else %}
-                    <div class="col-12">
-                        <p class="text-muted mb-0">No additional images yet. Upload one to get started.</p>
-                    </div>
-                    {% endfor %}
+                    <button class="carousel-control-prev" type="button" data-bs-target="#animalGallery" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Previous</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#animalGallery" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Next</span>
+                    </button>
                 </div>
-                <hr>
-                <form action="/animals/{{ animal.id }}/images/add" method="POST" enctype="multipart/form-data" class="mt-2">
-                    <div class="mb-2">
-                        <label class="form-label" for="galleryImage">Add more images to gallery</label>
-                        <input class="form-control" type="file" id="galleryImage" name="file" accept="image/*" required>
-                    </div>
-                    <button type="submit" class="btn btn-primary">Add to Gallery</button>
-                </form>
+                <div class="gallery-meta">
+                    <div id="galleryCounter">{{ images|length }} image{{ 's' if images|length != 1 else '' }}</div>
+                    <div id="galleryIndex">Showing 1 of {{ images|length }}</div>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <p class="text-muted mb-0">No images in the gallery yet.</p>
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>
 </div>
 
 {% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const gallery = document.getElementById('animalGallery');
+        const index = document.getElementById('galleryIndex');
+        if (!gallery || !index) return;
+
+        const total = {{ images | length }};
+
+        gallery.addEventListener('slide.bs.carousel', function (event) {
+            index.textContent = 'Showing ' + (event.to + 1) + ' of ' + total;
+        });
+    });
+</script>
+{% endblock scripts %}

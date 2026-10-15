@@ -92,7 +92,7 @@
                 {% for animal in animals %}
                     <tr>
                         <td>
-                            <a href="{{ url_for("get_animal_by_id_page", animal_id=animal.id) }}" class="fw-bold text-decoration-none">{{ animal.tag_number }}</a>
+                            <a href="{{ url_for("animal_detail_page", animal_id=animal.id) }}" class="fw-bold text-decoration-none">{{ animal.tag_number }}</a>
                         </td>
                         <td>{{ animal.name or '-' }}</td>
                         <td>{{ animal.breed }}</td>
@@ -122,7 +122,7 @@
                             <span class="badge status-badge-{{ animal.status.name | lower }}">{{ animal.status.label }}</span>
                         </td>
                         <td class="text-end text-nowrap">
-                            <a href="{{ url_for("get_animal_by_id_page", animal_id=animal.id) }}" class="btn btn-sm btn-outline-primary" title="Open">
+                            <a href="{{ url_for("animal_detail_page", animal_id=animal.id) }}" class="btn btn-sm btn-outline-primary" title="Open">
                                 <i class="bi bi-arrow-right"></i>
                             </a>
                             <button type="button" class="btn btn-sm btn-outline-danger" title="Delete"

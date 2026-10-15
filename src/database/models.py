@@ -148,9 +148,6 @@ class Animal(Base):
         default=AnimalSex.UNKNOWN,
         nullable=False,
     )
-    # NOTE: these are calendar dates, not timestamps. the original column was
-    # DateTime but the controller assigned a datetime.date to it, which sqlite
-    # accepted only by accident.
     birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     acquisition_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     source: Mapped[str | None] = mapped_column(String(100), nullable=True)
@@ -187,6 +184,18 @@ class Animal(Base):
         # birth_date is a date so subtraction already yields days
         return (date.today() - self.birth_date).days
 
+    @property
+    def image_path(self) -> str:
+        """
+        the animal's most recently uploaded image. images are stored as an
+        ordered gallery, so the latest entry is the one shown in the templates,
+        falling back to the default animal picture when there are none.
+        """
+        if self.images:
+            return self.images[-1].image_path
+
+        return "/static/images/animals/default-pig.webp"
+
     def __repr__(self) -> str:
         return f"Animal(tag={self.tag_number!r}, name={self.name!r})"
 
@@ -195,8 +204,8 @@ class AnimalImage(Base):
     """
     stores images linked to an animal.
 
-    first uploaded image is treated as the "primary/default" one for display
-    purposes on the animal detail page.
+    there is no "primary" image: the collection is an ordered gallery and the
+    most recently uploaded image is the one displayed on the animal detail page.
     """
 
     __tablename__ = "animal_images"

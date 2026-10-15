@@ -40,6 +40,7 @@ from src.views import (
 from src.api import (
     auth as auth_api,
     admin as admin_api,
+    users as users_api,
     animals as animals_api,
     financials as financials_api,
 )
@@ -133,6 +134,7 @@ app.mount(
 # register the application routers
 app.include_router(auth_api.router)
 app.include_router(admin_api.router)
+app.include_router(users_api.router)
 app.include_router(animals_api.router)
 app.include_router(financials_api.router)
 

@@ -17,7 +17,7 @@ from src.database import models
 from src.utils.auth import require_user
 from src.schemas.animals import AnimalSex, AnimalStatus
 from src.services import animal_service
-from src.utils.images import get_images
+from src.utils.images import get_all_images
 from src.templating import add_flash, templates
 
 router = APIRouter(prefix="/animals", tags=["Animals"])
@@ -115,7 +115,7 @@ def animals_page(
 
 
 @router.get("/{animal_id}", response_class=HTMLResponse)
-def get_animal_by_id_page(
+def animal_detail_page(
     animal_id: int,
     request: Request,
     db: DbSession,
@@ -153,8 +153,8 @@ def get_animal_by_id_page(
     total_spent = sum((e.amount for e in expenses), Decimal("0.00"))
     total_earned = sum((r.amount for r in revenues), Decimal("0.00"))
 
-    images = get_images(db, animal.id)
-    # print(images[0].image_path)
+    # the gallery, oldest first; the latest entry is the one shown as the cover
+    images = get_all_images(db, animal.id)
 
     return templates.TemplateResponse(
         request,

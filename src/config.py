@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     static_dir: Path = BASE_DIR / "static"
     templates_dir: Path = BASE_DIR / "templates"
 
+    # --- images ---------------------------------------------------------------
+    max_upload_size_bytes: int = 5 * 1024 * 1024  # 5MB
+
     # --- first run seed credentials ------------------------------------------
     # NOTE: only used by scripts/seed.py. change these before deploying.
     seed_admin_username: str = "admin"
