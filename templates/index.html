@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}Homepage &middot; Hogwarts Piggery{% endblock %}
+{% block title %}
+    {% if title %}
+        {{ title }} &middot; Hogwarts Farm
+    {% else %}
+        Hogwarts Farm
+    {% endif%}
+{% endblock title %}
 
 {% block content %}
   <!-- ============================================================ 1. HERO -->
@@ -17,7 +23,7 @@
           </p>
 
           <div class="hero-actions">
-            <a href="/register" class="btn btn-primary btn-lg">
+              <a href="{{ url_for("login_page") }}" class="btn btn-primary btn-lg">
               <i class="bi bi-person-plus me-1"></i> Create free account
             </a>
             <a href="#how-it-works" class="btn btn-outline-secondary btn-lg">

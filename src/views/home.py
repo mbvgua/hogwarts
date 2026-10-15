@@ -21,7 +21,7 @@ from src.services import animal_service
 from src.services import finance_service as finance
 from src.templating import templates
 
-router = APIRouter(tags=["Dashboard"])
+router = APIRouter(tags=["Home"])
 
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(require_user)]
@@ -30,20 +30,19 @@ CurrentUser = Annotated[User, Depends(require_user)]
 @router.get("/", response_class=HTMLResponse)
 def homepage(request: Request):
     """
-    renders the public homepage, forusers not logegd in
+    "/" endpoint. renders the public homepage.
     """
-    title: str = "Homepage"
     return templates.TemplateResponse(
         request,
         "index.html",
-        {"title": title},
+        {"title": "Homepage"},
     )
 
 
 @router.get("/dashboard", response_class=HTMLResponse)
 def dashboard_page(request: Request, db: DbSession, user: CurrentUser):
     """
-    headline numbers for the venture.
+    "/dashboard" endpoint. headline numbers for the venture.
 
     three time horizons are shown side by side because they answer different
     questions:
@@ -66,6 +65,7 @@ def dashboard_page(request: Request, db: DbSession, user: CurrentUser):
         request,
         "dashboard.html",
         {
+            "title": "Dashboard",
             "current_user": user,
             # --- money ---
             "summary": summary,

@@ -7,7 +7,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.database.config import get_db
@@ -23,7 +22,7 @@ from src.schemas.animals import AnimalStatus
 from src.schemas.financials import ExpenseCategory, RevenueSource
 from src.templating import add_flash
 
-router = APIRouter(prefix="/financials", tags=["Financials"])
+router = APIRouter(prefix="/api/financials", tags=["Financials"])
 
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(require_user)]
@@ -32,7 +31,9 @@ CurrentUser = Annotated[User, Depends(require_user)]
 def _resolve_animal(
     db: Session, raw: str | None, errors: dict[str, str]
 ) -> Animal | None:
-    """validate the optional animal link, dropping it if the row is gone."""
+    """
+    validate the optional animal link, dropping it if the row is gone.
+    """
 
     animal_id = parse_optional_int(raw, "animal_id", errors)
     if animal_id is None:
@@ -59,7 +60,7 @@ def add_expense(
     animal_id: Annotated[str | None, Form()] = None,
 ):
     """
-    record an expense.
+    "/api/financials/expense/add" endpoint. records an expense.
 
     every field is validated before touching the database; a bad value re-renders
     the page with an inline message instead of raising a 500.
@@ -119,7 +120,10 @@ def add_revenue(
     description: Annotated[str | None, Form()] = None,
     animal_id: Annotated[str | None, Form()] = None,
 ):
-    """record money in: a live animal sale, breeding stock or other output."""
+    """
+    "/api/financials/revenue/add" endpoint.
+    records money in: a live animal sale, breeding stock or other output.
+    """
 
     errors: dict[str, str] = {}
 
@@ -180,6 +184,10 @@ def delete_expense(
     db: DbSession,
     user: CurrentUser,
 ):
+    """
+    "/api/financials/expense/delete/{expense_id}" endpoint.
+    delete an expense record.
+    """
     expense = db.get(Expense, expense_id)
     if expense is None:
         add_flash(request, "warning", "That expense had already been removed.")
@@ -202,6 +210,10 @@ def delete_revenue(
     db: DbSession,
     user: CurrentUser,
 ):
+    """
+    "/api/financials/revenue/delete/{revenue_id}" endpoint.
+    delete a revenue record.
+    """
     revenue = db.get(Revenue, revenue_id)
     if revenue is None:
         add_flash(request, "warning", "That revenue entry had already been removed.")

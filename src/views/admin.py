@@ -1,6 +1,5 @@
 """
-admin-only user management (MVP section 2.A: "Admin: full system configuration
-and user management").
+admin-only user management
 
 every route on this router is behind "require_admin", so a farmer hitting any of
 them gets a 403 rather than access. the safeguards worth calling out:
@@ -24,16 +23,19 @@ from src.schemas.users import UserRole
 from src.templating import templates
 from src.api.admin import _count_admins
 
-router = APIRouter(prefix="/admin/users", tags=["Users", "Admin"])
+router = APIRouter(prefix="/admin", tags=["Admin"])
 
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentAdmin = Annotated[models.User, Depends(require_admin)]
 
 
-@router.get("/", response_class=HTMLResponse)
+@router.get("/users", response_class=HTMLResponse)
 def users_page(request: Request, db: DbSession, admin: CurrentAdmin):
     """
-    "/admin/users" endpoint. returns  a list of the users within the application
+    "/admin/users" endpoint.
+    it returns  a list of the users within the application and renders the
+    "users.html" template that allows for an admin user to perform various
+    operations. This route can only be reached by admins
     """
     users = list(
         db.execute(
@@ -47,6 +49,7 @@ def users_page(request: Request, db: DbSession, admin: CurrentAdmin):
         request,
         "users.html",
         {
+            "title": "Users",
             "current_user": admin,
             "users": users,
             "roles": list(UserRole),

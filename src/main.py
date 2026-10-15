@@ -6,11 +6,6 @@ main entrypoint of the fastapi application. essential work done here includes:
     - register the routes used within the application
     - ensure essential error handling within app
     - define route to check applications health
-
-NOTE on what changed: previously the tables were created at import time with a
-module level "Base.metadata.create_all()", which meant merely importing this
-file touched the database. Schema creation now happens in the lifespan handler,
-so it runs once when the server starts and not when a test merely imports the app.
 """
 
 from collections.abc import AsyncIterator
@@ -28,8 +23,6 @@ from starlette.middleware.sessions import SessionMiddleware
 from src.config import get_settings
 from src.database.config import Base, engine, get_db
 from src.database import models  # registers the tables on Base, dont remove
-
-# Register MVC Controllers (Routers)
 from src.views import (
     auth,
     admin,
@@ -75,7 +68,6 @@ app = FastAPI(
     description="Farm management system",
     version="0.2.0",
     lifespan=lifespan,
-    docs_url="/api/docs",
     redoc_url=None,
 )
 
@@ -202,6 +194,10 @@ async def forbidden_handler(request: Request, _exc):
 
 @app.exception_handler(404)
 async def not_found_handler(request: Request, _exc):
+    """
+    Error 404. Web server was reached but the specific page beign requested
+    could not be found
+    """
     if _wants_json(request):
         return JSONResponse(
             {"detail": "Not found"},
@@ -221,6 +217,9 @@ async def not_found_handler(request: Request, _exc):
 
 @app.exception_handler(500)
 async def server_error_handler(request: Request, _exc: Exception):
+    """
+    Error 500. Internal Server Error
+    """
     if _wants_json(request):
         return JSONResponse(
             {"detail": "Internal server error"},

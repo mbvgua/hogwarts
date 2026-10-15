@@ -2,22 +2,20 @@
 shared FastAPI dependencies: authentication, role based access control and the
 reusable bits of validation/parsing that every controller needs.
 
-RBAC map (MVP section 2.A):
+RBAC map:
     * ADMIN  - full access, including /users
     * FARMER - day to day data entry; blocked from admin-only routes
 """
 
 import uuid
 from collections.abc import Callable
-from datetime import date
-from decimal import Decimal, InvalidOperation
 
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.database.config import get_db, SessionLocal
-from src.database.models import User
+from src.database import models
 from src.schemas.users import UserRole
 
 # key under which the logged in user's id is stored in the session cookie
@@ -47,7 +45,7 @@ def _user_id_from_session(request: Request) -> uuid.UUID | None:
 def get_current_user(
     request: Request,
     db: Session = Depends(get_db),
-) -> User | None:
+) -> models.User | None:
     """
     resolve the logged in user from the signed session cookie, or None.
 
@@ -60,14 +58,14 @@ def get_current_user(
     if user_id is None:
         return None
 
-    user = db.get(User, user_id)
+    user = db.get(models.User, user_id)
     if user is None or not user.is_active:
         return None
 
     return user
 
 
-def resolve_session_user(request: Request) -> User | None:
+def resolve_session_user(request: Request) -> models.User | None:
     """
     the same lookup, but opening its own short-lived session.
 
@@ -81,7 +79,7 @@ def resolve_session_user(request: Request) -> User | None:
         return None
 
     with SessionLocal() as db:
-        user = db.get(User, user_id)
+        user = db.get(models.User, user_id)
         if user is None or not user.is_active:
             return None
 
@@ -90,13 +88,13 @@ def resolve_session_user(request: Request) -> User | None:
         return user
 
 
-def require_user(user: User | None = Depends(get_current_user)) -> User:
+def require_user(user: models.User | None = Depends(get_current_user)) -> models.User:
     """gate for any page that needs a signed in user."""
 
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_303_SEE_OTHER,
-            headers={"Location": "/login"},
+            headers={"Location": "/auth/login"},
             detail="Authentication required",
         )
 
@@ -105,13 +103,13 @@ def require_user(user: User | None = Depends(get_current_user)) -> User:
 
 def require_role(
     role: UserRole,
-) -> Callable[[User], User]:
+) -> Callable[[models.User], models.User]:
     """
     build a dependency that only lets a user holding the given role through.
 
     usage:
         @router.post("/users/delete/{user_id}")
-        def delete_user(user: User = Depends(require_role(UserRole.ADMIN))):
+        def delete_user(user: models.User = Depends(require_role(UserRole.ADMIN))):
             ...
 
     NOTE: an unauthenticated visitor is redirected to the login page, but an
@@ -119,7 +117,7 @@ def require_role(
     to the login screen would be confusing.
     """
 
-    def _dependency(user: User = Depends(require_user)) -> User:
+    def _dependency(user: models.User = Depends(require_user)) -> models.User:
         if user.role != role:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -134,7 +132,7 @@ def require_role(
 require_admin = require_role(UserRole.ADMIN)
 
 
-def lookup_user_by_username(db: Session, username: str) -> User | None:
+def lookup_user_by_username(db: Session, username: str) -> models.User | None:
     return db.execute(
-        select(User).where(User.username == username)
+        select(models.User).where(models.User.username == username)
     ).scalar_one_or_none()

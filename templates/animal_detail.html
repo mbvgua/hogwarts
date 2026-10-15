@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}{{ animal.tag_number }} &middot; Hogwarts Farm{% endblock %}
+{% block title %}
+    {% if title %}
+        {{ title }} &middot; Hogwarts Farm
+    {% else %}
+        Hogwarts Farm
+    {% endif%}
+{% endblock title %}
 
 {% block content %}
 

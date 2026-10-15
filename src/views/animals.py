@@ -40,42 +40,46 @@ def animals_page(
     page: Annotated[int, Query(ge=1)] = 1,
 ):
     """
+    "/animals" enspoint. it render the "animals.html" template that displays
     the herd inventory with search and filters.
 
     filters combine with AND, and the counts come from animal_service so the
     summary tiles agree with what the table is showing.
     """
 
-    data = select(models.Animal)
+    sql_statement = select(models.Animal)
 
+    # if search query filter is set
     if query and query.strip():
         wildcard_query = f"%{query.strip()}%"
-        data = data.where(
+        sql_statement = sql_statement.where(
             or_(
                 models.Animal.tag_number.ilike(wildcard_query),
                 models.Animal.name.ilike(wildcard_query),
             )
         )
 
+    # if status filter is set
     if status and status.strip() and status != "all":
         try:
-            data = data.where(
+            sql_statement = sql_statement.where(
                 models.Animal.status == models.AnimalStatus(status.strip().lower())
             )
         except ValueError:
             pass  # unknown status in the query string: ignore the filter
 
+    # if pen filter is set
     if pen and pen.strip() and pen != "all":
         try:
-            data = data.where(models.Animal.pen == pen.strip())
+            sql_statement = sql_statement.where(models.Animal.pen == pen.strip())
         except ValueError:
             pass
 
-    total = len(list(db.execute(data).scalars()))
+    total = len(list(db.execute(sql_statement).scalars()))
 
     # pagination of repsonse
     data = (
-        data.order_by(models.Animal.tag_number)
+        sql_statement.order_by(models.Animal.tag_number)
         .offset((page - 1) * PAGE_SIZE)
         .limit(PAGE_SIZE)
     )
@@ -91,12 +95,13 @@ def animals_page(
         ).scalars()
     ]
 
-    counts = animal_service.count_by_status(db)
+    status_counts = animal_service.count_by_status(db)
 
     return templates.TemplateResponse(
         request,
         "animals.html",
         {
+            "title": "Animals",
             "current_user": user,
             "animals": animals,
             "total": total,
@@ -108,8 +113,8 @@ def animals_page(
             "pens": pens,
             "statuses": list(AnimalStatus),
             "sexes": list(AnimalSex),
-            "status_counts": counts,
-            "active_count": counts[AnimalStatus.ACTIVE],
+            "status_counts": status_counts,
+            "active_count": status_counts[AnimalStatus.ACTIVE],
         },
     )
 
@@ -121,7 +126,11 @@ def animal_detail_page(
     db: DbSession,
     user: CurrentUser,
 ):
-    """one animal's profile: weights, growth and the money linked to it."""
+    """
+    "/animals/{animal_id}" endpoint.
+    It renders the "animal_detail.html" page, with one animal's entire profile;
+    weights, growth and the money linked to it.
+    """
 
     animal = db.get(models.Animal, animal_id)
     if animal is None:
@@ -160,6 +169,7 @@ def animal_detail_page(
         request,
         "animal_detail.html",
         {
+            "title": f"Animal Detail: {animal.id}",
             "current_user": user,
             "animal": animal,
             "history": history,

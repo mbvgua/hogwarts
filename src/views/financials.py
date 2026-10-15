@@ -6,7 +6,7 @@ the profitability dashboard page.
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -46,6 +46,7 @@ def financials_page(
     end: Annotated[str | None, Query()] = None,
 ):
     """
+    "/financials" endpoint.
     the profitability page: headline P&L, spend and income breakdowns, the
     monthly chart and both ledgers.
 
@@ -76,6 +77,7 @@ def financials_page(
         request,
         "financials.html",
         {
+            "title": "Financials",
             "current_user": user,
             "today": date.today(),
             "summary": summary,

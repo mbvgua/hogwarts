@@ -1,7 +1,13 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import kpi, bar_row %}
 
-{% block title %}Dashboard &middot; Hogwarts Farm{% endblock %}
+{% block title %}
+    {% if title %}
+        {{ title }} &middot; Hogwarts Farm
+    {% else %}
+        Hogwarts Farm
+    {% endif%}
+{% endblock title %}
 
 {% block content %}
 

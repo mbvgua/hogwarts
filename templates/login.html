@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}Sign in &middot; Hogwarts Farm{% endblock %}
+{% block title %}
+    {% if title %}
+        {{ title }} &middot; Hogwarts Farm
+    {% else %}
+        Hogwarts Farm
+    {% endif%}
+{% endblock title %}
 
 {% block content %}
 <div class="auth-wrapper">

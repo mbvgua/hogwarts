@@ -15,9 +15,9 @@ from sqlalchemy.orm import Session
 from src.database.config import get_db
 from src.database import models
 from src.utils.auth import get_current_user, require_user
-from src.templating import add_flash, templates
+from src.templating import templates
 
-router = APIRouter(prefix="/auth", tags=["Users", "Auth"])
+router = APIRouter(prefix="/auth", tags=["Auth"])
 
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[models.User, Depends(require_user)]
@@ -33,7 +33,11 @@ def _render_login(
     return templates.TemplateResponse(
         request,
         "login.html",
-        {"error": error, "username": username},
+        {
+            "title": "Login",
+            "error": error,
+            "username": username,
+        },
     )
 
 
@@ -62,11 +66,13 @@ def account_page(
     user: CurrentUser,
 ):
     """
-    renders the user profile & settings page
+    "/auth/account" endpoint. renders the user profile & settings page
     """
-    title: str = "Account"
     return templates.TemplateResponse(
         request,
         "account.html",
-        {"current_user": user, "title": title},
+        {
+            "title": "Account",
+            "current_user": user,
+        },
     )

@@ -1,221 +1,291 @@
 """
-handles basic user actions, namely:
-    - updating username & email
-    - adding profile image
-    - changing password
-    - deleting user account
+handles the operations a signed-in user performs on their own account, namely:
+    - updating their username & email
+    - uploading / removing their profile picture
+    - changing their password
+    - deleting their own account
+
+these are driven by the plain forms on the account page, so (like the animal
+endpoints) they read form data, then redirect back with a flash message rather
+than returning JSON. every route is scoped to the caller: the "{user_id}" in the
+path has to match the signed-in user, which stops one account acting on another.
 """
 
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
+from pydantic import ValidationError
 from PIL import UnidentifiedImageError
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from src.schemas.users import UserResponse, UserUpdate
+from src.schemas.users import UserUpdate
 from src.utils.images import _save_image, delete_image
+from src.utils.passwords import hash_password, verify_password
 from src.config import get_settings
 from src.database import models
 from src.database.config import get_db
 from src.utils.auth import require_user
+from src.templating import add_flash
 
-router = APIRouter(prefix="/api/users", tags=["Api", "Users"])
+router = APIRouter(prefix="/api/users", tags=["Users"])
 
 DbSession = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[models.User, Depends(require_user)]
 settings = get_settings()
 
+MIN_PASSWORD_LENGTH = 8
+#: where every account action lands after it finishes
+ACCOUNT_URL = "/auth/account"
 
-@router.patch("/{user_id}/update", response_model=UserResponse)
-async def update_user(
-    user_id: int,
-    updated_user: UserUpdate,
-    user: CurrentUser,
+
+def _back() -> RedirectResponse:
+    """send the user back to the account page (POST/redirect/GET)."""
+
+    return RedirectResponse(
+        url=ACCOUNT_URL,
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+def _validation_message(exc: ValidationError) -> str:
+    """turn pydantic's errors into one readable flash sentence."""
+
+    parts = []
+    for error in exc.errors():
+        field = str(error["loc"][-1]) if error["loc"] else "input"
+        parts.append(f"{field.replace('_', ' ')}: {error['msg']}")
+    return "; ".join(parts)
+
+
+@router.post("/{user_id}/update", response_class=RedirectResponse)
+def update_account(
+    user_id: UUID,
+    request: Request,
     db: DbSession,
+    user: CurrentUser,
+    username: Annotated[str, Form()] = "",
+    email: Annotated[str, Form()] = "",
 ):
     """
     "/api/users/{user_id}/update"
-    updates a users information, based on the "user_id" passed in as a parameter
+    update the caller's username and/or email from the account page.
     """
-    if user_id != user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Oh no! Looks like you are not authorized to update this user.",
-        )
 
-    existing_user = (
-        db.execute(select(models.User).where(models.User.id == user_id))
-        .scalars()
-        .first()
-    )
+    if user.id != user_id:
+        add_flash(request, "error", "You can only update your own account.")
+        return _back()
 
-    # if users does not exist, fail cleanly
-    if not existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Oh no! User does not exist. Try again?",
-        )
+    # lean on the schema for length / email-format validation
+    try:
+        payload = UserUpdate(username=username, email=email)
+    except ValidationError as exc:
+        add_flash(request, "error", f"Could not save: {_validation_message(exc)}.")
+        return _back()
 
-    # if user tried to update their email or username, ensure it does not exist
-    # in the application to make it unique
-    if (
-        updated_user.username is not None
-        and updated_user.username != existing_user.username
-        and updated_user.email is not None
-        and updated_user.email != existing_user.email
-    ):
-        # case-insensitive check to see if user already exists
-        existing_username_or_email = (
-            db.execute(
-                select(models.User).where(
-                    func.lower(models.User.username) == updated_user.username.lower()
-                    or func.lower(models.User.email) == updated_user.email.lower()
-                )
+    errors: list[str] = []
+
+    new_username = payload.username
+    new_email = payload.email
+
+    # uniqueness, checked per field and ignoring the caller's own row
+    if new_username and new_username.lower() != user.username.lower():
+        clash = db.execute(
+            select(models.User.id).where(
+                func.lower(models.User.username) == new_username.lower(),
+                models.User.id != user.id,
             )
-            .scalars()
-            .first()
-        )
+        ).first()
+        if clash:
+            errors.append(f"username '{new_username}' is already taken")
 
-        if existing_username_or_email:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Email or Username is taken! Try again?",
+    if new_email and new_email.lower() != user.email.lower():
+        clash = db.execute(
+            select(models.User.id).where(
+                func.lower(models.User.email) == new_email.lower(),
+                models.User.id != user.id,
             )
+        ).first()
+        if clash:
+            errors.append(f"email '{new_email}' is already registered")
 
-    # overwrites only the data fields passed in by the user, and not update all
-    # of them, as those maybe become the default value('None')
-    # .model_dump returns a dictionary
-    updated_data = updated_user.model_dump(exclude_unset=True)
+    if errors:
+        add_flash(request, "error", "Could not save: " + "; ".join(errors) + ".")
+        return _back()
 
-    for field, value in updated_data.items():
-        setattr(existing_user, field, value)
+    if new_username:
+        user.username = new_username
+    if new_email:
+        user.email = new_email
 
-    db.commit()
-    db.refresh(existing_user)
-    return existing_user
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        add_flash(request, "error", "That username or email is already in use.")
+        return _back()
+
+    add_flash(request, "success", "Your profile has been updated.")
+    return _back()
 
 
-@router.post("/{user_id}/delete", status_code=status.HTTP_204_NO_CONTENT)
-def delete_user_by_id(
-    user_id: int,
-    user: CurrentUser,
+@router.post("/{user_id}/password", response_class=RedirectResponse)
+def change_password(
+    user_id: UUID,
+    request: Request,
     db: DbSession,
+    user: CurrentUser,
+    current_password: Annotated[str, Form()],
+    new_password: Annotated[str, Form()],
+    confirm_new_password: Annotated[str, Form()],
 ):
     """
-    "/api/users/{user_id}/delete"
-    endpoint to delete user from the application using the "user_id" passed in.
-
-    does not return any response data, but if successful, the response status code is
-    204, which means action has successfully been performed, which in this case
-    means user account has been deleted.
+    "/api/users/{user_id}/password"
+    change the caller's password after confirming the current one.
     """
-    if user_id != user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Oh no! Looks like you are not authorized to delete this user.",
+
+    if user.id != user_id:
+        add_flash(request, "error", "You can only change your own password.")
+        return _back()
+
+    if not verify_password(current_password, user.hashed_password):
+        add_flash(request, "error", "Your current password is incorrect.")
+        return _back()
+
+    if len(new_password) < MIN_PASSWORD_LENGTH:
+        add_flash(
+            request,
+            "error",
+            f"New password must be at least {MIN_PASSWORD_LENGTH} characters.",
         )
+        return _back()
 
-    existing_user = (
-        db.execute(select(models.User).where(models.User.id == user_id))
-        .scalars()
-        .first()
-    )
+    if new_password != confirm_new_password:
+        add_flash(request, "error", "The new passwords do not match.")
+        return _back()
 
-    if not existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Oh no! Looks like the user does not exist. Try again?",
-        )
-
-    old_filename = existing_user.image_file
-
-    db.delete(existing_user)
+    user.hashed_password = hash_password(new_password)
     db.commit()
 
-    # delete profile pic only if everything is successful
-    if old_filename:
-        delete_image(old_filename)
+    add_flash(request, "success", "Your password has been changed.")
+    return _back()
 
 
-@router.patch("{user_id}/picture", response_model=UserResponse)
-def upload_profile_picture(
-    user_id: int,
-    file: UploadFile,
-    user: CurrentUser,
+@router.post("/{user_id}/picture", response_class=RedirectResponse)
+async def update_profile_picture(
+    user_id: UUID,
+    request: Request,
     db: DbSession,
+    user: CurrentUser,
+    file: UploadFile = File(...),
 ):
     """
     "/api/users/{user_id}/picture"
-    endpoint to upload a user profile image based on the "user_id" passed in.
+    store a new profile picture (resized/converted by the image utility) and
+    drop the previous file once the new one is committed.
     """
+
     if user.id != user_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Oops! You're not allowed to update this user's profile picture",
-        )
+        add_flash(request, "error", "You can only update your own picture.")
+        return _back()
 
-    # NOTE: not using async, hence why using file.file
-    content = file.file.read()
+    if not file.filename:
+        add_flash(request, "error", "No image selected.")
+        return _back()
 
-    # check if image size is greater than allowed quantitiy
-    if len(content) > settings.max_upload_size_bytes:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"File too large. Maximum size is {settings.max_upload_size_bytes // (1024*1024)}MB. Try again?",
-        )
+    content = await file.read()
 
     try:
-        new_filename = _save_image(content, settings.media_dir / "profiles")
-    except UnidentifiedImageError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid image file. Please upload a valid image file(JPG, JPEG, WEBP, PNG)",
-        ) from e
+        if not content:
+            add_flash(request, "error", "No image selected.")
+        elif len(content) > settings.max_upload_size_bytes:
+            add_flash(
+                request,
+                "error",
+                "Image too large. Maximum size is "
+                f"{settings.max_upload_size_bytes // (1024 * 1024)}MB.",
+            )
+        else:
+            try:
+                new_filename = _save_image(content, settings.media_dir / "profiles")
+            except UnidentifiedImageError:
+                add_flash(
+                    request,
+                    "error",
+                    "Invalid image file. Please upload a JPG, PNG or WEBP image.",
+                )
+            else:
+                old_filename = user.image_file
+                user.image_file = new_filename
+                db.commit()
+                if old_filename:
+                    delete_image(old_filename)
+                add_flash(request, "success", "Your profile picture has been updated.")
+    finally:
+        await file.close()
+
+    return _back()
+
+
+@router.post("/{user_id}/picture/delete", response_class=RedirectResponse)
+def delete_profile_picture(
+    user_id: UUID,
+    request: Request,
+    db: DbSession,
+    user: CurrentUser,
+):
+    """
+    "/api/users/{user_id}/picture/delete"
+    remove the caller's profile picture, falling back to the default avatar.
+    """
+
+    if user.id != user_id:
+        add_flash(request, "error", "You can only remove your own picture.")
+        return _back()
 
     old_filename = user.image_file
-    user.image_file = new_filename
+    if old_filename is None:
+        add_flash(request, "warning", "You do not have a profile picture to remove.")
+        return _back()
 
-    # update and commit to database
+    user.image_file = None
     db.commit()
-    db.refresh(user)
+    delete_image(old_filename)
 
-    # if commit is succesfule, delete old profile pic
+    add_flash(request, "success", "Your profile picture has been removed.")
+    return _back()
+
+
+@router.post("/{user_id}/delete", response_class=RedirectResponse)
+def delete_account(
+    user_id: UUID,
+    request: Request,
+    db: DbSession,
+    user: CurrentUser,
+):
+    """
+    "/api/users/{user_id}/delete"
+    delete the caller's own account, sign them out and drop their picture.
+    """
+
+    if user.id != user_id:
+        add_flash(request, "error", "You can only delete your own account.")
+        return _back()
+
+    old_filename = user.image_file
+    username = user.username
+
+    db.delete(user)
+    db.commit()
+
     if old_filename:
         delete_image(old_filename)
 
-    return user
+    # the account is gone, so drop the session and send them to the login page
+    request.session.clear()
+    add_flash(request, "success", f"Your account ({username}) has been deleted.")
 
-
-@router.delete("{user_id}/picture", status_code=status.HTTP_204_NO_CONTENT)
-def delete_profile_picture(
-    user_id: int,
-    user: CurrentUser,
-    db: DbSession,
-):
-    """
-    "/api/users/{user_id}/picture" endpoint to delete a user profile pic
-
-    does not return any response data, but if successful, the response status code is
-    204, which means action has successfully been performed, which in this case
-    means user account has been deleted.
-    """
-    if user.id != user_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Oops! You're not allowed to delete this user's profile picture",
-        )
-
-    old_filename = user.image_file
-
-    if old_filename is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Oh no! There is no profile picture to delete.Try again?",
-        )
-
-    user.image_file = None
-
-    db.commit()
-    db.refresh(user)
-    delete_image(old_filename)
+    return RedirectResponse(url="/auth/login", status_code=status.HTTP_303_SEE_OTHER)

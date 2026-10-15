@@ -8,25 +8,26 @@
     <h2 class="mb-4">Account Settings</h2>
     <!-- Profile Info Section -->
     <div class="d-flex align-items-center mb-4">
-        <img id="profileImage" class="rounded-circle me-3" src="{{ current_user.image_path }}" alt="Profile picture"
-            width="100" height="100">
+        <img id="profileImage" class="rounded-circle me-3 object-fit-cover" src="{{ current_user.image_path }}"
+            alt="Profile picture" width="100" height="100">
         <div>
             <h5 id="displayUsername" class="mb-0"> {{ current_user.username }} </h5>
-            <p id="displayEmail" class="text-body-secondary mb-0"> {{current_user.email}} </p>
+            <p id="displayEmail" class="text-body-secondary mb-0"> {{ current_user.email }} </p>
         </div>
     </div>
     <!-- Update Profile Form -->
     <div class="mb-4">
         <h5>Update Profile</h5>
-        <form id="updateProfileForm">
+        <form id="updateProfileForm" action="{{ url_for("update_account", user_id=current_user.id) }}" method="POST">
             <div class="mb-3">
                 <label for="username" class="form-label">Username</label>
-                <input type="text" class="form-control" id="username" name="username" required minlength="1"
-                    maxlength="50">
+                <input type="text" class="form-control" id="username" name="username" required minlength="3"
+                    maxlength="50" value="{{ current_user.username }}">
             </div>
             <div class="mb-3">
                 <label for="email" class="form-label">Email</label>
-                <input type="email" class="form-control" id="email" name="email" required>
+                <input type="email" class="form-control" id="email" name="email" required
+                    value="{{ current_user.email }}">
             </div>
             <button type="submit" class="btn btn-primary">Update Profile</button>
         </form>
@@ -35,26 +36,38 @@
     <!-- Profile Picture Section -->
     <div class="mb-4">
         <h5>Profile Picture</h5>
-        <!-- Preview container -->
-        <div class="mb-3">
-            <img id="imagePreview" class="rounded-circle d-none object-fit-cover" alt="Image preview" width="150"
-                height="150">
+        <div class="d-flex flex-wrap gap-3 align-items-start">
+            <img id="imagePreview"
+                 class="rounded-circle object-fit-cover"
+                 src="{{ current_user.image_path }}"
+                 alt="Current profile picture"
+                 width="100" height="100">
+            <div class="flex-grow-1">
+                <form action="{{ url_for("update_profile_picture", user_id=current_user.id) }}" method="POST"
+                    enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-start">
+                    <input id="pictureInput" type="file" class="form-control" name="file" accept="image/*" required style="max-width: 22rem;">
+                    <button id="uploadPictureBtn" type="submit" class="btn btn-primary">Upload</button>
+                </form>
+                {% if current_user.image_file %}
+                <form action="{{ url_for("delete_profile_picture", user_id=current_user.id) }}" method="POST"
+                    class="mt-2">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-trash"></i> Remove picture
+                    </button>
+                </form>
+                {% endif %}
+                <small class="text-body-secondary d-block mt-2">
+                    Maximum file size: 5MB. <br />
+                    Supported formats: JPEG, PNG, WebP.
+                </small>
+            </div>
         </div>
-        <!-- File input and upload button -->
-        <div class="d-flex gap-2 align-items-start">
-            <input type="file" class="form-control file-input-sm" id="pictureInput" accept="image/*">
-            <button type="button" class="btn btn-primary" id="uploadPictureBtn" disabled>Upload</button>
-        </div>
-        <small class="text-body-secondary">
-            Maximum file size: 5MB. <br />
-            Supported formats: JPEG, PNG, GIF, WebP.
-        </small>
     </div>
     <hr>
-    <!-- Password Reset Section (Placeholder) -->
+    <!-- Password Reset Section -->
     <div class="mb-4">
         <h5>Change Password</h5>
-        <form id="changePasswordForm">
+        <form id="changePasswordForm" action="{{ url_for("change_password", user_id=current_user.id) }}" method="POST">
             <div class="mb-3">
                 <label for="currentPassword" class="form-label">Current Password</label>
                 <input type="password" class="form-control" id="currentPassword" name="current_password" required>
@@ -93,7 +106,7 @@
     aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <form action="{{ url_for("delete_user_by_id", user_id=current_user.id | int) }}" method="POST">
+            <form action="{{ url_for("delete_account", user_id=current_user.id) }}" method="POST">
                 <div class="modal-header bg-danger text-white">
                     <h5 class="modal-title" id="deleteAccountModalLabel">Delete Account?</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
@@ -113,3 +126,29 @@
     </div>
 </div>
 {% endblock content %}
+
+{% block scripts %}
+    <script>
+        // Image Preview Handler
+        const pictureInput = document.getElementById('pictureInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const uploadBtn = document.getElementById('uploadPictureBtn');
+
+        pictureInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                imagePreview.src = e.target.result;
+                imagePreview.classList.remove('d-none');
+                };
+                reader.readAsDataURL(file);
+
+                uploadBtn.disabled = false;
+            } else {
+                imagePreview.classList.add('d-none');
+                uploadBtn.disabled = true;
+            }
+        });
+    </script>
+{% endblock %}

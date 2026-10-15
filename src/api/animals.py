@@ -64,14 +64,20 @@ def add_animal(
     pen: Annotated[str | None, Form()] = None,
     status: Annotated[str, Form()] = "active",
 ):
+    """
+    "/api/animals/add" endpoint. adds an animal into the herd
+    """
     errors: dict[str, str] = {}
 
     tag = clean_str(tag_number, 50)
+    existing_tag = (
+        db.execute(select(models.Animal.id).where(models.Animal.tag_number == tag))
+        .scalars()
+        .first()
+    )
     if not tag:
         errors["tag_number"] = "Tag number is required"
-    elif db.execute(
-        select(models.Animal.id).where(models.Animal.tag_number == tag)
-    ).first():
+    elif existing_tag:
         errors["tag_number"] = f"Tag {tag} is already in use"
 
     breed_name = clean_str(breed, 50)
@@ -116,7 +122,7 @@ def add_animal(
             status_code=303,
         )
 
-    add_flash(request, "success", f"Animal {tag} added to the herd.")
+    add_flash(request, "success", f"Animal '{name}' of tag: {tag} added to the herd.")
 
     return RedirectResponse(
         url="/animals/",
@@ -140,6 +146,10 @@ def update_animal(
     source: Annotated[str | None, Form()] = None,
     pen: Annotated[str | None, Form()] = None,
 ):
+    """
+    "/api/animals/{animal_id}/edit" endpoint. updates the animals data based
+    on the animal_id inputted
+    """
     errors: dict[str, str] = {}
 
     animal = db.get(models.Animal, animal_id)
@@ -154,12 +164,16 @@ def update_animal(
     if not tag:
         errors["tag_number"] = "Tag number is required"
     else:
-        clash = db.execute(
-            select(models.Animal.id).where(
-                models.Animal.tag_number == tag, models.Animal.id != animal_id
+        existing_tag = (
+            db.execute(
+                select(models.Animal.id).where(
+                    models.Animal.tag_number == tag, models.Animal.id != animal_id
+                )
             )
-        ).first()
-        if clash:
+            .scalars()
+            .first()
+        )
+        if existing_tag:
             errors["tag_number"] = f"Tag {tag} is already in use"
 
     breed_name = clean_str(breed, 50)
@@ -201,7 +215,11 @@ def update_animal(
             status_code=303,
         )
 
-    add_flash(request, "success", f"Animal {tag} updated.")
+    add_flash(
+        request,
+        "success",
+        f"Animal '{name}' of tag: {tag} data has been succesfully updated.",
+    )
 
     return RedirectResponse(
         url=f"/animals/{animal_id}",
@@ -219,7 +237,10 @@ def add_weight_log(
     recorded_on: Annotated[str | None, Form()] = None,
     notes: Annotated[str | None, Form()] = None,
 ):
-    """log a weighing, then refresh the animal's denormalised current weight."""
+    """
+    "/api/animals/{animals_id}/weights endpoint. log a weighing, then refresh
+    the animal's denormalised current weight.
+    """
 
     errors: dict[str, str] = {}
 
@@ -284,6 +305,10 @@ def delete_weight_log(
     db: DbSession,
     user: CurrentUser,
 ):
+    """
+    "/api/animals/{animal_id}/weights/{log_id}/delete" endpoint. delete a
+    weight entry log from the database.
+    """
     animal = db.get(models.Animal, animal_id)
     if animal is None:
         add_flash(request, "warning", "That animal was not found.")
@@ -316,7 +341,7 @@ def delete_animal(
     user: CurrentUser,
 ):
     """
-    remove an animal.
+    "/api/animals/delete/{animal_id}". remove an animal.
 
     the weight logs cascade, but the animal_id on expenses and revenues is
     "SET NULL" - so deleting an animal erases the audit trail of money that was
@@ -332,18 +357,30 @@ def delete_animal(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
-    linked_expenses = db.execute(
-        select(models.Expense.id).where(models.Expense.animal_id == animal.id).limit(1)
-    ).first()
-    linked_revenues = db.execute(
-        select(models.Revenue.id).where(models.Revenue.animal_id == animal.id).limit(1)
-    ).first()
+    linked_expenses = (
+        db.execute(
+            select(models.Expense.id)
+            .where(models.Expense.animal_id == animal.id)
+            .limit(1)
+        )
+        .scalars()
+        .first()
+    )
+    linked_revenues = (
+        db.execute(
+            select(models.Revenue.id)
+            .where(models.Revenue.animal_id == animal.id)
+            .limit(1)
+        )
+        .scalars()
+        .first()
+    )
 
     if linked_expenses or linked_revenues:
         add_flash(
             request,
             "error",
-            f"Cannot delete {animal.tag_number}: it has financial records attached. "
+            f"Cannot delete '{animal.name}' of tag: {animal.tag_number}: it has financial records attached. "
             "Mark it as sold or culled instead.",
         )
         return RedirectResponse(
@@ -354,7 +391,11 @@ def delete_animal(
     db.delete(animal)
     db.commit()
 
-    add_flash(request, "success", f"Animal {animal.tag_number} removed.")
+    add_flash(
+        request,
+        "success",
+        f"Animal '{animal.name}' of tag: {animal.tag_number} has been removed",
+    )
 
     return RedirectResponse(
         url="/animals/",
@@ -371,6 +412,8 @@ async def upload_animal_image(
     file: UploadFile = File(...),
 ):
     """
+    "/api/animals/{animal_id}/images/upload" endpoint.
+
     add an image to an animal's gallery. the upload is appended to the list of
     existing images and the most recent one becomes the picture shown on the
     animal's profile page.
@@ -424,6 +467,11 @@ def delete_animal_image(
     db: DbSession,
     user: CurrentUser,
 ):
+    """
+    "/api/animals/{animal_id}/images/{image_id}/delete" endpoint.
+
+    delete an image that was related to an animal from the list
+    """
     image = db.get(models.AnimalImage, image_id)
     if image is None or image.animal_id != animal_id:
         add_flash(request, "error", "Could not delete image.")
