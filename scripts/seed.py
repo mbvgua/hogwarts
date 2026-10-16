@@ -294,20 +294,20 @@ def main() -> int:
             settings.seed_admin_password,
             UserRole.ADMIN,
         )
-        farmer, made_farmer = ensure_user(
-            db,
-            settings.seed_farmer_username,
-            settings.seed_farmer_email,
-            settings.seed_farmer_password,
-            UserRole.FARMER,
-        )
+        # farmer, made_farmer = ensure_user(
+        #     db,
+        #     settings.seed_farmer_username,
+        #     settings.seed_farmer_email,
+        #     settings.seed_farmer_password,
+        #     UserRole.FARMER,
+        # )
 
         if made:
             created.append((admin.username, settings.seed_admin_password, admin.role))
-        if made_farmer:
-            created.append(
-                (farmer.username, settings.seed_farmer_password, farmer.role)
-            )
+        # if made_farmer:
+        #     created.append(
+        #         (farmer.username, settings.seed_farmer_password, farmer.role)
+        #     )
 
         if args.demo:
             seed_demo_data(db)

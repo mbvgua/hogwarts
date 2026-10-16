@@ -8,22 +8,7 @@ import uuid
 from datetime import datetime
 from enum import Enum
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-
-
-def _validate_email(value: str) -> str:
-    """
-    lax address check: the farm's seeded accounts use reserved domains
-    (admin@hogwarts.local), which pydantic's EmailStr refuses, so validate the
-    shape rather than deliverability - same rule as src/api/admin.py.
-    """
-
-    cleaned = value.strip()
-    if not cleaned:
-        raise ValueError("email cannot be blank")
-    if "@" not in cleaned or "." not in cleaned.rsplit("@", 1)[-1]:
-        raise ValueError("Enter a valid email address.")
-    return cleaned
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class UserRole(str, Enum):
@@ -39,13 +24,8 @@ class UserRole(str, Enum):
 
 class UserBase(BaseModel):
     username: str = Field(min_length=3, max_length=50)
-    email: str
+    email: EmailStr
     role: UserRole = UserRole.FARMER
-
-    @field_validator("email")
-    @classmethod
-    def check_email(cls, v: str) -> str:
-        return _validate_email(v)
 
 
 class UserCreate(UserBase):
@@ -70,7 +50,7 @@ class UserUpdate(BaseModel):
     """
 
     username: str | None = Field(default=None, min_length=3, max_length=50)
-    email: str | None = Field(default=None)
+    email: EmailStr | None = Field(default=None)
 
     @field_validator("username")
     @classmethod
@@ -81,13 +61,6 @@ class UserUpdate(BaseModel):
         if not cleaned:
             raise ValueError("username cannot be blank")
         return cleaned
-
-    @field_validator("email")
-    @classmethod
-    def check_email(cls, v: str | None) -> str | None:
-        if v is None:
-            return None
-        return _validate_email(v)
 
 
 class PasswordChange(BaseModel):

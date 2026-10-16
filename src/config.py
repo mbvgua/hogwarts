@@ -51,13 +51,10 @@ class Settings(BaseSettings):
     max_upload_size_bytes: int = 5 * 1024 * 1024  # 5MB
 
     # --- first run seed credentials ------------------------------------------
-    # NOTE: only used by scripts/seed.py. change these before deploying.
-    seed_admin_username: str = "admin"
-    seed_admin_email: str = "admin@hogwarts.local"
-    seed_admin_password: str = "admin12345"
-    seed_farmer_username: str = "farmer"
-    seed_farmer_email: str = "farmer@hogwarts.local"
-    seed_farmer_password: str = "farmer12345"
+    # NOTE: only used by scripts/seed.py.
+    seed_admin_username: str
+    seed_admin_email: str
+    seed_admin_password: str
 
     @property
     def is_sqlite(self) -> bool:
