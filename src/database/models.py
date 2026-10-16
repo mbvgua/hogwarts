@@ -41,6 +41,9 @@ from src.database.types import Money
 from src.schemas.animals import AnimalSex, AnimalStatus
 from src.schemas.financials import ExpenseCategory, RevenueSource
 from src.schemas.users import UserRole
+from src.config import get_settings
+
+settings = get_settings()
 
 
 def _utcnow() -> datetime:
@@ -104,15 +107,11 @@ class User(Base):
     def image_path(self) -> str:
         """
         decorator ensure that if a user fails to upload their image, it
-        redirects to the default profile image
-
-        separating the "/static" (media shipped with our application) and the
-        "/media" (media uploaded by users) directories, it helps to have a
-        clear division, this makes other operations such as backups &
-        deployments much easier
+        redirects to the set default profile image, otherwise It displays the
+        image straight from out s3 bucket
         """
         if self.image_file:
-            return f"/media/profiles/{self.image_file}"
+            return f"https://{settings.s3_bucket_name}.s3.{settings.s3_region}.amazonaws.com/profiles/{self.image_file}"
 
         return "/static/images/profiles/default-profile.webp"
 
@@ -184,18 +183,6 @@ class Animal(Base):
         # birth_date is a date so subtraction already yields days
         return (date.today() - self.birth_date).days
 
-    @property
-    def image_path(self) -> str:
-        """
-        the animal's most recently uploaded image. images are stored as an
-        ordered gallery, so the latest entry is the one shown in the templates,
-        falling back to the default animal picture when there are none.
-        """
-        if self.images:
-            return self.images[-1].image_path
-
-        return "/static/images/animals/default-pig.webp"
-
     def __repr__(self) -> str:
         return f"Animal(tag={self.tag_number!r}, name={self.name!r})"
 
@@ -214,7 +201,7 @@ class AnimalImage(Base):
     animal_id: Mapped[int] = mapped_column(
         ForeignKey("animals.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    filename: Mapped[str] = mapped_column(String(200), nullable=False)
+    image_file: Mapped[str] = mapped_column(String(200), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow
     )
@@ -224,16 +211,17 @@ class AnimalImage(Base):
     @property
     def image_path(self) -> str:
         """
-        decorator ensure that if an animal image is not uploaded, it
-        redirects to the default animal image
+        public url of the stored gallery image in the s3 bucket.
         """
-        if self.filename:
-            return f"/media/animals/{self.filename}"
+        if self.image_file:
+            return f"https://{settings.s3_bucket_name}.s3.{settings.s3_region}.amazonaws.com/animals/{self.image_file}"
 
         return "/static/images/animals/default-pig.webp"
 
     def __repr__(self) -> str:
-        return f"AnimalImage(animal_id={self.animal_id!r}, filename={self.filename!r})"
+        return (
+            f"AnimalImage(animal_id={self.animal_id!r}, image_file={self.image_file!r})"
+        )
 
 
 class WeightLog(Base):

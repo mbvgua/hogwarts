@@ -11,6 +11,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from botocore.exceptions import ClientError
 
 from src.config import get_settings
 from src.database.config import get_db
@@ -20,8 +21,9 @@ from src.utils.auth import require_user
 from src.schemas.animals import AnimalSex, AnimalStatus
 from src.services import animal_service
 from src.utils.images import (
-    add_animal_image,
+    _process_image,
     delete_image,
+    upload_animal_image as store_animal_image,
 )
 from src.templating import add_flash
 
@@ -334,7 +336,7 @@ def delete_weight_log(
 
 
 @router.post("/delete/{animal_id}", response_class=RedirectResponse)
-def delete_animal(
+async def delete_animal(
     animal_id: int,
     request: Request,
     db: DbSession,
@@ -388,13 +390,22 @@ def delete_animal(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
+    # capture the details we still need once the row is gone; the animal's
+    # gallery rows cascade, but their s3 objects have to be removed by hand.
+    image_files = [image.image_file for image in animal.images]
+    animal_name = animal.name
+    tag_number = animal.tag_number
+
     db.delete(animal)
     db.commit()
+
+    for filename in image_files:
+        await delete_image(filename)
 
     add_flash(
         request,
         "success",
-        f"Animal '{animal.name}' of tag: {animal.tag_number} has been removed",
+        f"Animal '{animal_name}' of tag: {tag_number} has been removed",
     )
 
     return RedirectResponse(
@@ -419,6 +430,14 @@ async def upload_animal_image(
     animal's profile page.
     """
 
+    animal = db.get(models.Animal, animal_id)
+    if animal is None:
+        add_flash(request, "warning", "That animal was not found.")
+        return RedirectResponse(
+            url="/animals/",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
     if not file.filename:
         add_flash(request, "error", "No image selected.")
         return RedirectResponse(
@@ -426,9 +445,16 @@ async def upload_animal_image(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
-    content = await file.read()
-
     try:
+        content = await file.read()
+
+        if not content:
+            add_flash(request, "error", "No image selected.")
+            return RedirectResponse(
+                url=f"/animals/{animal_id}",
+                status_code=status.HTTP_303_SEE_OTHER,
+            )
+
         if len(content) > settings.max_upload_size_bytes:
             add_flash(
                 request,
@@ -436,22 +462,38 @@ async def upload_animal_image(
                 "Image too large. Maximum size is "
                 f"{settings.max_upload_size_bytes // (1024 * 1024)}MB.",
             )
-        else:
-            image = add_animal_image(db, animal_id, content)
-            if image is None:
-                add_flash(request, "warning", "That animal was not found.")
-            else:
-                add_flash(request, "success", "Animal image uploaded.")
-    except UnidentifiedImageError:
-        add_flash(
-            request,
-            "error",
-            "Invalid image file. Please upload a JPG, PNG or WEBP image.",
-        )
-    except Exception:
-        add_flash(request, "error", "Failed to upload image.")
+            return RedirectResponse(
+                url=f"/animals/{animal_id}",
+                status_code=status.HTTP_303_SEE_OTHER,
+            )
+
+        try:
+            processed_bytes, filename = _process_image(content)
+        except UnidentifiedImageError:
+            add_flash(
+                request,
+                "error",
+                "Invalid image file. Please upload a JPG, PNG or WEBP image.",
+            )
+            return RedirectResponse(
+                url=f"/animals/{animal_id}",
+                status_code=status.HTTP_303_SEE_OTHER,
+            )
+
+        try:
+            await store_animal_image(processed_bytes, filename)
+        except ClientError:
+            add_flash(request, "error", "Failed to upload image.")
+            return RedirectResponse(
+                url=f"/animals/{animal_id}",
+                status_code=status.HTTP_303_SEE_OTHER,
+            )
     finally:
         await file.close()
+
+    db.add(models.AnimalImage(animal_id=animal.id, image_file=filename))
+    db.commit()
+    add_flash(request, "success", "Animal image uploaded.")
 
     return RedirectResponse(
         url=f"/animals/{animal_id}",
@@ -460,7 +502,7 @@ async def upload_animal_image(
 
 
 @router.post("/{animal_id}/images/{image_id}/delete", response_class=RedirectResponse)
-def delete_animal_image(
+async def delete_animal_image(
     animal_id: int,
     image_id: int,
     request: Request,
@@ -476,10 +518,10 @@ def delete_animal_image(
     if image is None or image.animal_id != animal_id:
         add_flash(request, "error", "Could not delete image.")
     else:
-        filename = image.filename
+        filename = image.image_file
         db.delete(image)
         db.commit()
-        delete_image(filename)
+        await delete_image(filename)
         add_flash(request, "success", "Animal image deleted.")
 
     return RedirectResponse(

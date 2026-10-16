@@ -164,6 +164,7 @@ def animal_detail_page(
 
     # the gallery, oldest first; the latest entry is the one shown as the cover
     images = get_all_images(db, animal.id)
+    animal_image = images[-1] if images else None
 
     return templates.TemplateResponse(
         request,
@@ -172,6 +173,7 @@ def animal_detail_page(
             "title": f"Animal Detail: {animal.id}",
             "current_user": user,
             "animal": animal,
+            "animal_image": animal_image,
             "history": history,
             "latest_adg": latest_adg,
             "expenses": expenses,

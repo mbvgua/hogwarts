@@ -39,7 +39,7 @@
 <div class="card border-0 shadow-sm mb-3">
     <div class="card-body">
         {#--------------------------------------------- top form with filters#}
-        <form method="GET" action="/animals/" class="row g-2 align-items-end">
+        <form method="GET" action="{{ url_for('animals_page') }}" class="row g-2 align-items-end">
             {#---------- Query filter#}
             <div class="col-md-5">
                 <label class="form-label small fw-semibold" for="q">Search</label>

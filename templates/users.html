@@ -168,18 +168,3 @@
 </div>
 
 {% endblock %}
-
-
-
-<!-- Auto-open modal if validation errors occurred on submit -->
-{% if show_modal %}
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const modalEl = document.getElementById('addUserModal');
-        if (modalEl) {
-            const modal = new bootstrap.Modal(modalEl);
-            modal.show();
-        }
-    });
-</script>
-{% endif %}

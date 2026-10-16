@@ -16,14 +16,23 @@ from uuid import UUID
 
 from pydantic import ValidationError
 from PIL import UnidentifiedImageError
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    Request,
+    UploadFile,
+    status,
+)
 from fastapi.responses import RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from botocore.exceptions import ClientError
 
 from src.schemas.users import UserUpdate
-from src.utils.images import _save_image, delete_image
+from src.utils.images import _process_image, delete_image, upload_profile_image
 from src.utils.passwords import hash_password, verify_password
 from src.config import get_settings
 from src.database import models
@@ -175,7 +184,7 @@ def change_password(
 
 
 @router.post("/{user_id}/picture", response_class=RedirectResponse)
-async def update_profile_picture(
+async def upload_profile_picture(
     user_id: UUID,
     request: Request,
     db: DbSession,
@@ -196,42 +205,54 @@ async def update_profile_picture(
         add_flash(request, "error", "No image selected.")
         return _back()
 
-    content = await file.read()
-
     try:
+        content = await file.read()
+
         if not content:
             add_flash(request, "error", "No image selected.")
-        elif len(content) > settings.max_upload_size_bytes:
+            return _back()
+
+        if len(content) > settings.max_upload_size_bytes:
             add_flash(
                 request,
                 "error",
                 "Image too large. Maximum size is "
                 f"{settings.max_upload_size_bytes // (1024 * 1024)}MB.",
             )
-        else:
-            try:
-                new_filename = _save_image(content, settings.media_dir / "profiles")
-            except UnidentifiedImageError:
-                add_flash(
-                    request,
-                    "error",
-                    "Invalid image file. Please upload a JPG, PNG or WEBP image.",
-                )
-            else:
-                old_filename = user.image_file
-                user.image_file = new_filename
-                db.commit()
-                if old_filename:
-                    delete_image(old_filename)
-                add_flash(request, "success", "Your profile picture has been updated.")
+            return _back()
+
+        try:
+            processed_bytes, new_filename = _process_image(content)
+        except UnidentifiedImageError:
+            add_flash(
+                request,
+                "error",
+                "Invalid image file. Please upload a valid image (JPG, PNG or WEBP).",
+            )
+            return _back()
+
+        try:
+            await upload_profile_image(processed_bytes, new_filename)
+        except ClientError:
+            add_flash(request, "error", "Failed to upload image. Please try again.")
+            return _back()
     finally:
         await file.close()
+
+    old_filename = user.image_file
+    user.image_file = new_filename
+    db.commit()
+
+    if old_filename:
+        await delete_image(old_filename)
+
+    add_flash(request, "success", "Your profile picture has been updated.")
 
     return _back()
 
 
 @router.post("/{user_id}/picture/delete", response_class=RedirectResponse)
-def delete_profile_picture(
+async def delete_profile_picture(
     user_id: UUID,
     request: Request,
     db: DbSession,
@@ -253,14 +274,14 @@ def delete_profile_picture(
 
     user.image_file = None
     db.commit()
-    delete_image(old_filename)
+    await delete_image(old_filename)
 
     add_flash(request, "success", "Your profile picture has been removed.")
     return _back()
 
 
 @router.post("/{user_id}/delete", response_class=RedirectResponse)
-def delete_account(
+async def delete_account(
     user_id: UUID,
     request: Request,
     db: DbSession,
@@ -282,7 +303,7 @@ def delete_account(
     db.commit()
 
     if old_filename:
-        delete_image(old_filename)
+        await delete_image(old_filename)
 
     # the account is gone, so drop the session and send them to the login page
     request.session.clear()

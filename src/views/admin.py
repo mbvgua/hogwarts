@@ -56,5 +56,9 @@ def users_page(request: Request, db: DbSession, admin: CurrentAdmin):
             "admin_count": _count_admins(db),
             "total_count": len(users),
             "active_count": sum(1 for u in users if u.is_active),
+            "errors": {},
+            "show_modal": False,
+            "username": "",
+            "email": "",
         },
     )

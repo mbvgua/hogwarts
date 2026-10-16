@@ -84,6 +84,11 @@ async def flash_middleware(request: Request, call_next):
     lift one-shot flash messages out of the session and expose them on
     "request.state", so templates can render them without every controller
     having to pass them through explicitly.
+
+    a redirect does not render a page, so if the response is a 3xx (for example
+    starlette's automatic 307 when a path is requested with the wrong number of
+    trailing slashes) the flashes are handed back to the session for the request
+    that eventually renders - otherwise the intermediate hop would eat them.
     """
 
     flashes = request.session.pop(FLASH_SESSION_KEY, [])
@@ -91,7 +96,15 @@ async def flash_middleware(request: Request, call_next):
         flashes = []
     request.state.flashes = flashes
 
-    return await call_next(request)
+    response = await call_next(request)
+
+    if flashes and 300 <= response.status_code < 400:
+        queued = request.session.get(FLASH_SESSION_KEY)
+        if not isinstance(queued, list):
+            queued = []
+        request.session[FLASH_SESSION_KEY] = flashes + queued
+
+    return response
 
 
 # sessions back the login flow. the cookie is signed with SECRET_KEY, so the
@@ -107,21 +120,13 @@ app.add_middleware(
 
 
 # file serving. directories are created eagerly so the mounts never 500 on a
-# fresh checkout where static/ or media/ may not have been committed.
+# fresh checkout where static/ may not have been committed.
 Path(settings.static_dir).mkdir(parents=True, exist_ok=True)
 app.mount(
     "/static",
     StaticFiles(directory=str(settings.static_dir)),
     name="static",
 )
-
-Path(settings.media_dir).mkdir(parents=True, exist_ok=True)
-app.mount(
-    "/media",
-    StaticFiles(directory=str(settings.media_dir)),
-    name="media",
-)
-
 
 # register the application routers
 app.include_router(auth_api.router)

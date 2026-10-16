@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from src.database.config import get_db
 from src.database import models  # more explicit e.g models.User
-from src.utils.auth import get_current_user, require_admin
+from src.utils.auth import require_admin
 from src.schemas.users import UserRole
 from src.templating import add_flash
 from src.utils.passwords import hash_password
@@ -50,20 +50,13 @@ def register(
     email: Annotated[str, Form()],
     password: Annotated[str, Form()],
     db: DbSession,
-    current_user: models.User = Depends(get_current_user),
+    admin: CurrentAdmin,
 ):
     """
     "/api/admin/users/register"
     Admin-only user creation endpoint.
-    Adds a new farmer account from the /users modal and redirects back to /users/.
+    Adds a new farmer account from the /users modal and redirects back to /users.
     """
-    # Enforce admin permission
-    if not current_user or not current_user.is_admin:
-        add_flash(request, "error", "Only administrators can add new users.")
-        return RedirectResponse(
-            url="/dashboard",
-            status_code=status.HTTP_303_SEE_OTHER,
-        )
 
     errors: dict[str, str] = {}
     username = username.strip()
@@ -88,24 +81,21 @@ def register(
         )
     ).scalar_one_or_none()
 
-    if not errors:
-        if existing_user is not None:
-            # report against whichever field actually collided
-            field = "username" if existing_user.username == username else "email"
-            errors[field] = "That username or email is already registered."
+    if not errors and existing_user is not None:
+        errors["username"] = (
+            f"User '{existing_user.username}' already exists. "
+            "Choose a different username or email."
+        )
 
-    # If validation failed, re-render users.html and trigger modal auto-open
+    # Flash every validation error and send the admin back to the users list
     if errors:
-        # Flash error toast if user exists
-        if existing_user is not None:
-            add_flash(
-                request,
-                "warning",
-                f"User '{existing_user.username}' already exists. Try again?",
-            )
-
+        add_flash(
+            request,
+            "error",
+            "Could not add the user: " + "; ".join(errors.values()),
+        )
         return RedirectResponse(
-            url="/admin/users/",
+            url="/admin/users",
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
@@ -127,7 +117,7 @@ def register(
             f"User was not added. An error occurred: {e}. Try again?",
         )
         return RedirectResponse(
-            url="/admin/users/",
+            url="/admin/users",
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
@@ -136,7 +126,7 @@ def register(
     # Flash success toast and redirect back to the users management page
     add_flash(request, "success", f"User '{new_user.username}' created successfully.")
     return RedirectResponse(
-        url="/admin/users/",
+        url="/admin/users",
         status_code=status.HTTP_303_SEE_OTHER,
     )
 
@@ -157,7 +147,7 @@ def change_role(
     if target is None:
         add_flash(request, "warning", "That user no longer exists.")
         return RedirectResponse(
-            url="/admin/users/",
+            url="/admin/users",
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
@@ -166,14 +156,14 @@ def change_role(
     except ValueError:
         add_flash(request, "error", "Unknown role.")
         return RedirectResponse(
-            url="/admin/users/",
+            url="/admin/users",
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
     if target.id == admin.id and new_role != UserRole.ADMIN:
         add_flash(request, "error", "You cannot remove your own admin role.")
         return RedirectResponse(
-            url="/admin/users/",
+            url="/admin/users",
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
@@ -184,7 +174,7 @@ def change_role(
     ):
         add_flash(request, "error", "At least one active admin must remain.")
         return RedirectResponse(
-            url="/admin/users/",
+            url="/admin/users",
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
@@ -198,7 +188,7 @@ def change_role(
     )
 
     return RedirectResponse(
-        url="/admin/users/",
+        url="/admin/users",
         status_code=status.HTTP_303_SEE_OTHER,
     )
 
@@ -218,21 +208,21 @@ def toggle_active(
     if target is None:
         add_flash(request, "warning", "That user no longer exists.")
         return RedirectResponse(
-            url="/admin/users/",
+            url="/admin/users",
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
     if target.id == admin.id:
         add_flash(request, "error", "You cannot deactivate your own account.")
         return RedirectResponse(
-            url="/admin/users/",
+            url="/admin/users",
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
     if target.is_active and target.role == UserRole.ADMIN and _count_admins(db) <= 1:
         add_flash(request, "error", "At least one active admin must remain.")
         return RedirectResponse(
-            url="/admin/users/",
+            url="/admin/users",
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
@@ -243,7 +233,7 @@ def toggle_active(
     add_flash(request, "success", f"{target.username} account is now {state}.")
 
     return RedirectResponse(
-        url="/admin/users/",
+        url="/admin/users",
         status_code=status.HTTP_303_SEE_OTHER,
     )
 
@@ -269,14 +259,14 @@ def delete_user(
     if target is None:
         add_flash(request, "warning", "That user no longer exists.")
         return RedirectResponse(
-            url="/admin/users/",
+            url="/admin/users",
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
     if target.id == admin.id:
         add_flash(request, "error", "You cannot delete your own account.")
         return RedirectResponse(
-            url="/admin/users/",
+            url="/admin/users",
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
@@ -291,6 +281,6 @@ def delete_user(
     )
 
     return RedirectResponse(
-        url="/admin/users/",
+        url="/admin/users",
         status_code=status.HTTP_303_SEE_OTHER,
     )
