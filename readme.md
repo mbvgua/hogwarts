@@ -15,7 +15,7 @@ Ever wondered how you'd conduct surveillance farming? Look no further.
 
 Hogwarts is a web application for running a pig farm, whether the farm is across the road or a thousand kilometres away. Every animal is tracked by ear tag from acquisition through sale or culling, with periodic weight logs so a growth stall is noticed weeks before it becomes a loss. Every shilling in and every shilling out is recorded against a category and date, which turns "I think we did well this month" into a number you can act on.
 
-Access is role-scoped. An admin sees the whole picture and manages accounts; a farmer records what actually happened in the pens and gets on with the work. The dashboard rolls the numbers up into expenses versus revenue, net profit, and a month-by-month trend.
+Access is role-scoped. Each farmer's animals and ledger are private to their own account: every query is filtered by the record owner, so one user cannot read, edit, or delete another user's data. An admin can see across all farms and manages accounts; a farmer records what actually happened in their own pens and gets on with the work. The dashboard rolls the numbers up into expenses versus revenue, net profit, and a month-by-month trend.
 
 The larger ambition is a fully connected farm — cameras that count pigs, sensors that watch the climate, and models that spot a sick animal before a human would. That vision is scoped and sequenced in [docs/readme2.md](docs/readme2.md).
 

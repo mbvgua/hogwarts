@@ -5,6 +5,7 @@ the profitability dashboard page.
 
 from datetime import date
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse
@@ -17,6 +18,7 @@ from src.utils.auth import require_user
 from src.schemas.animals import AnimalStatus
 from src.schemas.financials import ExpenseCategory, RevenueSource
 from src.services import finance_service
+from src.services.access import data_owner_id
 from src.templating import templates
 
 router = APIRouter(prefix="/financials", tags=["Financials"])
@@ -25,16 +27,14 @@ DbSession = Annotated[Session, Depends(get_db)]
 current_user = Annotated[User, Depends(require_user)]
 
 
-def _active_animals(db: Session) -> list[Animal]:
+def _active_animals(db: Session, owner_id: UUID | None) -> list[Animal]:
     """options for the optional "related animal" select on both entry forms."""
 
-    return list(
-        db.execute(
-            select(Animal)
-            .where(Animal.status == AnimalStatus.ACTIVE)
-            .order_by(Animal.tag_number)
-        ).scalars()
-    )
+    query = select(Animal).where(Animal.status == AnimalStatus.ACTIVE)
+    if owner_id is not None:
+        query = query.where(Animal.owner_id == owner_id)
+
+    return list(db.execute(query.order_by(Animal.tag_number)).scalars())
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -55,22 +55,25 @@ def financials_page(
     """
 
     range_start, range_end, range_errors = finance_service.parse_date_range(start, end)
+    owner_id = data_owner_id(user)
 
-    summary = finance_service.summarize(db, start=range_start, end=range_end)
+    summary = finance_service.summarize(
+        db, owner_id, start=range_start, end=range_end
+    )
     expense_breakdown = finance_service.expenses_by_category(
-        db, start=range_start, end=range_end
+        db, owner_id, start=range_start, end=range_end
     )
     revenue_breakdown = finance_service.revenue_by_source(
-        db, start=range_start, end=range_end
+        db, owner_id, start=range_start, end=range_end
     )
-    monthly = finance_service.monthly_series(db, months=12)
+    monthly = finance_service.monthly_series(db, owner_id, months=12)
 
     # the ledgers are capped so a long history cannot make the page unusable
     expenses = finance_service.list_expenses(
-        db, start=range_start, end=range_end, limit=200
+        db, owner_id, start=range_start, end=range_end, limit=200
     )
     revenues = finance_service.list_revenues(
-        db, start=range_start, end=range_end, limit=200
+        db, owner_id, start=range_start, end=range_end, limit=200
     )
 
     return templates.TemplateResponse(
@@ -96,7 +99,7 @@ def financials_page(
             "revenues": revenues,
             "expense_categories": list(ExpenseCategory),
             "revenue_sources": list(RevenueSource),
-            "animals": _active_animals(db),
+            "animals": _active_animals(db, owner_id),
             "range_start": start or "",
             "range_end": end or "",
             "range_errors": range_errors,

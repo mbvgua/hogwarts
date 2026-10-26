@@ -17,6 +17,7 @@ from src.database import models
 from src.utils.auth import require_user
 from src.schemas.animals import AnimalSex, AnimalStatus
 from src.services import animal_service
+from src.services.access import data_owner_id
 from src.utils.images import get_all_images
 from src.templating import add_flash, templates
 
@@ -47,7 +48,10 @@ def animals_page(
     summary tiles agree with what the table is showing.
     """
 
+    owner_id = data_owner_id(user)
     sql_statement = select(models.Animal)
+    if owner_id is not None:
+        sql_statement = sql_statement.where(models.Animal.owner_id == owner_id)
 
     # if search query filter is set
     if query and query.strip():
@@ -85,17 +89,18 @@ def animals_page(
     )
     animals = list(db.execute(data).scalars())
 
+    pens_query = select(models.Animal.pen).where(models.Animal.pen.is_not(None))
+    if owner_id is not None:
+        pens_query = pens_query.where(models.Animal.owner_id == owner_id)
+
     pens = [
         row
         for row in db.execute(
-            select(models.Animal.pen)
-            .where(models.Animal.pen.is_not(None))
-            .distinct()
-            .order_by(models.Animal.pen)
+            pens_query.distinct().order_by(models.Animal.pen)
         ).scalars()
     ]
 
-    status_counts = animal_service.count_by_status(db)
+    status_counts = animal_service.count_by_status(db, owner_id)
 
     return templates.TemplateResponse(
         request,
@@ -132,7 +137,8 @@ def animal_detail_page(
     weights, growth and the money linked to it.
     """
 
-    animal = db.get(models.Animal, animal_id)
+    owner_id = data_owner_id(user)
+    animal = animal_service.get_animal(db, animal_id, owner_id)
     if animal is None:
         add_flash(request, "warning", "That animal was not found.")
         return RedirectResponse(
@@ -144,18 +150,28 @@ def animal_detail_page(
     # the most recent gain, which is the number that tells you how it is doing
     latest_adg = next((e.adg for e in reversed(history) if e.adg is not None), None)
 
+    expense_query = select(models.Expense).where(
+        models.Expense.animal_id == animal.id
+    )
+    revenue_query = select(models.Revenue).where(
+        models.Revenue.animal_id == animal.id
+    )
+    if owner_id is not None:
+        expense_query = expense_query.where(models.Expense.owner_id == owner_id)
+        revenue_query = revenue_query.where(models.Revenue.owner_id == owner_id)
+
     expenses = list(
         db.execute(
-            select(models.Expense)
-            .where(models.Expense.animal_id == animal.id)
-            .order_by(models.Expense.date.desc(), models.Expense.id.desc())
+            expense_query.order_by(
+                models.Expense.date.desc(), models.Expense.id.desc()
+            )
         ).scalars()
     )
     revenues = list(
         db.execute(
-            select(models.Revenue)
-            .where(models.Revenue.animal_id == animal.id)
-            .order_by(models.Revenue.date.desc(), models.Revenue.id.desc())
+            revenue_query.order_by(
+                models.Revenue.date.desc(), models.Revenue.id.desc()
+            )
         ).scalars()
     )
 

@@ -31,6 +31,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     Uuid,
     func,
 )
@@ -103,6 +104,21 @@ class User(Base):
         Boolean, default=True, nullable=False, server_default="1"
     )
 
+    # every farm record belongs to exactly one user. deleting the account takes
+    # its records with it so nothing is left orphaned or visible to somebody else.
+    animals: Mapped[list["Animal"]] = relationship(
+        back_populates="owner",
+        cascade="all, delete-orphan",
+    )
+    expenses: Mapped[list["Expense"]] = relationship(
+        back_populates="owner",
+        cascade="all, delete-orphan",
+    )
+    revenues: Mapped[list["Revenue"]] = relationship(
+        back_populates="owner",
+        cascade="all, delete-orphan",
+    )
+
     @property
     def image_path(self) -> str:
         """
@@ -137,9 +153,15 @@ class Animal(Base):
     id: Mapped[int] = mapped_column(
         Integer, primary_key=True, index=True, autoincrement=True
     )
-    tag_number: Mapped[str] = mapped_column(
-        String(50), unique=True, nullable=False, index=True
+    # the account that owns this animal. every query on behalf of a farmer is
+    # filtered by this column, so one user can never read another user's herd.
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
+    tag_number: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
     name: Mapped[str | None] = mapped_column(String(50), nullable=True)
     breed: Mapped[str] = mapped_column(String(50), nullable=False)
     sex: Mapped[AnimalSex] = mapped_column(
@@ -162,6 +184,7 @@ class Animal(Base):
         DateTime(timezone=True), default=_utcnow
     )
 
+    owner: Mapped["User"] = relationship(back_populates="animals")
     weight_logs: Mapped[list["WeightLog"]] = relationship(
         back_populates="animal",
         cascade="all, delete-orphan",
@@ -173,6 +196,12 @@ class Animal(Base):
         back_populates="animal",
         cascade="all, delete-orphan",
         order_by="AnimalImage.id",
+    )
+
+    # ear tags only have to be unique within one farm. two different users may
+    # both own a "PIG-001" without tripping over each other's data.
+    __table_args__ = (
+        UniqueConstraint("owner_id", "tag_number", name="uq_animals_owner_tag"),
     )
 
     @property
@@ -262,6 +291,12 @@ class Expense(Base):
     __tablename__ = "expenses"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
     date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     category: Mapped[ExpenseCategory] = mapped_column(
         Enum(ExpenseCategory, values_callable=_enum_values), nullable=False, index=True
@@ -276,6 +311,7 @@ class Expense(Base):
         DateTime(timezone=True), default=_utcnow, server_default=func.now()
     )
 
+    owner: Mapped["User"] = relationship(back_populates="expenses")
     animal: Mapped[Animal | None] = relationship(back_populates="expenses")
 
     def __repr__(self) -> str:
@@ -288,6 +324,12 @@ class Revenue(Base):
     __tablename__ = "revenues"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
     date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     source: Mapped[RevenueSource] = mapped_column(
         Enum(RevenueSource, values_callable=_enum_values), nullable=False, index=True
@@ -302,6 +344,7 @@ class Revenue(Base):
         DateTime(timezone=True), default=_utcnow, server_default=func.now()
     )
 
+    owner: Mapped["User"] = relationship(back_populates="revenues")
     animal: Mapped[Animal | None] = relationship(back_populates="revenues")
 
     def __repr__(self) -> str:

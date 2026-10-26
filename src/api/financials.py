@@ -4,6 +4,7 @@ the profitability dashboard page.
 """
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import RedirectResponse
@@ -20,6 +21,8 @@ from src.utils.forms import (
 from src.utils.auth import require_user
 from src.schemas.animals import AnimalStatus
 from src.schemas.financials import ExpenseCategory, RevenueSource
+from src.services import animal_service
+from src.services.access import data_owner_id
 from src.templating import add_flash
 
 router = APIRouter(prefix="/api/financials", tags=["Financials"])
@@ -29,17 +32,23 @@ CurrentUser = Annotated[User, Depends(require_user)]
 
 
 def _resolve_animal(
-    db: Session, raw: str | None, errors: dict[str, str]
+    db: Session,
+    raw: str | None,
+    errors: dict[str, str],
+    owner_id: UUID | None,
 ) -> Animal | None:
     """
     validate the optional animal link, dropping it if the row is gone.
+
+    the lookup is scoped to what the caller can see, so one farmer cannot attach
+    a ledger entry to another farmer's animal (or discover that it exists).
     """
 
     animal_id = parse_optional_int(raw, "animal_id", errors)
     if animal_id is None:
         return None
 
-    animal = db.get(Animal, animal_id)
+    animal = animal_service.get_animal(db, animal_id, owner_id)
     if animal is None:
         errors["animal_id"] = (
             f"Oops! Looks like the animal({animal_id}) no longer exists"
@@ -67,6 +76,7 @@ def add_expense(
     """
 
     errors: dict[str, str] = {}
+    scope_id = data_owner_id(user)
 
     entry_date = parse_required_date(date, "date", errors)
 
@@ -77,7 +87,7 @@ def add_expense(
         errors["category"] = "Choose a valid category"
 
     parsed_amount = parse_money(amount, errors)
-    animal = _resolve_animal(db, animal_id, errors)
+    animal = _resolve_animal(db, animal_id, errors, scope_id)
 
     if errors:
         add_flash(
@@ -90,7 +100,10 @@ def add_expense(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
+    # a linked entry belongs to the animal's owner even when an admin records it,
+    # so the farmer who owns the animal still sees the money on their page.
     expense = Expense(
+        owner_id=animal.owner_id if animal else user.id,
         date=entry_date,
         category=parsed_category,
         amount=parsed_amount,
@@ -126,6 +139,7 @@ def add_revenue(
     """
 
     errors: dict[str, str] = {}
+    scope_id = data_owner_id(user)
 
     entry_date = parse_required_date(date, "date", errors)
 
@@ -136,7 +150,7 @@ def add_revenue(
         errors["source"] = "Choose a valid source"
 
     parsed_amount = parse_money(amount, errors)
-    animal = _resolve_animal(db, animal_id, errors)
+    animal = _resolve_animal(db, animal_id, errors, scope_id)
 
     if errors:
         add_flash(
@@ -150,6 +164,7 @@ def add_revenue(
         )
 
     revenue = Revenue(
+        owner_id=animal.owner_id if animal else user.id,
         date=entry_date,
         source=parsed_source,
         amount=parsed_amount,
@@ -188,8 +203,9 @@ def delete_expense(
     "/api/financials/expense/delete/{expense_id}" endpoint.
     delete an expense record.
     """
+    scope_id = data_owner_id(user)
     expense = db.get(Expense, expense_id)
-    if expense is None:
+    if expense is None or (scope_id is not None and expense.owner_id != scope_id):
         add_flash(request, "warning", "That expense had already been removed.")
     else:
         amount = expense.amount
@@ -214,8 +230,9 @@ def delete_revenue(
     "/api/financials/revenue/delete/{revenue_id}" endpoint.
     delete a revenue record.
     """
+    scope_id = data_owner_id(user)
     revenue = db.get(Revenue, revenue_id)
-    if revenue is None:
+    if revenue is None or (scope_id is not None and revenue.owner_id != scope_id):
         add_flash(request, "warning", "That revenue entry had already been removed.")
     else:
         amount = revenue.amount

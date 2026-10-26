@@ -20,6 +20,7 @@ from src.utils.forms import clean_str, parse_optional_date
 from src.utils.auth import require_user
 from src.schemas.animals import AnimalSex, AnimalStatus
 from src.services import animal_service
+from src.services.access import data_owner_id
 from src.utils.images import (
     _process_image,
     delete_image,
@@ -72,8 +73,14 @@ def add_animal(
     errors: dict[str, str] = {}
 
     tag = clean_str(tag_number, 50)
+    # tags are unique per farm, not across the whole application
     existing_tag = (
-        db.execute(select(models.Animal.id).where(models.Animal.tag_number == tag))
+        db.execute(
+            select(models.Animal.id).where(
+                models.Animal.owner_id == user.id,
+                models.Animal.tag_number == tag,
+            )
+        )
         .scalars()
         .first()
     )
@@ -102,6 +109,7 @@ def add_animal(
         )
 
     animal = models.Animal(
+        owner_id=user.id,
         tag_number=tag,
         name=clean_str(name, 50),
         breed=breed_name,
@@ -154,7 +162,7 @@ def update_animal(
     """
     errors: dict[str, str] = {}
 
-    animal = db.get(models.Animal, animal_id)
+    animal = animal_service.get_animal(db, animal_id, data_owner_id(user))
     if animal is None:
         add_flash(request, "warning", "That animal was not found.")
         return RedirectResponse(
@@ -169,7 +177,9 @@ def update_animal(
         existing_tag = (
             db.execute(
                 select(models.Animal.id).where(
-                    models.Animal.tag_number == tag, models.Animal.id != animal_id
+                    models.Animal.owner_id == animal.owner_id,
+                    models.Animal.tag_number == tag,
+                    models.Animal.id != animal_id,
                 )
             )
             .scalars()
@@ -246,7 +256,7 @@ def add_weight_log(
 
     errors: dict[str, str] = {}
 
-    animal = db.get(models.Animal, animal_id)
+    animal = animal_service.get_animal(db, animal_id, data_owner_id(user))
     if animal is None:
         add_flash(request, "warning", "That animal was not found.")
         return RedirectResponse(
@@ -311,7 +321,7 @@ def delete_weight_log(
     "/api/animals/{animal_id}/weights/{log_id}/delete" endpoint. delete a
     weight entry log from the database.
     """
-    animal = db.get(models.Animal, animal_id)
+    animal = animal_service.get_animal(db, animal_id, data_owner_id(user))
     if animal is None:
         add_flash(request, "warning", "That animal was not found.")
         return RedirectResponse(
@@ -351,7 +361,7 @@ async def delete_animal(
     records reference the animal, and suggest marking it sold or culled instead.
     """
 
-    animal = db.get(models.Animal, animal_id)
+    animal = animal_service.get_animal(db, animal_id, data_owner_id(user))
     if animal is None:
         add_flash(request, "warning", "That animal had already been removed.")
         return RedirectResponse(
@@ -430,7 +440,7 @@ async def upload_animal_image(
     animal's profile page.
     """
 
-    animal = db.get(models.Animal, animal_id)
+    animal = animal_service.get_animal(db, animal_id, data_owner_id(user))
     if animal is None:
         add_flash(request, "warning", "That animal was not found.")
         return RedirectResponse(
@@ -514,8 +524,9 @@ async def delete_animal_image(
 
     delete an image that was related to an animal from the list
     """
+    animal = animal_service.get_animal(db, animal_id, data_owner_id(user))
     image = db.get(models.AnimalImage, image_id)
-    if image is None or image.animal_id != animal_id:
+    if animal is None or image is None or image.animal_id != animal.id:
         add_flash(request, "error", "Could not delete image.")
     else:
         filename = image.image_file

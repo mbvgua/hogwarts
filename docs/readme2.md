@@ -30,6 +30,7 @@ The following is implemented, tested, and working today. It is recorded here so 
 - Registration, login, and logout with signed session cookies.
 - Passwords hashed with bcrypt. No plaintext password is ever stored.
 - Role-based access control with `admin` and `farmer` roles, enforced server-side on every protected route.
+- Per-user data isolation: animals, weight logs, images, expenses and revenues belong to the account that created them. A farmer sees only their own records; an admin can see across all farms.
 - An admin area for listing users, changing a role, deactivating an account, and deleting an account.
 - Custom `403`, `404`, and `500` error pages, with JSON responses returned when the caller asks for JSON.
 

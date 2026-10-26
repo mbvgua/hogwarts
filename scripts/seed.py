@@ -64,10 +64,10 @@ def ensure_user(
     return user, True
 
 
-def seed_demo_data(db) -> None:
+def seed_demo_data(db, owner: User) -> None:
     """a plausible year of farm activity, so the dashboard is not empty."""
 
-    if db.execute(select(Animal.id).limit(1)).first():
+    if db.execute(select(Animal.id).where(Animal.owner_id == owner.id).limit(1)).first():
         print("  animals already present, skipping demo data")
         return
 
@@ -149,6 +149,7 @@ def seed_demo_data(db) -> None:
     animals: list[Animal] = []
     for tag, name, breed, sex, age_days, weight, status, pen in herd:
         animal = Animal(
+            owner_id=owner.id,
             tag_number=tag,
             name=name,
             breed=breed,
@@ -197,6 +198,7 @@ def seed_demo_data(db) -> None:
         for category, amount, note in monthly_expenses:
             db.add(
                 Expense(
+                    owner_id=owner.id,
                     date=month_date,
                     category=category,
                     amount=Decimal(amount),
@@ -244,6 +246,7 @@ def seed_demo_data(db) -> None:
     for days_ago, source, amount, buyer, animal, note in sales:
         db.add(
             Revenue(
+                owner_id=owner.id,
                 date=today - timedelta(days=days_ago),
                 source=source,
                 amount=Decimal(amount),
@@ -310,7 +313,7 @@ def main() -> int:
         #     )
 
         if args.demo:
-            seed_demo_data(db)
+            seed_demo_data(db, admin)
 
         db.commit()
 

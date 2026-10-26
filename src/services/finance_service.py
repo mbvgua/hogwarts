@@ -28,6 +28,7 @@ import calendar
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -148,19 +149,33 @@ def _in_range(query, model, start: date | None, end: date | None):  # noqa: ANN0
 
 
 def _fetch_expenses(
-    db: Session, start: date | None = None, end: date | None = None
+    db: Session,
+    owner_id: UUID | None,
+    start: date | None = None,
+    end: date | None = None,
 ) -> list[Expense]:
+    stmt = select(Expense)
+    if owner_id is not None:
+        stmt = stmt.where(Expense.owner_id == owner_id)
+
     stmt = _in_range(
-        select(Expense).order_by(Expense.date.desc(), Expense.id.desc()), Expense, start, end
+        stmt.order_by(Expense.date.desc(), Expense.id.desc()), Expense, start, end
     )
     return list(db.execute(stmt).scalars())
 
 
 def _fetch_revenues(
-    db: Session, start: date | None = None, end: date | None = None
+    db: Session,
+    owner_id: UUID | None,
+    start: date | None = None,
+    end: date | None = None,
 ) -> list[Revenue]:
+    stmt = select(Revenue)
+    if owner_id is not None:
+        stmt = stmt.where(Revenue.owner_id == owner_id)
+
     stmt = _in_range(
-        select(Revenue).order_by(Revenue.date.desc(), Revenue.id.desc()), Revenue, start, end
+        stmt.order_by(Revenue.date.desc(), Revenue.id.desc()), Revenue, start, end
     )
     return list(db.execute(stmt).scalars())
 
@@ -175,20 +190,28 @@ def _margin(net: Decimal, revenue: Decimal) -> Decimal | None:
 
 
 def list_expenses(
-    db: Session, start: date | None = None, end: date | None = None, limit: int | None = None
+    db: Session,
+    owner_id: UUID | None,
+    start: date | None = None,
+    end: date | None = None,
+    limit: int | None = None,
 ) -> list[Expense]:
     """expenses for the window, newest first. "limit" caps the result set."""
 
-    rows = _fetch_expenses(db, start, end)
+    rows = _fetch_expenses(db, owner_id, start, end)
     return rows[:limit] if limit else rows
 
 
 def list_revenues(
-    db: Session, start: date | None = None, end: date | None = None, limit: int | None = None
+    db: Session,
+    owner_id: UUID | None,
+    start: date | None = None,
+    end: date | None = None,
+    limit: int | None = None,
 ) -> list[Revenue]:
     """revenues for the window, newest first. "limit" caps the result set."""
 
-    rows = _fetch_revenues(db, start, end)
+    rows = _fetch_revenues(db, owner_id, start, end)
     return rows[:limit] if limit else rows
 
 
@@ -198,15 +221,21 @@ def list_revenues(
 
 
 def summarize(
-    db: Session, start: date | None = None, end: date | None = None
+    db: Session,
+    owner_id: UUID | None,
+    start: date | None = None,
+    end: date | None = None,
 ) -> FinancialSummary:
     """
     the headline totals for the given (inclusive) date window, defaulting to all
     time. this is the single definition of profit used by every view.
+
+    "owner_id" scopes the ledger to one user; None means every user and is only
+    ever passed for an admin.
     """
 
-    revenues = _fetch_revenues(db, start, end)
-    expenses = _fetch_expenses(db, start, end)
+    revenues = _fetch_revenues(db, owner_id, start, end)
+    expenses = _fetch_expenses(db, owner_id, start, end)
 
     total_revenue = sum((r.amount for r in revenues), ZERO)
     total_expenses = sum((e.amount for e in expenses), ZERO)
@@ -223,14 +252,17 @@ def summarize(
 
 
 def expenses_by_category(
-    db: Session, start: date | None = None, end: date | None = None
+    db: Session,
+    owner_id: UUID | None,
+    start: date | None = None,
+    end: date | None = None,
 ) -> list[BreakdownItem]:
     """
     spend per category, largest first. every category in the enum is included
     even at zero so the chart keeps a stable shape over time.
     """
 
-    expenses = _fetch_expenses(db, start, end)
+    expenses = _fetch_expenses(db, owner_id, start, end)
 
     totals: dict[ExpenseCategory, Decimal] = {c: ZERO for c in ExpenseCategory}
     counts: dict[ExpenseCategory, int] = {c: 0 for c in ExpenseCategory}
@@ -256,11 +288,14 @@ def expenses_by_category(
 
 
 def revenue_by_source(
-    db: Session, start: date | None = None, end: date | None = None
+    db: Session,
+    owner_id: UUID | None,
+    start: date | None = None,
+    end: date | None = None,
 ) -> list[BreakdownItem]:
     """income per source, largest first."""
 
-    revenues = _fetch_revenues(db, start, end)
+    revenues = _fetch_revenues(db, owner_id, start, end)
 
     totals: dict[RevenueSource, Decimal] = {s: ZERO for s in RevenueSource}
     counts: dict[RevenueSource, int] = {s: 0 for s in RevenueSource}
@@ -306,7 +341,10 @@ def _month_from_index(index: int) -> tuple[int, int]:
 
 
 def monthly_series(
-    db: Session, months: int = 12, end: date | None = None
+    db: Session,
+    owner_id: UUID | None,
+    months: int = 12,
+    end: date | None = None,
 ) -> list[MonthPoint]:
     """
     revenue vs expenses for the last "months" calendar months, oldest first.
@@ -331,7 +369,7 @@ def monthly_series(
         year, month = _month_from_index(first_index + offset)
         buckets[(year, month)] = MonthPoint(year=year, month=month)
 
-    for expense in _fetch_expenses(db, first, end):
+    for expense in _fetch_expenses(db, owner_id, first, end):
         key = (expense.date.year, expense.date.month)
         if key in buckets:
             point = buckets[key]
@@ -342,7 +380,7 @@ def monthly_series(
                 expenses=point.expenses + expense.amount,
             )
 
-    for revenue in _fetch_revenues(db, first, end):
+    for revenue in _fetch_revenues(db, owner_id, first, end):
         key = (revenue.date.year, revenue.date.month)
         if key in buckets:
             point = buckets[key]
@@ -356,21 +394,25 @@ def monthly_series(
     return [buckets[key] for key in sorted(buckets)]
 
 
-def monthly_totals(db: Session, end: date | None = None) -> tuple[Decimal, Decimal, Decimal]:
+def monthly_totals(
+    db: Session, owner_id: UUID | None, end: date | None = None
+) -> tuple[Decimal, Decimal, Decimal]:
     """(revenue, expenses, net) for the current calendar month."""
 
     end = end or date.today()
     start = end.replace(day=1)
-    period = summarize(db, start=start, end=end)
+    period = summarize(db, owner_id, start=start, end=end)
 
     return period.total_revenue, period.total_expenses, period.net_profit
 
 
-def recent_transactions(db: Session, limit: int = 10) -> list[Transaction]:
+def recent_transactions(
+    db: Session, owner_id: UUID | None, limit: int = 10
+) -> list[Transaction]:
     """the newest entries from both ledgers, merged into one chronological list."""
 
-    revenues = _fetch_revenues(db)[:limit]
-    expenses = _fetch_expenses(db)[:limit]
+    revenues = _fetch_revenues(db, owner_id)[:limit]
+    expenses = _fetch_expenses(db, owner_id)[:limit]
 
     transactions = [
         Transaction(

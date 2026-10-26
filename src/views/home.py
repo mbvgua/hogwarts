@@ -19,6 +19,7 @@ from src.utils.auth import require_user
 from src.schemas.animals import AnimalStatus
 from src.services import animal_service
 from src.services import finance_service as finance
+from src.services.access import data_owner_id
 from src.templating import templates
 
 router = APIRouter(tags=["Home"])
@@ -53,13 +54,16 @@ def dashboard_page(request: Request, db: DbSession, user: CurrentUser):
 
     today = date.today()
     month = datetime.now().strftime("%B")
+    owner_id = data_owner_id(user)
 
-    summary = finance.summarize(db)
-    year_summary = finance.summarize(db, start=date(today.year, 1, 1), end=today)
-    month_revenue, month_expenses, month_net = finance.monthly_totals(db)
+    summary = finance.summarize(db, owner_id)
+    year_summary = finance.summarize(
+        db, owner_id, start=date(today.year, 1, 1), end=today
+    )
+    month_revenue, month_expenses, month_net = finance.monthly_totals(db, owner_id)
 
-    monthly = finance.monthly_series(db, months=12)
-    status_counts = animal_service.count_by_status(db)
+    monthly = finance.monthly_series(db, owner_id, months=12)
+    status_counts = animal_service.count_by_status(db, owner_id)
 
     return templates.TemplateResponse(
         request,
@@ -76,18 +80,18 @@ def dashboard_page(request: Request, db: DbSession, user: CurrentUser):
             "month_revenue": month_revenue,
             "month_expenses": month_expenses,
             "month_net": month_net,
-            "expense_breakdown": finance.expenses_by_category(db),
+            "expense_breakdown": finance.expenses_by_category(db, owner_id),
             "monthly": monthly,
             "monthly_peak": max(
                 [float(p.revenue) for p in monthly]
                 + [float(p.expenses) for p in monthly]
                 + [1.0]
             ),
-            "transactions": finance.recent_transactions(db, limit=8),
+            "transactions": finance.recent_transactions(db, owner_id, limit=8),
             # --- herd ---
-            "total_animals": animal_service.active_count(db),
+            "total_animals": animal_service.active_count(db, owner_id),
             "status_counts": status_counts,
-            "average_weight": animal_service.average_current_weight(db),
+            "average_weight": animal_service.average_current_weight(db, owner_id),
             "sold_count": status_counts.get(AnimalStatus.SOLD, 0),
             # --- misc ---
             "today": today,

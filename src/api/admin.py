@@ -249,10 +249,9 @@ def delete_user(
     "/api/admin/users/{user_id}/delete" endpoint. remove an account outright.
 
     NOTE:
-    - no table currently records which user created an animal or a ledger entry,
-      so there is no audit trail to break and deletion is safe. when "created_by"
-      columns are added to animals/expenses/revenues, guard this route on them
-      and fall back to deactivation instead of orphaning rows.
+    - farm records carry the owner's id and cascade with the account, so deleting
+      a user removes their animals, weight logs, images, expenses and revenues.
+      deactivate the account instead when those records must be kept.
     """
 
     target = db.get(models.User, user_id)
