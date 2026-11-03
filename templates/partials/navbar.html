@@ -47,11 +47,13 @@
                                 <i class="bi bi-person-circle"></i> Profile & Settings
                             </a>
                         </li>
+                        {#
                         <li>
                             <button class="dropdown-item d-flex align-items-center gap-2 py-2" type="button" id="themeToggle">
                                 <i class="bi bi-moon-stars"></i> Change Theme
                             </button>
                         </li>
+                        #}
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <form action="{{ url_for("logout") }}" method="POST" class="m-0">

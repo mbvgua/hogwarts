@@ -12,8 +12,10 @@
 
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="{{ url_for("animals_page") }}">Animals</a></li>
-        <li class="breadcrumb-item active" aria-current="page">{{ animal.tag_number }}</li>
+        <li class="breadcrumb-item small "><a class="text-decoration-none" href="{{ url_for("animals_page") }}">
+                <i class="bi bi-arrow-left"></i>
+                Back to Animals</a>
+        </li>
     </ol>
 </nav>
 
@@ -21,11 +23,13 @@
     <div>
         <h1 class="h3 fw-bold mb-1">
             {{ animal.tag_number }}
-            <span class="badge status-badge-{{ animal.status.name | lower }}">{{ animal.status.label }}</span>
+            {% if animal.name %}
+                <span class="text-secondary text-smaller"> &middot; {{ animal.name }}</span>
+            {% endif %}
         </h1>
         <p class="text-muted mb-0">
+            <span class="badge status-badge-{{ animal.status.name | lower }}">{{ animal.status.label }}</span> &middot;
             {{ animal.breed }} &middot; <span class="text-capitalize">{{ animal.sex.value }}</span>
-            {% if animal.name %}&middot; "{{ animal.name }}"{% endif %}
         </p>
     </div>
     {# button actions#}
@@ -44,7 +48,7 @@
 <div class="row g-3 mb-4">
     {# weight card #}
     <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card metric-card metric-secondary shadow-sm h-100">
             <div class="card-body">
                 <div class="small text-muted text-uppercase fw-semibold">Current weight</div>
                 <div class="fs-4 fw-bold">
@@ -60,7 +64,7 @@
 
     {# gains card #}
     <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card metric-card metric-primary shadow-sm h-100">
             <div class="card-body">
                 <div class="small text-muted text-uppercase fw-semibold">Avg daily gain</div>
                 <div class="fs-4 fw-bold">
@@ -76,9 +80,9 @@
 
     {# money spent card #}
     <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card metric-card metric-danger shadow-sm h-100">
             <div class="card-body">
-                <div class="small text-muted text-uppercase fw-semibold">Spent on</div>
+                <div class="small text-muted text-uppercase fw-semibold">Total spent</div>
                 <div class="fs-4 fw-bold text-danger">{{ total_spent | money }}</div>
             </div>
         </div>
@@ -86,9 +90,9 @@
 
     {# money earned card #}
     <div class="col-6 col-lg-3">
-        <div class="card border-0 shadow-sm h-100">
+        <div class="card metric-card metric-success shadow-sm h-100">
             <div class="card-body">
-                <div class="small text-muted text-uppercase fw-semibold">Earned from</div>
+                <div class="small text-muted text-uppercase fw-semibold">Total earned</div>
                 <div class="fs-4 fw-bold text-success">{{ total_earned | money }}</div>
             </div>
         </div>

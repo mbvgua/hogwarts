@@ -12,7 +12,7 @@
 
 <div class="page-head mb-4">
     <div>
-        <h1 class="h3 fw-bold mb-1">Herd Inventory</h1>
+        <h2 class="fw-bold mb-1">Herd Inventory</h2>
         <p class="text-muted mb-0">
             {{ active_count }} active &middot; {{ total }} matching {{ 'record' if total == 1 else 'records' }}
         </p>
@@ -22,17 +22,17 @@
     </button>
 </div>
 
-<div class="row g-3 mb-4">
+<!-- status pills -->
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="{{ url_for("animals_page") }}"
+        class="status-pill {{ 'is-active' if status_filter == 'all' else '' }}"> All </a>
+
     {% for status in statuses %}
-    <div class="col-6 col-md-3">
         <a href="{{ url_for("animals_page") }}?status={{ status.value }}"
-           class="card border-0 shadow-sm h-100 text-decoration-none {{ 'ring' if status_filter == status.value }}">
-            <div class="card-body py-3">
-                <div class="small text-muted text-uppercase fw-semibold">{{ status.label }}</div>
-                <div class="fs-3 fw-bold status-{{ status.name | lower }}">{{ status_counts[status] }}</div>
-            </div>
+        class="status-pill {{ 'is-active' if status_filter == status.value|string else '' }}">
+            <span>{{ status.label }}</span>
+            <span class="badge text-bg-light ms-1 status-{{ status.name | lower}}">{{ status_counts.get(status, 0) }}</span>
         </a>
-    </div>
     {% endfor %}
 </div>
 
@@ -42,8 +42,8 @@
         <form method="GET" action="{{ url_for('animals_page') }}" class="row g-2 align-items-end">
             {#---------- Query filter#}
             <div class="col-md-5">
-                <label class="form-label small fw-semibold" for="q">Search</label>
-                <input type="search" class="form-control" id="query_filter" name="query_filter" value="{{ query_filter }}"
+                <label class="form-label small fw-semibold" for="query">Search</label>
+                <input type="search" class="form-control" id="query" name="query" value="{{ query_filter }}"
                        placeholder="Tag number or nickname">
             </div>
             {#---------- Status filter#}
@@ -69,7 +69,7 @@
                 </select>
             </div>
             <div class="col-md-2 d-flex gap-2">
-                <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-search"></i> Filter</button>
+                <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-funnel"></i> Filter</button>
                 {% if query_filter or status_filter != 'all' or pen_filter != 'all' %}
                 <a href="{{ url_for("animals_page") }}" class="btn btn-outline-secondary">Clear</a>
                 {% endif %}
@@ -129,7 +129,7 @@
                         </td>
                         <td class="text-end text-nowrap">
                             <a href="{{ url_for("animal_detail_page", animal_id=animal.id) }}" class="btn btn-sm btn-outline-primary" title="Open">
-                                <i class="bi bi-arrow-right"></i>
+                                <i class="bi bi-eye"></i>
                             </a>
                             <button type="button" class="btn btn-sm btn-outline-danger" title="Delete"
                                 data-bs-toggle="modal" data-bs-target="#deleteModal{{ animal.id }}">
@@ -154,7 +154,7 @@
         <span class="small text-muted">Page {{ page }} of {{ pages }}</span>
         <div class="btn-group btn-group-sm">
             {% set qs = [] %}
-            {% if query_filter %}{% set _ = qs.append('query_filter=' ~ query_filter) %}{% endif %}
+            {% if query_filter %}{% set _ = qs.append('query=' ~ (query_filter | urlencode)) %}{% endif %}
             {% if status_filter != 'all' %}{% set _ = qs.append('status=' ~ status_filter) %}{% endif %}
             {% if pen_filter != 'all' %}{% set _ = qs.append('pen=' ~ pen_filter) %}{% endif %}
             {% set base = qs | join('&') %}

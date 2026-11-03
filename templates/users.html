@@ -13,17 +13,46 @@
 
 <div class="page-head mb-4">
     <div>
-        <h1 class="h3 fw-bold mb-1">User Management</h1>
-        <p class="text-muted mb-0">
-            {{ active_count }} active of {{ total_count }} &middot; {{ admin_count }} admin
-            {{ 'account' if admin_count == 1 else 'accounts' }}
-        </p>
+        <h2 class="fw-bold mb-1">User Management</h2>
+        <p class="text-muted mb-0">Manage who can access the farm records and what they can do.</p>
     </div>
 
     <!-- Trigger Button -->
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
         <i class="bi bi-person-plus me-1"></i> Add User
     </button>
+</div>
+
+<!-- metric cards -->
+<div class="row g-3 mb-4">
+    <div class="col-4">
+        <div class="card metric-card metric-muted h-100">
+            <div class="card-body">
+                <div class="metric-label small text-muted text-uppercase fw-semibold">Total users</div>
+                <div class="metric-value fs-4 fw-bold text-dark"> {{ total_count }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-4">
+        <div class="card metric-card metric-success h-100">
+            <div class="card-body">
+                <div class="metric-label small text-muted text-uppercase fw-semibold">Active</div>
+                <div class="metric-value fs-4 fw-bold text-dark">{{ active_count }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-4">
+        <div class="card metric-card metric-danger h-100">
+            <div class="card-body">
+                <div class="metric-label small text-muted text-uppercase fw-semibold">
+                    {{ 'admin' if admin_count == 1 else 'admins' }}
+                </div>
+                <div class="metric-value fs-4 fw-bold text-dark">{{ admin_count }}</div>
+            </div>
+        </div>
+    </div>
 </div>
 
 <div class="card border-0 shadow-sm">
@@ -70,7 +99,7 @@
                             <span class="badge bg-secondary-subtle text-secondary-emphasis">Deactivated</span>
                         {% endif %}
                     </td>
-                    <td class="small text-muted text-nowrap">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+                    <td class="small text-muted text-nowrap">{{ u.created_at.strftime('%d %b %Y') }}</td>
                     <td class="text-end text-nowrap">
                         {% if u.id != current_user.id %}
                         <form action="{{ url_for("toggle_active", user_id=u.id) }}" method="POST" class="d-inline">

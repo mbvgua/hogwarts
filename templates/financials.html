@@ -13,12 +13,12 @@
 
 <div class="page-head mb-4">
     <div>
-        <h1 class="h3 fw-bold mb-1">Money In, Money Out</h1>
+        <h2 class="h3 fw-bold mb-1">Money In, Money Out</h2>
         <p class="text-muted mb-0">
             {% if is_filtered %}
                 Showing the selected period.
             {% else %}
-                All time. Use the date filter to narrow it down.
+                All time records. Use the date filter to narrow it down.
             {% endif %}
         </p>
     </div>
@@ -55,12 +55,12 @@
             <div class="col-lg-4">
                 <div class="small opacity-75"><i class="bi bi-arrow-up-right"></i> Revenue</div>
                 <div class="h3 fw-bold mb-0">{{ summary.total_revenue | money }}</div>
-                <div class="small opacity-75">{{ summary.revenue_count }} recorded</div>
+                <div class="small opacity-75">{{ summary.revenue_count }} entries</div>
             </div>
             <div class="col-lg-4">
                 <div class="small opacity-75"><i class="bi bi-arrow-down-right"></i> Expenses</div>
                 <div class="h3 fw-bold mb-0">{{ summary.total_expenses | money }}</div>
-                <div class="small opacity-75">{{ summary.expense_count }} recorded</div>
+                <div class="small opacity-75">{{ summary.expense_count }} entries</div>
             </div>
         </div>
 
@@ -105,7 +105,7 @@
             </div>
             <div class="col-lg-3 d-flex gap-2">
                 <button type="submit" class="btn btn-primary flex-grow-1">
-                    <i class="bi bi-search"></i> Apply
+                    <i class="bi bi-funnel me-1"></i> Apply
                 </button>
                 {% if is_filtered %}
                     <a href="{{ url_for("financials_page") }}" class="btn btn-outline-secondary">Clear</a>

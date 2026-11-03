@@ -5,7 +5,14 @@
 
 {% block content %}
 <div class="content-section py-3 px-4 mb-4">
-    <h2 class="mb-4">Account Settings</h2>
+    <!-- page head -->
+    <div class="page-head mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Account Settings</h2>
+            <p class="text-muted mb-0">Your profile and session details.</p>
+        </div>
+    </div>
+
     <!-- Profile Info Section -->
     <div class="d-flex align-items-center mb-4">
         <img id="profileImage" class="rounded-circle me-3 object-fit-cover" src="{{ current_user.image_path }}"

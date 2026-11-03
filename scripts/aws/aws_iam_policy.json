@@ -8,8 +8,8 @@
                 "s3:DeleteObject"
             ],
             "Resource": [
-                "arn:aws:s3:::your-bucket-arn-here/profiles/*",
-                "arn:aws:s3:::your-bucket-arn-here/animals/*"
+                "arn:aws:s3:::<your-bucket-arn-here>/profiles/*",
+                "arn:aws:s3:::<your-bucket-arn-here>/animals/*"
             ]
         }
     ]
