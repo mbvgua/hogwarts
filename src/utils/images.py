@@ -13,7 +13,7 @@ from io import BytesIO
 from uuid import uuid4 as uid
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 from PIL import Image, ImageOps
 import boto3
@@ -144,14 +144,12 @@ async def delete_image(filename: str | None) -> None:
         await run_in_threadpool(_delete_from_s3, f"{prefix}/{filename}")
 
 
-def get_all_images(db: Session, animal_id: int) -> list[models.AnimalImage]:
-    data = (
-        db.execute(
-            select(models.AnimalImage)
-            .where(models.AnimalImage.animal_id == animal_id)
-            .order_by(models.AnimalImage.created_at.asc())
-        )
-        .scalars()
-        .all()
+async def get_all_images(db: AsyncSession, animal_id: int) -> list[models.AnimalImage]:
+    data = await db.execute(
+        select(models.AnimalImage)
+        .where(models.AnimalImage.animal_id == animal_id)
+        .order_by(models.AnimalImage.created_at.asc())
     )
+    data = data.scalars().all()
+
     return list(data)

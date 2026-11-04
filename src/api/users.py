@@ -28,8 +28,8 @@ from fastapi import (
 from fastapi.responses import RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
 from botocore.exceptions import ClientError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.schemas.users import UserUpdate
 from src.utils.images import _process_image, delete_image, upload_profile_image
@@ -42,7 +42,7 @@ from src.templating import add_flash
 
 router = APIRouter(prefix="/api/users", tags=["Users"])
 
-DbSession = Annotated[Session, Depends(get_db)]
+DbSession = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser = Annotated[models.User, Depends(require_user)]
 settings = get_settings()
 
@@ -71,7 +71,7 @@ def _validation_message(exc: ValidationError) -> str:
 
 
 @router.post("/{user_id}/update", response_class=RedirectResponse)
-def update_account(
+async def update_account(
     user_id: UUID,
     request: Request,
     db: DbSession,
@@ -102,22 +102,24 @@ def update_account(
 
     # uniqueness, checked per field and ignoring the caller's own row
     if new_username and new_username.lower() != user.username.lower():
-        clash = db.execute(
+        clash = await db.execute(
             select(models.User.id).where(
                 func.lower(models.User.username) == new_username.lower(),
                 models.User.id != user.id,
             )
-        ).first()
+        )
+        clash = clash.first()
         if clash:
             errors.append(f"username '{new_username}' is already taken")
 
     if new_email and new_email.lower() != user.email.lower():
-        clash = db.execute(
+        clash = await db.execute(
             select(models.User.id).where(
                 func.lower(models.User.email) == new_email.lower(),
                 models.User.id != user.id,
             )
-        ).first()
+        )
+        clash = clash.first()
         if clash:
             errors.append(f"email '{new_email}' is already registered")
 
@@ -131,9 +133,9 @@ def update_account(
         user.email = new_email
 
     try:
-        db.commit()
+        await db.commit()
     except IntegrityError:
-        db.rollback()
+        await db.rollback()
         add_flash(request, "error", "That username or email is already in use.")
         return _back()
 
@@ -142,7 +144,7 @@ def update_account(
 
 
 @router.post("/{user_id}/password", response_class=RedirectResponse)
-def change_password(
+async def change_password(
     user_id: UUID,
     request: Request,
     db: DbSession,
@@ -177,7 +179,7 @@ def change_password(
         return _back()
 
     user.hashed_password = hash_password(new_password)
-    db.commit()
+    await db.commit()
 
     add_flash(request, "success", "Your password has been changed.")
     return _back()
@@ -241,7 +243,7 @@ async def upload_profile_picture(
 
     old_filename = user.image_file
     user.image_file = new_filename
-    db.commit()
+    await db.commit()
 
     if old_filename:
         await delete_image(old_filename)
@@ -273,7 +275,7 @@ async def delete_profile_picture(
         return _back()
 
     user.image_file = None
-    db.commit()
+    await db.commit()
     await delete_image(old_filename)
 
     add_flash(request, "success", "Your profile picture has been removed.")
@@ -299,8 +301,8 @@ async def delete_account(
     old_filename = user.image_file
     username = user.username
 
-    db.delete(user)
-    db.commit()
+    await db.delete(user)
+    await db.commit()
 
     if old_filename:
         await delete_image(old_filename)

@@ -8,7 +8,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import RedirectResponse
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database.config import get_db
 from src.database.models import Animal, Expense, Revenue, User
@@ -27,12 +27,12 @@ from src.templating import add_flash
 
 router = APIRouter(prefix="/api/financials", tags=["Financials"])
 
-DbSession = Annotated[Session, Depends(get_db)]
+DbSession = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(require_user)]
 
 
-def _resolve_animal(
-    db: Session,
+async def _resolve_animal(
+    db: AsyncSession,
     raw: str | None,
     errors: dict[str, str],
     owner_id: UUID | None,
@@ -48,7 +48,7 @@ def _resolve_animal(
     if animal_id is None:
         return None
 
-    animal = animal_service.get_animal(db, animal_id, owner_id)
+    animal = await animal_service.get_animal(db, animal_id, owner_id)
     if animal is None:
         errors["animal_id"] = (
             f"Oops! Looks like the animal({animal_id}) no longer exists"
@@ -58,7 +58,7 @@ def _resolve_animal(
 
 
 @router.post("/expense/add", response_class=RedirectResponse)
-def add_expense(
+async def add_expense(
     request: Request,
     db: DbSession,
     user: CurrentUser,
@@ -87,7 +87,7 @@ def add_expense(
         errors["category"] = "Choose a valid category"
 
     parsed_amount = parse_money(amount, errors)
-    animal = _resolve_animal(db, animal_id, errors, scope_id)
+    animal = await _resolve_animal(db, animal_id, errors, scope_id)
 
     if errors:
         add_flash(
@@ -111,7 +111,7 @@ def add_expense(
         animal_id=animal.id if animal else None,
     )
     db.add(expense)
-    db.commit()
+    await db.commit()
 
     add_flash(request, "success", f"Expense of {parsed_amount} recorded.")
 
@@ -122,7 +122,7 @@ def add_expense(
 
 
 @router.post("/revenue/add", response_class=RedirectResponse)
-def add_revenue(
+async def add_revenue(
     request: Request,
     db: DbSession,
     user: CurrentUser,
@@ -150,7 +150,7 @@ def add_revenue(
         errors["source"] = "Choose a valid source"
 
     parsed_amount = parse_money(amount, errors)
-    animal = _resolve_animal(db, animal_id, errors, scope_id)
+    animal = await _resolve_animal(db, animal_id, errors, scope_id)
 
     if errors:
         add_flash(
@@ -182,7 +182,7 @@ def add_revenue(
         animal.status = AnimalStatus.SOLD
 
     db.add(revenue)
-    db.commit()
+    await db.commit()
 
     add_flash(request, "success", f"Revenue of {parsed_amount} recorded.")
 
@@ -193,7 +193,7 @@ def add_revenue(
 
 
 @router.post("/expense/delete/{expense_id}", response_class=RedirectResponse)
-def delete_expense(
+async def delete_expense(
     expense_id: int,
     request: Request,
     db: DbSession,
@@ -204,13 +204,13 @@ def delete_expense(
     delete an expense record.
     """
     scope_id = data_owner_id(user)
-    expense = db.get(Expense, expense_id)
+    expense = await db.get(Expense, expense_id)
     if expense is None or (scope_id is not None and expense.owner_id != scope_id):
         add_flash(request, "warning", "That expense had already been removed.")
     else:
         amount = expense.amount
-        db.delete(expense)
-        db.commit()
+        await db.delete(expense)
+        await db.commit()
         add_flash(request, "success", f"Deleted expense of {amount}.")
 
     return RedirectResponse(
@@ -220,7 +220,7 @@ def delete_expense(
 
 
 @router.post("/revenue/delete/{revenue_id}", response_class=RedirectResponse)
-def delete_revenue(
+async def delete_revenue(
     revenue_id: int,
     request: Request,
     db: DbSession,
@@ -231,13 +231,13 @@ def delete_revenue(
     delete a revenue record.
     """
     scope_id = data_owner_id(user)
-    revenue = db.get(Revenue, revenue_id)
+    revenue = await db.get(Revenue, revenue_id)
     if revenue is None or (scope_id is not None and revenue.owner_id != scope_id):
         add_flash(request, "warning", "That revenue entry had already been removed.")
     else:
         amount = revenue.amount
-        db.delete(revenue)
-        db.commit()
+        await db.delete(revenue)
+        await db.commit()
         add_flash(request, "success", f"Deleted revenue of {amount}.")
 
     return RedirectResponse(

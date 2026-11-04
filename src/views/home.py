@@ -11,7 +11,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database.config import get_db
 from src.database.models import User
@@ -24,24 +24,24 @@ from src.templating import templates
 
 router = APIRouter(tags=["Home"])
 
-DbSession = Annotated[Session, Depends(get_db)]
+DbSession = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(require_user)]
 
 
 @router.get("/", response_class=HTMLResponse)
-def homepage(request: Request):
+async def homepage(request: Request):
     """
     "/" endpoint. renders the public homepage.
     """
     return templates.TemplateResponse(
         request,
-        "index.html",
+        "homepage.html",
         {"title": "Homepage"},
     )
 
 
 @router.get("/dashboard", response_class=HTMLResponse)
-def dashboard_page(request: Request, db: DbSession, user: CurrentUser):
+async def dashboard_page(request: Request, db: DbSession, user: CurrentUser):
     """
     "/dashboard" endpoint. headline numbers for the venture.
 
@@ -56,14 +56,21 @@ def dashboard_page(request: Request, db: DbSession, user: CurrentUser):
     month = datetime.now().strftime("%B")
     owner_id = data_owner_id(user)
 
-    summary = finance.summarize(db, owner_id)
-    year_summary = finance.summarize(
+    summary = await finance.summarize(db, owner_id)
+    year_summary = await finance.summarize(
         db, owner_id, start=date(today.year, 1, 1), end=today
     )
-    month_revenue, month_expenses, month_net = finance.monthly_totals(db, owner_id)
+    month_revenue, month_expenses, month_net = await finance.monthly_totals(
+        db, owner_id
+    )
 
-    monthly = finance.monthly_series(db, owner_id, months=12)
-    status_counts = animal_service.count_by_status(db, owner_id)
+    monthly = await finance.monthly_series(db, owner_id, months=12)
+    status_counts = await animal_service.count_by_status(db, owner_id)
+
+    expense_breakdown = await finance.expenses_by_category(db, owner_id)
+    transactions = await finance.recent_transactions(db, owner_id, limit=8)
+    total_animals = await animal_service.active_count(db, owner_id)
+    average_weight = await animal_service.average_current_weight(db, owner_id)
 
     return templates.TemplateResponse(
         request,
@@ -80,18 +87,18 @@ def dashboard_page(request: Request, db: DbSession, user: CurrentUser):
             "month_revenue": month_revenue,
             "month_expenses": month_expenses,
             "month_net": month_net,
-            "expense_breakdown": finance.expenses_by_category(db, owner_id),
+            "expense_breakdown": expense_breakdown,
             "monthly": monthly,
             "monthly_peak": max(
                 [float(p.revenue) for p in monthly]
                 + [float(p.expenses) for p in monthly]
                 + [1.0]
             ),
-            "transactions": finance.recent_transactions(db, owner_id, limit=8),
+            "transactions": transactions,
             # --- herd ---
-            "total_animals": animal_service.active_count(db, owner_id),
+            "total_animals": total_animals,
             "status_counts": status_counts,
-            "average_weight": animal_service.average_current_weight(db, owner_id),
+            "average_weight": average_weight,
             "sold_count": status_counts.get(AnimalStatus.SOLD, 0),
             # --- misc ---
             "today": today,

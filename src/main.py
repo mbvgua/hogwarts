@@ -17,7 +17,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.middleware.sessions import SessionMiddleware
 
 from src.config import get_settings
@@ -55,12 +55,13 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
     # startup
     settings.media_dir.mkdir(parents=True, exist_ok=True)
-    Base.metadata.create_all(bind=engine)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
 
     yield
 
     # shutdown
-    engine.dispose()
+    await engine.dispose()
 
 
 app = FastAPI(
@@ -143,11 +144,18 @@ app.include_router(financials.router)
 
 
 @app.get("/health", tags=["System"])
-def health(db: Annotated[Session, Depends(get_db)]):
-    """ensures application is up and running."""
+async def health(db: Annotated[AsyncSession, Depends(get_db)]):
+    """
+    app health check. Usually hit by load balancers to confirm that the
+    application is up and running. Basic test that mainly checks whether or not
+    the app can connect to the database with a simple select statement.
+
+    TODO:
+        - build a page that displays this. Like the github status page :)
+    """
 
     try:
-        db.execute(text("SELECT 1"))
+        await db.execute(text("SELECT 1"))
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -157,11 +165,16 @@ def health(db: Annotated[Session, Depends(get_db)]):
     return {"status": "ok", "version": app.version}
 
 
+# ------------------------------
+# --- Error Handling Section ---
+# ------------------------------
+
+
 def _wants_json(request: Request) -> bool:
     return "application/json" in request.headers.get("accept", "")
 
 
-def _error_context(request: Request) -> dict:
+async def _error_context(request: Request) -> dict:
     """
     shared context for the error pages.
 
@@ -170,7 +183,7 @@ def _error_context(request: Request) -> dict:
     render as though a signed-in visitor were anonymous.
     """
 
-    return {"current_user": resolve_session_user(request)}
+    return {"current_user": await resolve_session_user(request)}
 
 
 @app.exception_handler(403)
@@ -190,7 +203,7 @@ async def forbidden_handler(request: Request, _exc):
         request,
         "errors/403.html",
         {
-            **_error_context(request),
+            **await _error_context(request),
             "detail": "You do not have permission to view this page.",
         },
         status_code=status.HTTP_403_FORBIDDEN,
@@ -213,7 +226,7 @@ async def not_found_handler(request: Request, _exc):
         request,
         "errors/404.html",
         {
-            **_error_context(request),
+            **await _error_context(request),
             "detail": "That page does not exist.",
         },
         status_code=status.HTTP_404_NOT_FOUND,
@@ -235,7 +248,7 @@ async def server_error_handler(request: Request, _exc: Exception):
         request,
         "errors/500.html",
         {
-            **_error_context(request),
+            **await _error_context(request),
             "detail": "Something went wrong on our side. Please try again.",
         },
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

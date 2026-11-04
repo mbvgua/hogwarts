@@ -10,7 +10,7 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database.config import get_db
 from src.database import models
@@ -23,7 +23,7 @@ from src.templating import add_flash, templates
 
 router = APIRouter(prefix="/animals", tags=["Animals"])
 
-DbSession = Annotated[Session, Depends(get_db)]
+DbSession = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser = Annotated[models.User, Depends(require_user)]
 
 PAGE_SIZE = 10  #: how many animals one page of the inventory shows
@@ -31,7 +31,7 @@ MAX_WEIGHT_KG = 1000.0
 
 
 @router.get("/", response_class=HTMLResponse)
-def animals_page(
+async def animals_page(
     request: Request,
     db: DbSession,
     user: CurrentUser,
@@ -79,7 +79,8 @@ def animals_page(
         except ValueError:
             pass
 
-    total = len(list(db.execute(sql_statement).scalars()))
+    total = (await db.execute(sql_statement)).scalars()
+    total = len(list(total))
 
     # pagination of repsonse
     data = (
@@ -87,7 +88,8 @@ def animals_page(
         .offset((page - 1) * PAGE_SIZE)
         .limit(PAGE_SIZE)
     )
-    animals = list(db.execute(data).scalars())
+    animals = (await db.execute(data)).scalars()
+    animals = list(animals)
 
     pens_query = select(models.Animal.pen).where(models.Animal.pen.is_not(None))
     if owner_id is not None:
@@ -95,12 +97,12 @@ def animals_page(
 
     pens = [
         row
-        for row in db.execute(
-            pens_query.distinct().order_by(models.Animal.pen)
+        for row in (
+            await db.execute(pens_query.distinct().order_by(models.Animal.pen))
         ).scalars()
     ]
 
-    status_counts = animal_service.count_by_status(db, owner_id)
+    status_counts = await animal_service.count_by_status(db, owner_id)
 
     return templates.TemplateResponse(
         request,
@@ -125,7 +127,7 @@ def animals_page(
 
 
 @router.get("/{animal_id}", response_class=HTMLResponse)
-def animal_detail_page(
+async def animal_detail_page(
     animal_id: int,
     request: Request,
     db: DbSession,
@@ -138,7 +140,7 @@ def animal_detail_page(
     """
 
     owner_id = data_owner_id(user)
-    animal = animal_service.get_animal(db, animal_id, owner_id)
+    animal = await animal_service.get_animal(db, animal_id, owner_id)
     if animal is None:
         add_flash(request, "warning", "That animal was not found.")
         return RedirectResponse(
@@ -146,31 +148,31 @@ def animal_detail_page(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
-    history = animal_service.weight_history(db, animal.id)
+    history = await animal_service.weight_history(db, animal.id)
     # the most recent gain, which is the number that tells you how it is doing
     latest_adg = next((e.adg for e in reversed(history) if e.adg is not None), None)
 
-    expense_query = select(models.Expense).where(
-        models.Expense.animal_id == animal.id
-    )
-    revenue_query = select(models.Revenue).where(
-        models.Revenue.animal_id == animal.id
-    )
+    expense_query = select(models.Expense).where(models.Expense.animal_id == animal.id)
+    revenue_query = select(models.Revenue).where(models.Revenue.animal_id == animal.id)
     if owner_id is not None:
         expense_query = expense_query.where(models.Expense.owner_id == owner_id)
         revenue_query = revenue_query.where(models.Revenue.owner_id == owner_id)
 
     expenses = list(
-        db.execute(
-            expense_query.order_by(
-                models.Expense.date.desc(), models.Expense.id.desc()
+        (
+            await db.execute(
+                expense_query.order_by(
+                    models.Expense.date.desc(), models.Expense.id.desc()
+                )
             )
         ).scalars()
     )
     revenues = list(
-        db.execute(
-            revenue_query.order_by(
-                models.Revenue.date.desc(), models.Revenue.id.desc()
+        (
+            await db.execute(
+                revenue_query.order_by(
+                    models.Revenue.date.desc(), models.Revenue.id.desc()
+                )
             )
         ).scalars()
     )
@@ -179,7 +181,7 @@ def animal_detail_page(
     total_earned = sum((r.amount for r in revenues), Decimal("0.00"))
 
     # the gallery, oldest first; the latest entry is the one shown as the cover
-    images = get_all_images(db, animal.id)
+    images = await get_all_images(db, animal.id)
     animal_image = images[-1] if images else None
 
     return templates.TemplateResponse(

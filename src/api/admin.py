@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database.config import get_db
 from src.database import models  # more explicit e.g models.User
@@ -28,23 +28,25 @@ from src.utils.passwords import hash_password
 router = APIRouter(prefix="/api/admin/users", tags=["Admin"])
 
 MIN_PASSWORD_LENGTH = 8
-DbSession = Annotated[Session, Depends(get_db)]
+DbSession = Annotated[AsyncSession, Depends(get_db)]
 CurrentAdmin = Annotated[models.User, Depends(require_admin)]
 
 
-def _count_admins(db: Session) -> int:
+async def _count_admins(db: AsyncSession) -> int:
     """
     returns a count of the admins within the application
     """
-    return db.execute(
+    data = await db.execute(
         select(func.count(models.User.id)).where(
             models.User.role == UserRole.ADMIN, models.User.is_active.is_(True)
         )
-    ).scalar_one()
+    )
+
+    return data.scalar_one()
 
 
-@router.post("/register", response_class=HTMLResponse)
-def register(
+@router.post("/register", response_class=RedirectResponse)
+async def register(
     request: Request,
     username: Annotated[str, Form()],
     email: Annotated[str, Form()],
@@ -72,14 +74,15 @@ def register(
             f"Password must be at least {MIN_PASSWORD_LENGTH} characters."
         )
 
-    existing_user = db.execute(
+    existing_user = await db.execute(
         select(models.User).where(
             or_(
                 func.lower(models.User.username) == username.lower(),
                 func.lower(models.User.email) == email.lower(),
             )
         )
-    ).scalar_one_or_none()
+    )
+    existing_user = existing_user.scalar_one_or_none()
 
     if not errors and existing_user is not None:
         errors["username"] = (
@@ -108,9 +111,9 @@ def register(
     db.add(new_user)
 
     try:
-        db.commit()
+        await db.commit()
     except IntegrityError as e:
-        db.rollback()
+        await db.rollback()
         add_flash(
             request,
             "warning",
@@ -121,7 +124,7 @@ def register(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
-    db.refresh(new_user)
+    await db.refresh(new_user)
 
     # Flash success toast and redirect back to the users management page
     add_flash(request, "success", f"User '{new_user.username}' created successfully.")
@@ -132,7 +135,7 @@ def register(
 
 
 @router.post("/{user_id}/role", response_class=RedirectResponse)
-def change_role(
+async def change_role(
     user_id: UUID,
     request: Request,
     db: DbSession,
@@ -143,7 +146,7 @@ def change_role(
     "/api/admin/users/{user_id}/role" endpoint. for changing a users role from either
     UserRole.FARMER to UserRole.ADMIN and vice versa
     """
-    target = db.get(models.User, user_id)
+    target = await db.get(models.User, user_id)
     if target is None:
         add_flash(request, "warning", "That user no longer exists.")
         return RedirectResponse(
@@ -170,7 +173,7 @@ def change_role(
     if (
         target.role == UserRole.ADMIN
         and new_role != UserRole.ADMIN
-        and _count_admins(db) <= 1
+        and await _count_admins(db) <= 1
     ):
         add_flash(request, "error", "At least one active admin must remain.")
         return RedirectResponse(
@@ -179,7 +182,7 @@ def change_role(
         )
 
     target.role = new_role
-    db.commit()
+    await db.commit()
 
     add_flash(
         request,
@@ -194,7 +197,7 @@ def change_role(
 
 
 @router.post("/{user_id}/toggle", response_class=RedirectResponse)
-def toggle_active(
+async def toggle_active(
     user_id: UUID,
     request: Request,
     db: DbSession,
@@ -204,7 +207,7 @@ def toggle_active(
     "/api/admin/users/{user_id}/toogle" endpoint. either activate or deactivate a Users
     account. Keeps logs intact
     """
-    target = db.get(models.User, user_id)
+    target = await db.get(models.User, user_id)
     if target is None:
         add_flash(request, "warning", "That user no longer exists.")
         return RedirectResponse(
@@ -219,7 +222,11 @@ def toggle_active(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
-    if target.is_active and target.role == UserRole.ADMIN and _count_admins(db) <= 1:
+    if (
+        target.is_active
+        and target.role == UserRole.ADMIN
+        and await _count_admins(db) <= 1
+    ):
         add_flash(request, "error", "At least one active admin must remain.")
         return RedirectResponse(
             url="/admin/users",
@@ -227,7 +234,7 @@ def toggle_active(
         )
 
     target.is_active = not target.is_active
-    db.commit()
+    await db.commit()
 
     state = "reactivated" if target.is_active else "deactivated"
     add_flash(request, "success", f"{target.username} account is now {state}.")
@@ -239,7 +246,7 @@ def toggle_active(
 
 
 @router.post("/{user_id}/delete", response_class=RedirectResponse)
-def delete_user(
+async def delete_user(
     user_id: UUID,
     request: Request,
     db: DbSession,
@@ -254,7 +261,7 @@ def delete_user(
       deactivate the account instead when those records must be kept.
     """
 
-    target = db.get(models.User, user_id)
+    target = await db.get(models.User, user_id)
     if target is None:
         add_flash(request, "warning", "That user no longer exists.")
         return RedirectResponse(
@@ -270,8 +277,8 @@ def delete_user(
         )
 
     username = target.username
-    db.delete(target)
-    db.commit()
+    await db.delete(target)
+    await db.commit()
 
     add_flash(
         request,

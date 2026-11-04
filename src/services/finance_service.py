@@ -31,7 +31,8 @@ from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from src.database.models import Expense, Revenue
 from src.schemas.financials import ExpenseCategory, RevenueSource
@@ -137,7 +138,9 @@ class Transaction:
 # --------------------------------------------------------------------------
 
 
-def _in_range(query, model, start: date | None, end: date | None):  # noqa: ANN001, ANN201
+def _in_range(
+    query, model, start: date | None, end: date | None
+):  # noqa: ANN001, ANN201
     """apply an optional inclusive date window to a select() statement."""
 
     if start is not None:
@@ -148,36 +151,38 @@ def _in_range(query, model, start: date | None, end: date | None):  # noqa: ANN0
     return query
 
 
-def _fetch_expenses(
-    db: Session,
+async def _fetch_expenses(
+    db: AsyncSession,
     owner_id: UUID | None,
     start: date | None = None,
     end: date | None = None,
 ) -> list[Expense]:
-    stmt = select(Expense)
+    stmt = select(Expense).options(selectinload(Expense.animal))
     if owner_id is not None:
         stmt = stmt.where(Expense.owner_id == owner_id)
 
     stmt = _in_range(
         stmt.order_by(Expense.date.desc(), Expense.id.desc()), Expense, start, end
     )
-    return list(db.execute(stmt).scalars())
+    data = await db.execute(stmt)
+    return list(data.scalars())
 
 
-def _fetch_revenues(
-    db: Session,
+async def _fetch_revenues(
+    db: AsyncSession,
     owner_id: UUID | None,
     start: date | None = None,
     end: date | None = None,
 ) -> list[Revenue]:
-    stmt = select(Revenue)
+    stmt = select(Revenue).options(selectinload(Revenue.animal))
     if owner_id is not None:
         stmt = stmt.where(Revenue.owner_id == owner_id)
 
     stmt = _in_range(
         stmt.order_by(Revenue.date.desc(), Revenue.id.desc()), Revenue, start, end
     )
-    return list(db.execute(stmt).scalars())
+    data = await db.execute(stmt)
+    return list(data.scalars())
 
 
 def _margin(net: Decimal, revenue: Decimal) -> Decimal | None:
@@ -189,8 +194,8 @@ def _margin(net: Decimal, revenue: Decimal) -> Decimal | None:
     return (net / revenue).quantize(Decimal("0.0001"))
 
 
-def list_expenses(
-    db: Session,
+async def list_expenses(
+    db: AsyncSession,
     owner_id: UUID | None,
     start: date | None = None,
     end: date | None = None,
@@ -198,12 +203,12 @@ def list_expenses(
 ) -> list[Expense]:
     """expenses for the window, newest first. "limit" caps the result set."""
 
-    rows = _fetch_expenses(db, owner_id, start, end)
+    rows = await _fetch_expenses(db, owner_id, start, end)
     return rows[:limit] if limit else rows
 
 
-def list_revenues(
-    db: Session,
+async def list_revenues(
+    db: AsyncSession,
     owner_id: UUID | None,
     start: date | None = None,
     end: date | None = None,
@@ -211,7 +216,7 @@ def list_revenues(
 ) -> list[Revenue]:
     """revenues for the window, newest first. "limit" caps the result set."""
 
-    rows = _fetch_revenues(db, owner_id, start, end)
+    rows = await _fetch_revenues(db, owner_id, start, end)
     return rows[:limit] if limit else rows
 
 
@@ -220,8 +225,8 @@ def list_revenues(
 # --------------------------------------------------------------------------
 
 
-def summarize(
-    db: Session,
+async def summarize(
+    db: AsyncSession,
     owner_id: UUID | None,
     start: date | None = None,
     end: date | None = None,
@@ -234,8 +239,8 @@ def summarize(
     ever passed for an admin.
     """
 
-    revenues = _fetch_revenues(db, owner_id, start, end)
-    expenses = _fetch_expenses(db, owner_id, start, end)
+    revenues = await _fetch_revenues(db, owner_id, start, end)
+    expenses = await _fetch_expenses(db, owner_id, start, end)
 
     total_revenue = sum((r.amount for r in revenues), ZERO)
     total_expenses = sum((e.amount for e in expenses), ZERO)
@@ -251,8 +256,8 @@ def summarize(
     )
 
 
-def expenses_by_category(
-    db: Session,
+async def expenses_by_category(
+    db: AsyncSession,
     owner_id: UUID | None,
     start: date | None = None,
     end: date | None = None,
@@ -262,7 +267,7 @@ def expenses_by_category(
     even at zero so the chart keeps a stable shape over time.
     """
 
-    expenses = _fetch_expenses(db, owner_id, start, end)
+    expenses = await _fetch_expenses(db, owner_id, start, end)
 
     totals: dict[ExpenseCategory, Decimal] = {c: ZERO for c in ExpenseCategory}
     counts: dict[ExpenseCategory, int] = {c: 0 for c in ExpenseCategory}
@@ -287,15 +292,15 @@ def expenses_by_category(
     return sorted(items, key=lambda i: i.total, reverse=True)
 
 
-def revenue_by_source(
-    db: Session,
+async def revenue_by_source(
+    db: AsyncSession,
     owner_id: UUID | None,
     start: date | None = None,
     end: date | None = None,
 ) -> list[BreakdownItem]:
     """income per source, largest first."""
 
-    revenues = _fetch_revenues(db, owner_id, start, end)
+    revenues = await _fetch_revenues(db, owner_id, start, end)
 
     totals: dict[RevenueSource, Decimal] = {s: ZERO for s in RevenueSource}
     counts: dict[RevenueSource, int] = {s: 0 for s in RevenueSource}
@@ -340,8 +345,8 @@ def _month_from_index(index: int) -> tuple[int, int]:
     return year, month_zero_based + 1
 
 
-def monthly_series(
-    db: Session,
+async def monthly_series(
+    db: AsyncSession,
     owner_id: UUID | None,
     months: int = 12,
     end: date | None = None,
@@ -369,7 +374,7 @@ def monthly_series(
         year, month = _month_from_index(first_index + offset)
         buckets[(year, month)] = MonthPoint(year=year, month=month)
 
-    for expense in _fetch_expenses(db, owner_id, first, end):
+    for expense in await _fetch_expenses(db, owner_id, first, end):
         key = (expense.date.year, expense.date.month)
         if key in buckets:
             point = buckets[key]
@@ -380,7 +385,7 @@ def monthly_series(
                 expenses=point.expenses + expense.amount,
             )
 
-    for revenue in _fetch_revenues(db, owner_id, first, end):
+    for revenue in await _fetch_revenues(db, owner_id, first, end):
         key = (revenue.date.year, revenue.date.month)
         if key in buckets:
             point = buckets[key]
@@ -394,25 +399,25 @@ def monthly_series(
     return [buckets[key] for key in sorted(buckets)]
 
 
-def monthly_totals(
-    db: Session, owner_id: UUID | None, end: date | None = None
+async def monthly_totals(
+    db: AsyncSession, owner_id: UUID | None, end: date | None = None
 ) -> tuple[Decimal, Decimal, Decimal]:
     """(revenue, expenses, net) for the current calendar month."""
 
     end = end or date.today()
     start = end.replace(day=1)
-    period = summarize(db, owner_id, start=start, end=end)
+    period = await summarize(db, owner_id, start=start, end=end)
 
     return period.total_revenue, period.total_expenses, period.net_profit
 
 
-def recent_transactions(
-    db: Session, owner_id: UUID | None, limit: int = 10
+async def recent_transactions(
+    db: AsyncSession, owner_id: UUID | None, limit: int = 10
 ) -> list[Transaction]:
     """the newest entries from both ledgers, merged into one chronological list."""
 
-    revenues = _fetch_revenues(db, owner_id)[:limit]
-    expenses = _fetch_expenses(db, owner_id)[:limit]
+    revenues = (await _fetch_revenues(db, owner_id))[:limit]
+    expenses = (await _fetch_expenses(db, owner_id))[:limit]
 
     transactions = [
         Transaction(

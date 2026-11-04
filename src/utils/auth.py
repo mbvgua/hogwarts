@@ -12,9 +12,9 @@ from collections.abc import Callable
 
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.database.config import get_db, SessionLocal
+from src.database.config import get_db, AsyncSessionLocal
 from src.database import models
 from src.schemas.users import UserRole
 
@@ -42,9 +42,9 @@ def _user_id_from_session(request: Request) -> uuid.UUID | None:
         return None
 
 
-def get_current_user(
+async def get_current_user(
     request: Request,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ) -> models.User | None:
     """
     resolve the logged in user from the signed session cookie, or None.
@@ -58,14 +58,14 @@ def get_current_user(
     if user_id is None:
         return None
 
-    user = db.get(models.User, user_id)
+    user = await db.get(models.User, user_id)
     if user is None or not user.is_active:
         return None
 
     return user
 
 
-def resolve_session_user(request: Request) -> models.User | None:
+async def resolve_session_user(request: Request) -> models.User | None:
     """
     the same lookup, but opening its own short-lived session.
 
@@ -78,17 +78,20 @@ def resolve_session_user(request: Request) -> models.User | None:
     if user_id is None:
         return None
 
-    with SessionLocal() as db:
-        user = db.get(models.User, user_id)
+    async with AsyncSessionLocal() as db:
+        user = await db.get(models.User, user_id)
         if user is None or not user.is_active:
             return None
 
         # detach from the session so the object survives it being closed
+        # no await here!
         db.expunge(user)
         return user
 
 
-def require_user(user: models.User | None = Depends(get_current_user)) -> models.User:
+async def require_user(
+    user: models.User | None = Depends(get_current_user),
+) -> models.User:
     """gate for any page that needs a signed in user."""
 
     if user is None:
@@ -132,7 +135,11 @@ def require_role(
 require_admin = require_role(UserRole.ADMIN)
 
 
-def lookup_user_by_username(db: Session, username: str) -> models.User | None:
-    return db.execute(
-        select(models.User).where(models.User.username == username)
-    ).scalar_one_or_none()
+async def lookup_user_by_username(
+    db: AsyncSession, username: str
+) -> models.User | None:
+    data = await db.execute(
+        select(models.User).where(models.User.username == username),
+    )
+
+    return data.scalar_one_or_none()

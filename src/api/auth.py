@@ -12,7 +12,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database.config import get_db
 from src.database import models
@@ -23,24 +23,25 @@ from src.templating import add_flash
 
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
-DbSession = Annotated[Session, Depends(get_db)]
+DbSession = Annotated[AsyncSession, Depends(get_db)]
 
 
 @router.post("/login", response_class=HTMLResponse)
-def login(
+async def login(
     request: Request,
     username: Annotated[str, Form()],
     password: Annotated[str, Form()],
     db: DbSession,
 ):
-    user = db.execute(
+    user = await db.execute(
         select(models.User).where(
             or_(
                 func.lower(models.User.username) == username.strip().lower(),
                 func.lower(models.User.email) == username.strip().lower(),
             )
         )
-    ).scalar_one_or_none()
+    )
+    user = user.scalar_one_or_none()
 
     # NOTE: the same generic message is returned whether the username is unknown
     # or the password is wrong, so the form cannot be used to enumerate accounts.
@@ -68,7 +69,9 @@ def login(
 
 
 @router.post("/logout", response_class=RedirectResponse)
-def logout(request: Request, user: models.User | None = Depends(get_current_user)):
+async def logout(
+    request: Request, user: models.User | None = Depends(get_current_user)
+):
 
     # clear session data, logging out user
     request.session.clear()

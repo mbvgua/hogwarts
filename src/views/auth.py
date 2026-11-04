@@ -10,7 +10,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database.config import get_db
 from src.database import models
@@ -19,7 +19,7 @@ from src.templating import templates
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
-DbSession = Annotated[Session, Depends(get_db)]
+DbSession = Annotated[AsyncSession, Depends(get_db)]
 CurrentUser = Annotated[models.User, Depends(require_user)]
 MIN_PASSWORD_LENGTH = 8
 
@@ -42,7 +42,7 @@ def _render_login(
 
 
 @router.get("/login", response_class=HTMLResponse)
-def login_page(
+async def login_page(
     request: Request,
     user: models.User | None = Depends(get_current_user),
 ):
@@ -61,7 +61,7 @@ def login_page(
 
 
 @router.get("/account", response_class=HTMLResponse)
-def account_page(
+async def account_page(
     request: Request,
     user: CurrentUser,
 ):

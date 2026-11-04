@@ -14,7 +14,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database.config import get_db
 from src.database import models  # more explicit e.g models.User
@@ -25,25 +25,22 @@ from src.api.admin import _count_admins
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
 
-DbSession = Annotated[Session, Depends(get_db)]
+DbSession = Annotated[AsyncSession, Depends(get_db)]
 CurrentAdmin = Annotated[models.User, Depends(require_admin)]
 
 
 @router.get("/users", response_class=HTMLResponse)
-def users_page(request: Request, db: DbSession, admin: CurrentAdmin):
+async def users_page(request: Request, db: DbSession, admin: CurrentAdmin):
     """
     "/admin/users" endpoint.
     it returns  a list of the users within the application and renders the
     "users.html" template that allows for an admin user to perform various
     operations. This route can only be reached by admins
     """
-    users = list(
-        db.execute(
-            select(models.User).order_by(models.User.created_at, models.User.username)
-        )
-        .scalars()
-        .all()
+    data = await db.execute(
+        select(models.User).order_by(models.User.created_at, models.User.username)
     )
+    users = list(data.scalars().all())
 
     return templates.TemplateResponse(
         request,
@@ -53,7 +50,7 @@ def users_page(request: Request, db: DbSession, admin: CurrentAdmin):
             "current_user": admin,
             "users": users,
             "roles": list(UserRole),
-            "admin_count": _count_admins(db),
+            "admin_count": await _count_admins(db),
             "total_count": len(users),
             "active_count": sum(1 for u in users if u.is_active),
             "errors": {},
