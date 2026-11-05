@@ -7,8 +7,8 @@ platform binary, which keeps "pip install -r requirements.txt" sufficient on
 every machine.
 
 usage:
-    python scripts/build_css.py            # compile once
-    python scripts/build_css.py --watch    # recompile on change (needs watchdog-less polling)
+    python -m scripts.styling            # compile once
+    python -m scripts.styling --watch    # recompile on change (needs watchdog-less polling)
 
 the compiled CSS is committed to the repository on purpose, so a fresh clone
 runs without needing this script at all.

@@ -40,6 +40,39 @@ class UserCreate(UserBase):
         return cleaned
 
 
+class UserUpdate(BaseModel):
+    """
+    the fields a user may change about their own account.
+
+    every field is optional so the endpoint only touches what was submitted.
+    a password change is a separate concern (see "PasswordChange"), so it
+    deliberately does not appear here.
+    """
+
+    username: str | None = Field(default=None, min_length=3, max_length=50)
+    email: EmailStr | None = Field(default=None)
+
+    @field_validator("username")
+    @classmethod
+    def strip_username(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("username cannot be blank")
+        return cleaned
+
+
+class PasswordChange(BaseModel):
+    """
+    changing a password always requires the current one, so possession of the
+    session cookie alone is not enough to lock the owner out.
+    """
+
+    current_password: str
+    new_password: str = Field(min_length=8, max_length=128)
+
+
 class UserResponse(UserBase):
     model_config = ConfigDict(from_attributes=True)
 

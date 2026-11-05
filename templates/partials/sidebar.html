@@ -16,44 +16,55 @@
         <ul class="nav nav-pills flex-column mb-auto gap-1 w-100">
             {% if current_user %}
             <li class="nav-item">
-                <a href="/" class="nav-link d-flex align-items-center gap-2 {% if request.url.path == '/' %}active{% endif %}">
+                <a href="{{ url_for("dashboard_page") }}" class="nav-link d-flex align-items-center gap-2 {% if request.url.path == '/' %}active{% endif %}">
                     <i class="bi bi-speedometer2 fs-5"></i>
                     <span>Dashboard</span>
                 </a>
             </li>
             <li class="nav-item">
-                <a href="/animals/" class="nav-link d-flex align-items-center gap-2 {% if request.url.path.startswith('/animals') %}active{% endif %}">
+                <a href="{{ url_for("animals_page")}}" class="nav-link d-flex align-items-center gap-2 {% if request.url.path.startswith('/animals') %}active{% endif %}">
                     <i class="bi bi-piggy-bank fs-5"></i>
                     <span>Animals</span>
                 </a>
             </li>
             <li class="nav-item">
-                <a href="/financials/" class="nav-link d-flex align-items-center gap-2 {% if request.url.path.startswith('/financials') %}active{% endif %}">
+                <a href="{{ url_for("financials_page") }}" class="nav-link d-flex align-items-center gap-2 {% if request.url.path.startswith('/financials') %}active{% endif %}">
                     <i class="bi bi-cash-coin fs-5"></i>
                     <span>Financials</span>
                 </a>
             </li>
             {#
+            -- This is where Ill be exporting reports in pdf form
             <li class="nav-item">
                 <a href="#" class="nav-link d-flex align-items-center gap-2">
                     <i class="bi bi-graph-up"></i>
                     <span>Reports</span>
                 </a>
             </li>
+
+
+            -- Keep track of farrowing schedules
             <li class="nav-item">
                 <a href="#" class="nav-link d-flex align-items-center gap-2">
+                    <i class="bi bi-graph-up"></i>
+                    <span>Farrowing</span>
+                </a>
+            </li>
+            #}
+            <li class="nav-item">
+                <a href="{{ url_for("account_page") }}" class="nav-link d-flex align-items-center gap-2">
                     <i class="bi bi-sliders2"></i>
                     <span>Settings</span>
                 </a>
             </li>
-            #}
+
             {% if current_user.is_admin %}
-            <li class="nav-item">
-                <a href="/users/" class="nav-link d-flex align-items-center gap-2 {% if request.url.path.startswith('/users') %}active{% endif %}">
-                    <i class="bi bi-people-fill fs-5"></i>
-                    <span>Users</span>
-                </a>
-            </li>
+                <li class="nav-item">
+                    <a href="{{ url_for("users_page") }}" class="nav-link d-flex align-items-center gap-2 {% if request.url.path.startswith('/users') %}active{% endif %}">
+                        <i class="bi bi-people-fill fs-5"></i>
+                        <span>Users</span>
+                    </a>
+                </li>
             {% endif %}
             {% endif %}
         </ul>

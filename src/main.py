@@ -6,11 +6,6 @@ main entrypoint of the fastapi application. essential work done here includes:
     - register the routes used within the application
     - ensure essential error handling within app
     - define route to check applications health
-
-NOTE on what changed: previously the tables were created at import time with a
-module level "Base.metadata.create_all()", which meant merely importing this
-file touched the database. Schema creation now happens in the lifespan handler,
-so it runs once when the server starts and not when a test merely imports the app.
 """
 
 from collections.abc import AsyncIterator
@@ -22,22 +17,26 @@ from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.middleware.sessions import SessionMiddleware
 
 from src.config import get_settings
 from src.database.config import Base, engine, get_db
 from src.database import models  # registers the tables on Base, dont remove
-
-# Register MVC Controllers (Routers)
 from src.views import (
-    animals,
-    admin,
     auth,
+    admin,
+    animals,
     financials,
-    dashboard,
+    home,
 )
-from src.api import auth as auth_api, animals as animals_api
+from src.api import (
+    auth as auth_api,
+    admin as admin_api,
+    users as users_api,
+    animals as animals_api,
+    financials as financials_api,
+)
 from src.templating import FLASH_SESSION_KEY, templates
 from src.utils.auth import resolve_session_user
 
@@ -56,12 +55,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
     # startup
     settings.media_dir.mkdir(parents=True, exist_ok=True)
-    Base.metadata.create_all(bind=engine)
 
     yield
 
     # shutdown
-    engine.dispose()
+    await engine.dispose()
 
 
 app = FastAPI(
@@ -69,7 +67,6 @@ app = FastAPI(
     description="Farm management system",
     version="0.2.0",
     lifespan=lifespan,
-    docs_url="/api/docs",
     redoc_url=None,
 )
 
@@ -86,6 +83,11 @@ async def flash_middleware(request: Request, call_next):
     lift one-shot flash messages out of the session and expose them on
     "request.state", so templates can render them without every controller
     having to pass them through explicitly.
+
+    a redirect does not render a page, so if the response is a 3xx (for example
+    starlette's automatic 307 when a path is requested with the wrong number of
+    trailing slashes) the flashes are handed back to the session for the request
+    that eventually renders - otherwise the intermediate hop would eat them.
     """
 
     flashes = request.session.pop(FLASH_SESSION_KEY, [])
@@ -93,14 +95,22 @@ async def flash_middleware(request: Request, call_next):
         flashes = []
     request.state.flashes = flashes
 
-    return await call_next(request)
+    response = await call_next(request)
+
+    if flashes and 300 <= response.status_code < 400:
+        queued = request.session.get(FLASH_SESSION_KEY)
+        if not isinstance(queued, list):
+            queued = []
+        request.session[FLASH_SESSION_KEY] = flashes + queued
+
+    return response
 
 
 # sessions back the login flow. the cookie is signed with SECRET_KEY, so the
 # user id it carries cannot be forged by the client.
 app.add_middleware(
     SessionMiddleware,
-    secret_key=settings.secret_key,
+    secret_key=settings.secret_key.get_secret_value(),
     session_cookie=settings.session_cookie_name,
     max_age=settings.session_max_age,
     same_site="lax",
@@ -109,7 +119,7 @@ app.add_middleware(
 
 
 # file serving. directories are created eagerly so the mounts never 500 on a
-# fresh checkout where static/ or media/ may not have been committed.
+# fresh checkout where static/ may not have been committed.
 Path(settings.static_dir).mkdir(parents=True, exist_ok=True)
 app.mount(
     "/static",
@@ -117,30 +127,33 @@ app.mount(
     name="static",
 )
 
-Path(settings.media_dir).mkdir(parents=True, exist_ok=True)
-app.mount(
-    "/media",
-    StaticFiles(directory=str(settings.media_dir)),
-    name="media",
-)
-
-
 # register the application routers
+app.include_router(auth_api.router)
+app.include_router(admin_api.router)
+app.include_router(users_api.router)
+app.include_router(animals_api.router)
+app.include_router(financials_api.router)
+
+app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(animals.router)
-app.include_router(animals_api.router)
+app.include_router(home.router)
 app.include_router(financials.router)
-app.include_router(auth.router)
-app.include_router(auth_api.router)
-app.include_router(dashboard.router)
 
 
 @app.get("/health", tags=["System"])
-def health(db: Annotated[Session, Depends(get_db)]):
-    """ensures application is up and running."""
+async def health(db: Annotated[AsyncSession, Depends(get_db)]):
+    """
+    app health check. Usually hit by load balancers to confirm that the
+    application is up and running. Basic test that mainly checks whether or not
+    the app can connect to the database with a simple select statement.
+
+    TODO:
+        - build a page that displays this. Like the github status page :)
+    """
 
     try:
-        db.execute(text("SELECT 1"))
+        await db.execute(text("SELECT 1"))
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -150,11 +163,16 @@ def health(db: Annotated[Session, Depends(get_db)]):
     return {"status": "ok", "version": app.version}
 
 
+# ------------------------------
+# --- Error Handling Section ---
+# ------------------------------
+
+
 def _wants_json(request: Request) -> bool:
     return "application/json" in request.headers.get("accept", "")
 
 
-def _error_context(request: Request) -> dict:
+async def _error_context(request: Request) -> dict:
     """
     shared context for the error pages.
 
@@ -163,7 +181,7 @@ def _error_context(request: Request) -> dict:
     render as though a signed-in visitor were anonymous.
     """
 
-    return {"current_user": resolve_session_user(request)}
+    return {"current_user": await resolve_session_user(request)}
 
 
 @app.exception_handler(403)
@@ -183,7 +201,7 @@ async def forbidden_handler(request: Request, _exc):
         request,
         "errors/403.html",
         {
-            **_error_context(request),
+            **await _error_context(request),
             "detail": "You do not have permission to view this page.",
         },
         status_code=status.HTTP_403_FORBIDDEN,
@@ -192,6 +210,10 @@ async def forbidden_handler(request: Request, _exc):
 
 @app.exception_handler(404)
 async def not_found_handler(request: Request, _exc):
+    """
+    Error 404. Web server was reached but the specific page beign requested
+    could not be found
+    """
     if _wants_json(request):
         return JSONResponse(
             {"detail": "Not found"},
@@ -202,7 +224,7 @@ async def not_found_handler(request: Request, _exc):
         request,
         "errors/404.html",
         {
-            **_error_context(request),
+            **await _error_context(request),
             "detail": "That page does not exist.",
         },
         status_code=status.HTTP_404_NOT_FOUND,
@@ -211,6 +233,9 @@ async def not_found_handler(request: Request, _exc):
 
 @app.exception_handler(500)
 async def server_error_handler(request: Request, _exc: Exception):
+    """
+    Error 500. Internal Server Error
+    """
     if _wants_json(request):
         return JSONResponse(
             {"detail": "Internal server error"},
@@ -221,7 +246,7 @@ async def server_error_handler(request: Request, _exc: Exception):
         request,
         "errors/500.html",
         {
-            **_error_context(request),
+            **await _error_context(request),
             "detail": "Something went wrong on our side. Please try again.",
         },
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

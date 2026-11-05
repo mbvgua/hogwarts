@@ -31,6 +31,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     Uuid,
     func,
 )
@@ -41,6 +42,10 @@ from src.database.types import Money
 from src.schemas.animals import AnimalSex, AnimalStatus
 from src.schemas.financials import ExpenseCategory, RevenueSource
 from src.schemas.users import UserRole
+from src.utils.images import get_image_url
+from src.config import get_settings
+
+settings = get_settings()
 
 
 def _utcnow() -> datetime:
@@ -100,21 +105,32 @@ class User(Base):
         Boolean, default=True, nullable=False, server_default="1"
     )
 
+    # every farm record belongs to exactly one user. deleting the account takes
+    # its records with it so nothing is left orphaned or visible to somebody else.
+    animals: Mapped[list["Animal"]] = relationship(
+        back_populates="owner",
+        cascade="all, delete-orphan",
+    )
+    expenses: Mapped[list["Expense"]] = relationship(
+        back_populates="owner",
+        cascade="all, delete-orphan",
+    )
+    revenues: Mapped[list["Revenue"]] = relationship(
+        back_populates="owner",
+        cascade="all, delete-orphan",
+    )
+
     @property
     def image_path(self) -> str:
         """
         decorator ensure that if a user fails to upload their image, it
-        redirects to the default profile image
-
-        separating the "/static" (media shipped with our application) and the
-        "/media" (media uploaded by users) directories, it helps to have a
-        clear division, this makes other operations such as backups &
-        deployments much easier
+        redirects to the set default profile image, otherwise It displays the
+        image straight from out s3 bucket
         """
         if self.image_file:
-            return f"/media/profile_pictures/{self.image_file}"
+            return get_image_url(self.image_file, "profiles")
 
-        return "/static/profile_pictures/default-avatar.webp"
+        return "/static/images/profiles/default-profile.webp"
 
     @property
     def is_admin(self) -> bool:
@@ -138,9 +154,15 @@ class Animal(Base):
     id: Mapped[int] = mapped_column(
         Integer, primary_key=True, index=True, autoincrement=True
     )
-    tag_number: Mapped[str] = mapped_column(
-        String(50), unique=True, nullable=False, index=True
+    # the account that owns this animal. every query on behalf of a farmer is
+    # filtered by this column, so one user can never read another user's herd.
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
+    tag_number: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
     name: Mapped[str | None] = mapped_column(String(50), nullable=True)
     breed: Mapped[str] = mapped_column(String(50), nullable=False)
     sex: Mapped[AnimalSex] = mapped_column(
@@ -148,9 +170,6 @@ class Animal(Base):
         default=AnimalSex.UNKNOWN,
         nullable=False,
     )
-    # NOTE: these are calendar dates, not timestamps. the original column was
-    # DateTime but the controller assigned a datetime.date to it, which sqlite
-    # accepted only by accident.
     birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     acquisition_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     source: Mapped[str | None] = mapped_column(String(100), nullable=True)
@@ -166,6 +185,7 @@ class Animal(Base):
         DateTime(timezone=True), default=_utcnow
     )
 
+    owner: Mapped["User"] = relationship(back_populates="animals")
     weight_logs: Mapped[list["WeightLog"]] = relationship(
         back_populates="animal",
         cascade="all, delete-orphan",
@@ -173,6 +193,17 @@ class Animal(Base):
     )
     expenses: Mapped[list["Expense"]] = relationship(back_populates="animal")
     revenues: Mapped[list["Revenue"]] = relationship(back_populates="animal")
+    images: Mapped[list["AnimalImage"]] = relationship(
+        back_populates="animal",
+        cascade="all, delete-orphan",
+        order_by="AnimalImage.id",
+    )
+
+    # ear tags only have to be unique within one farm. two different users may
+    # both own a "PIG-001" without tripping over each other's data.
+    __table_args__ = (
+        UniqueConstraint("owner_id", "tag_number", name="uq_animals_owner_tag"),
+    )
 
     @property
     def age_in_days(self) -> int | None:
@@ -184,6 +215,43 @@ class Animal(Base):
 
     def __repr__(self) -> str:
         return f"Animal(tag={self.tag_number!r}, name={self.name!r})"
+
+
+class AnimalImage(Base):
+    """
+    stores images linked to an animal.
+
+    there is no "primary" image: the collection is an ordered gallery and the
+    most recently uploaded image is the one displayed on the animal detail page.
+    """
+
+    __tablename__ = "animal_images"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    animal_id: Mapped[int] = mapped_column(
+        ForeignKey("animals.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    image_file: Mapped[str] = mapped_column(String(200), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow
+    )
+
+    animal: Mapped[Animal] = relationship(back_populates="images")
+
+    @property
+    def image_path(self) -> str:
+        """
+        public url of the stored gallery image in the s3 bucket.
+        """
+        if self.image_file:
+            return get_image_url(self.image_file, "animals")
+
+        return "/static/images/animals/default-pig.webp"
+
+    def __repr__(self) -> str:
+        return (
+            f"AnimalImage(animal_id={self.animal_id!r}, image_file={self.image_file!r})"
+        )
 
 
 class WeightLog(Base):
@@ -224,6 +292,12 @@ class Expense(Base):
     __tablename__ = "expenses"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
     date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     category: Mapped[ExpenseCategory] = mapped_column(
         Enum(ExpenseCategory, values_callable=_enum_values), nullable=False, index=True
@@ -238,6 +312,7 @@ class Expense(Base):
         DateTime(timezone=True), default=_utcnow, server_default=func.now()
     )
 
+    owner: Mapped["User"] = relationship(back_populates="expenses")
     animal: Mapped[Animal | None] = relationship(back_populates="expenses")
 
     def __repr__(self) -> str:
@@ -250,6 +325,12 @@ class Revenue(Base):
     __tablename__ = "revenues"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
     date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     source: Mapped[RevenueSource] = mapped_column(
         Enum(RevenueSource, values_callable=_enum_values), nullable=False, index=True
@@ -264,6 +345,7 @@ class Revenue(Base):
         DateTime(timezone=True), default=_utcnow, server_default=func.now()
     )
 
+    owner: Mapped["User"] = relationship(back_populates="revenues")
     animal: Mapped[Animal | None] = relationship(back_populates="revenues")
 
     def __repr__(self) -> str:

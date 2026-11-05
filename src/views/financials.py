@@ -5,64 +5,42 @@ the profitability dashboard page.
 
 from datetime import date
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, Form, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import HTMLResponse
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database.config import get_db
-from src.database.models import Animal, Expense, Revenue, User
-from src.utils.forms import (
-    clean_str,
-    parse_money,
-    parse_optional_int,
-    parse_required_date,
-)
+from src.database.models import Animal, User
 from src.utils.auth import require_user
 from src.schemas.animals import AnimalStatus
 from src.schemas.financials import ExpenseCategory, RevenueSource
 from src.services import finance_service
-from src.templating import add_flash, templates
+from src.services.access import data_owner_id
+from src.templating import templates
 
 router = APIRouter(prefix="/financials", tags=["Financials"])
 
-DbSession = Annotated[Session, Depends(get_db)]
+DbSession = Annotated[AsyncSession, Depends(get_db)]
 current_user = Annotated[User, Depends(require_user)]
 
 
-def _active_animals(db: Session) -> list[Animal]:
+async def _active_animals(db: AsyncSession, owner_id: UUID | None) -> list[Animal]:
     """options for the optional "related animal" select on both entry forms."""
 
-    return list(
-        db.execute(
-            select(Animal)
-            .where(Animal.status == AnimalStatus.ACTIVE)
-            .order_by(Animal.tag_number)
-        ).scalars()
-    )
+    query = select(Animal).where(Animal.status == AnimalStatus.ACTIVE)
+    if owner_id is not None:
+        query = query.where(Animal.owner_id == owner_id)
 
+    data = await db.execute(query.order_by(Animal.tag_number))
 
-def _resolve_animal(
-    db: Session, raw: str | None, errors: dict[str, str]
-) -> Animal | None:
-    """validate the optional animal link, dropping it if the row is gone."""
-
-    animal_id = parse_optional_int(raw, "animal_id", errors)
-    if animal_id is None:
-        return None
-
-    animal = db.get(Animal, animal_id)
-    if animal is None:
-        errors["animal_id"] = (
-            f"Oops! Looks like the animal({animal_id}) no longer exists"
-        )
-
-    return animal
+    return list(data.scalars())
 
 
 @router.get("/", response_class=HTMLResponse)
-def view_financials(
+async def financials_page(
     request: Request,
     db: DbSession,
     user: current_user,
@@ -70,6 +48,7 @@ def view_financials(
     end: Annotated[str | None, Query()] = None,
 ):
     """
+    "/financials" endpoint.
     the profitability page: headline P&L, spend and income breakdowns, the
     monthly chart and both ledgers.
 
@@ -78,28 +57,34 @@ def view_financials(
     """
 
     range_start, range_end, range_errors = finance_service.parse_date_range(start, end)
+    owner_id = data_owner_id(user)
 
-    summary = finance_service.summarize(db, start=range_start, end=range_end)
-    expense_breakdown = finance_service.expenses_by_category(
-        db, start=range_start, end=range_end
+    summary = await finance_service.summarize(
+        db, owner_id, start=range_start, end=range_end
     )
-    revenue_breakdown = finance_service.revenue_by_source(
-        db, start=range_start, end=range_end
+    expense_breakdown = await finance_service.expenses_by_category(
+        db, owner_id, start=range_start, end=range_end
     )
-    monthly = finance_service.monthly_series(db, months=12)
+    revenue_breakdown = await finance_service.revenue_by_source(
+        db, owner_id, start=range_start, end=range_end
+    )
+    monthly = await finance_service.monthly_series(db, owner_id, months=12)
 
     # the ledgers are capped so a long history cannot make the page unusable
-    expenses = finance_service.list_expenses(
-        db, start=range_start, end=range_end, limit=200
+    expenses = await finance_service.list_expenses(
+        db, owner_id, start=range_start, end=range_end, limit=200
     )
-    revenues = finance_service.list_revenues(
-        db, start=range_start, end=range_end, limit=200
+    revenues = await finance_service.list_revenues(
+        db, owner_id, start=range_start, end=range_end, limit=200
     )
+
+    animals = await _active_animals(db, owner_id)
 
     return templates.TemplateResponse(
         request,
         "financials.html",
         {
+            "title": "Financials",
             "current_user": user,
             "today": date.today(),
             "summary": summary,
@@ -118,162 +103,10 @@ def view_financials(
             "revenues": revenues,
             "expense_categories": list(ExpenseCategory),
             "revenue_sources": list(RevenueSource),
-            "animals": _active_animals(db),
+            "animals": animals,
             "range_start": start or "",
             "range_end": end or "",
             "range_errors": range_errors,
             "is_filtered": range_start is not None or range_end is not None,
         },
     )
-
-
-@router.post("/expense/add", response_class=RedirectResponse)
-def add_expense(
-    request: Request,
-    db: DbSession,
-    user: current_user,
-    date: Annotated[str, Form()],
-    category: Annotated[str, Form()],
-    amount: Annotated[str, Form()],
-    description: Annotated[str | None, Form()] = None,
-    animal_id: Annotated[str | None, Form()] = None,
-):
-    """
-    record an expense.
-
-    every field is validated before touching the database; a bad value re-renders
-    the page with an inline message instead of raising a 500.
-    """
-
-    errors: dict[str, str] = {}
-
-    entry_date = parse_required_date(date, "date", errors)
-
-    try:
-        parsed_category = ExpenseCategory(category.strip().lower())
-    except ValueError:
-        parsed_category = None
-        errors["category"] = "Choose a valid category"
-
-    parsed_amount = parse_money(amount, errors)
-    animal = _resolve_animal(db, animal_id, errors)
-
-    if errors:
-        add_flash(
-            request,
-            "error",
-            "Could not save the expense: " + "; ".join(errors.values()),
-        )
-        return RedirectResponse(url="/financials/", status_code=303)
-
-    expense = Expense(
-        date=entry_date,
-        category=parsed_category,
-        amount=parsed_amount,
-        description=clean_str(description, 500),
-        animal_id=animal.id if animal else None,
-    )
-    db.add(expense)
-    db.commit()
-
-    add_flash(request, "success", f"Expense of {parsed_amount} recorded.")
-
-    return RedirectResponse(url="/financials/", status_code=303)
-
-
-@router.post("/revenue/add", response_class=RedirectResponse)
-def add_revenue(
-    request: Request,
-    db: DbSession,
-    user: current_user,
-    date: Annotated[str, Form()],
-    source: Annotated[str, Form()],
-    amount: Annotated[str, Form()],
-    buyer: Annotated[str | None, Form()] = None,
-    description: Annotated[str | None, Form()] = None,
-    animal_id: Annotated[str | None, Form()] = None,
-):
-    """record money in: a live animal sale, breeding stock or other output."""
-
-    errors: dict[str, str] = {}
-
-    entry_date = parse_required_date(date, "date", errors)
-
-    try:
-        parsed_source = RevenueSource(source.strip().lower())
-    except ValueError:
-        parsed_source = None
-        errors["source"] = "Choose a valid source"
-
-    parsed_amount = parse_money(amount, errors)
-    animal = _resolve_animal(db, animal_id, errors)
-
-    if errors:
-        add_flash(
-            request,
-            "error",
-            "Could not save the revenue: " + "; ".join(errors.values()),
-        )
-        return RedirectResponse(url="/financials/", status_code=303)
-
-    revenue = Revenue(
-        date=entry_date,
-        source=parsed_source,
-        amount=parsed_amount,
-        buyer=clean_str(buyer, 100),
-        description=clean_str(description, 500),
-        animal_id=animal.id if animal else None,
-    )
-
-    # a sale of a specific animal flips that animal to "sold" so the herd count
-    # and the ledger cannot disagree with each other
-    if animal is not None and parsed_source in (
-        RevenueSource.LIVE_ANIMAL,
-        RevenueSource.BREEDING_STOCK,
-    ):
-        animal.status = AnimalStatus.SOLD
-
-    db.add(revenue)
-    db.commit()
-
-    add_flash(request, "success", f"Revenue of {parsed_amount} recorded.")
-
-    return RedirectResponse(url="/financials/", status_code=303)
-
-
-@router.post("/expense/delete/{expense_id}", response_class=RedirectResponse)
-def delete_expense(
-    expense_id: int,
-    request: Request,
-    db: DbSession,
-    user: current_user,
-):
-    expense = db.get(Expense, expense_id)
-    if expense is None:
-        add_flash(request, "warning", "That expense had already been removed.")
-    else:
-        amount = expense.amount
-        db.delete(expense)
-        db.commit()
-        add_flash(request, "success", f"Deleted expense of {amount}.")
-
-    return RedirectResponse(url="/financials/", status_code=303)
-
-
-@router.post("/revenue/delete/{revenue_id}", response_class=RedirectResponse)
-def delete_revenue(
-    revenue_id: int,
-    request: Request,
-    db: DbSession,
-    user: current_user,
-):
-    revenue = db.get(Revenue, revenue_id)
-    if revenue is None:
-        add_flash(request, "warning", "That revenue entry had already been removed.")
-    else:
-        amount = revenue.amount
-        db.delete(revenue)
-        db.commit()
-        add_flash(request, "success", f"Deleted revenue of {amount}.")
-
-    return RedirectResponse(url="/financials/", status_code=303)

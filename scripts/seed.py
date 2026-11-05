@@ -3,9 +3,9 @@
 create the first accounts and, optionally, a year of demo financial data.
 
 usage:
-    python scripts/seed.py              # just the users
-    python scripts/seed.py --demo       # users + sample animals/ledger
-    python scripts/seed.py --reset      # wipe the existing tables first
+    python -m scripts.seed              # just the users
+    python -m scripts.seed --demo       # users + sample animals/ledger
+    python -m scripts.seed --reset      # wipe the existing tables first
 
 credentials come from settings (SEED_ADMIN_USERNAME / SEED_ADMIN_PASSWORD and
 friends, overridable in .env) so they can be changed without touching code.
@@ -16,15 +16,17 @@ running this twice is safe: existing accounts are left alone unless --reset.
 """
 
 import argparse
+import asyncio
 import sys
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import get_settings
-from src.database.config import Base, SessionLocal, engine
+from src.database.config import AsyncSessionLocal, Base, engine
 from src.database.models import (
     Animal,
     Expense,
@@ -38,8 +40,8 @@ from src.schemas.users import UserRole
 from src.utils.passwords import hash_password
 
 
-def ensure_user(
-    db,
+async def ensure_user(
+    db: AsyncSession,
     username: str,
     email: str,
     password: str,
@@ -47,8 +49,8 @@ def ensure_user(
 ) -> tuple[User, bool]:
     """fetch or create a user. returns (user, created)."""
 
-    existing = db.execute(
-        select(User).where(User.username == username)
+    existing = (
+        await db.execute(select(User).where(User.username == username))
     ).scalar_one_or_none()
     if existing:
         return existing, False
@@ -60,14 +62,17 @@ def ensure_user(
         role=role,
     )
     db.add(user)
-    db.flush()
+    await db.flush()
     return user, True
 
 
-def seed_demo_data(db) -> None:
+async def seed_demo_data(db: AsyncSession, owner: User) -> None:
     """a plausible year of farm activity, so the dashboard is not empty."""
 
-    if db.execute(select(Animal.id).limit(1)).first():
+    existing = await db.execute(
+        select(Animal.id).where(Animal.owner_id == owner.id).limit(1)
+    )
+    if existing.first():
         print("  animals already present, skipping demo data")
         return
 
@@ -149,6 +154,7 @@ def seed_demo_data(db) -> None:
     animals: list[Animal] = []
     for tag, name, breed, sex, age_days, weight, status, pen in herd:
         animal = Animal(
+            owner_id=owner.id,
             tag_number=tag,
             name=name,
             breed=breed,
@@ -162,7 +168,7 @@ def seed_demo_data(db) -> None:
         )
         db.add(animal)
         animals.append(animal)
-    db.flush()
+    await db.flush()
 
     # three weighings per active animal, 30 days apart, to give ADG something
     # real to compute
@@ -197,6 +203,7 @@ def seed_demo_data(db) -> None:
         for category, amount, note in monthly_expenses:
             db.add(
                 Expense(
+                    owner_id=owner.id,
                     date=month_date,
                     category=category,
                     amount=Decimal(amount),
@@ -244,6 +251,7 @@ def seed_demo_data(db) -> None:
     for days_ago, source, amount, buyer, animal, note in sales:
         db.add(
             Revenue(
+                owner_id=owner.id,
                 date=today - timedelta(days=days_ago),
                 source=source,
                 amount=Decimal(amount),
@@ -253,18 +261,13 @@ def seed_demo_data(db) -> None:
             )
         )
 
-    db.flush()
+    await db.flush()
     print(
         f"  added {len(animals)} animals, 3 weighings each, 55 expenses, 5 revenue entries"
     )
 
 
-def reset(db) -> None:
-    print("  dropping all tables")
-    Base.metadata.drop_all(bind=engine)
-
-
-def main() -> int:
+async def main() -> int:
     parser = argparse.ArgumentParser(description="seed the database")
     parser.add_argument(
         "--demo", action="store_true", help="also add sample animals and ledger data"
@@ -279,47 +282,55 @@ def main() -> int:
     print(f"database: {settings.database_url}")
 
     if args.reset:
-        Base.metadata.drop_all(bind=engine)
+        print("  dropping all tables")
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.drop_all)
 
-    Base.metadata.create_all(bind=engine)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
     print("tables ready")
 
     created: list[tuple[str, str, UserRole]] = []
 
-    with SessionLocal() as db:
-        admin, made = ensure_user(
-            db,
-            settings.seed_admin_username,
-            settings.seed_admin_email,
-            settings.seed_admin_password,
-            UserRole.ADMIN,
-        )
-        farmer, made_farmer = ensure_user(
-            db,
-            settings.seed_farmer_username,
-            settings.seed_farmer_email,
-            settings.seed_farmer_password,
-            UserRole.FARMER,
-        )
-
-        if made:
-            created.append((admin.username, settings.seed_admin_password, admin.role))
-        if made_farmer:
-            created.append(
-                (farmer.username, settings.seed_farmer_password, farmer.role)
+    try:
+        async with AsyncSessionLocal() as db:
+            admin, made = await ensure_user(
+                db,
+                settings.seed_admin_username,
+                settings.seed_admin_email,
+                settings.seed_admin_password,
+                UserRole.ADMIN,
             )
+            # farmer, made_farmer = await ensure_user(
+            #     db,
+            #     settings.seed_farmer_username,
+            #     settings.seed_farmer_email,
+            #     settings.seed_farmer_password,
+            #     UserRole.FARMER,
+            # )
 
-        if args.demo:
-            seed_demo_data(db)
+            if made:
+                created.append(
+                    (admin.username, settings.seed_admin_password, admin.role)
+                )
+            # if made_farmer:
+            #     created.append(
+            #         (farmer.username, settings.seed_farmer_password, farmer.role)
+            #     )
 
-        db.commit()
+            if args.demo:
+                await seed_demo_data(db, admin)
 
-        counts = {
-            "users": db.execute(select(User)).scalars().all(),
-            "animals": db.execute(select(Animal)).scalars().all(),
-            "expenses": db.execute(select(Expense)).scalars().all(),
-            "revenues": db.execute(select(Revenue)).scalars().all(),
-        }
+            await db.commit()
+
+            counts = {
+                "users": (await db.execute(select(User))).scalars().all(),
+                "animals": (await db.execute(select(Animal))).scalars().all(),
+                "expenses": (await db.execute(select(Expense))).scalars().all(),
+                "revenues": (await db.execute(select(Revenue))).scalars().all(),
+            }
+    finally:
+        await engine.dispose()
 
     print()
     for label, rows in counts.items():
@@ -340,4 +351,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(asyncio.run(main()))

@@ -37,3 +37,12 @@ logs/**/*.json
 
 # ignore media dir
 media/
+
+# terraform
+infra/
+infra/terraform.tfvars
+infra/*.tfstate
+infra/*.tfstate.*
+infra/.terraform/
+infra/.terraform.lock.hcl
+crash.log

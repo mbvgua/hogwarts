@@ -6,23 +6,14 @@ we run on sqlite for local development and the test suite, but every setting
 here is written so that simply swapping DATABASE_URL to the MariaDB is all that
 is needed to move to production. backend specific arguments are therefore applied
 conditionally rather than unconditionally.
-
-NOTE:
-    - sqlite is built into python, hence zero external dependencies for dev
-    - synchronous engine for now. if we later need concurrency we can swap in
-      the async engine without touching the controllers.
 """
 
-from collections.abc import Generator
-
-from sqlalchemy import create_engine
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase
 
 from src.config import get_settings
 
 settings = get_settings()
-
-# define database url
 SQLALCHEMY_DATABASE_URL = settings.database_url
 
 # engine arguments that only make sense on one backend
@@ -41,13 +32,12 @@ else:
     )
 
 # define the engine to use
-engine = create_engine(SQLALCHEMY_DATABASE_URL, **_engine_kwargs)
+engine = create_async_engine(SQLALCHEMY_DATABASE_URL, **_engine_kwargs)
 
 # create a database session factory
-SessionLocal = sessionmaker(
-    autocommit=False,
-    autoflush=False,
-    bind=engine,
+AsyncSessionLocal = async_sessionmaker(
+    engine,
+    class_=AsyncSession,
     expire_on_commit=False,
 )
 
@@ -62,7 +52,7 @@ class Base(DeclarativeBase):
     pass
 
 
-def get_db() -> Generator[Session, None, None]:
+async def get_db():
     """
     provides a session to our routes via dependency injection. the "with"
     provides context management, ensuring the session is always returned to the
@@ -71,5 +61,5 @@ def get_db() -> Generator[Session, None, None]:
     tests override this dependency with "app.dependency_overrides[get_db]".
     """
 
-    with SessionLocal() as db:
-        yield db
+    async with AsyncSessionLocal() as session:
+        yield session

@@ -9,12 +9,14 @@ entry automatically corrects the gains computed after it.
 
 from dataclasses import dataclass
 from datetime import date
+from uuid import UUID
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database.models import Animal, WeightLog
 from src.schemas.animals import AnimalStatus
+from src.services.access import is_owned_by
 
 
 @dataclass(frozen=True)
@@ -43,7 +45,25 @@ class WeightEntry:
         return self.log.recorded_on
 
 
-def weight_history(db: Session, animal_id: int) -> list[WeightEntry]:
+async def get_animal(
+    db: AsyncSession, animal_id: int, owner_id: UUID | None
+) -> Animal | None:
+    """
+    fetch an animal only if it is inside the caller's data scope.
+
+    a farmer asking for somebody else's id gets None, exactly as if the animal
+    did not exist. routes turn that into the same "not found" message, so the
+    response does not reveal that the row belongs to another account.
+    """
+
+    animal = await db.get(Animal, animal_id)
+    if animal is None or not is_owned_by(owner_id, animal.owner_id):
+        return None
+
+    return animal
+
+
+async def weight_history(db: AsyncSession, animal_id: int) -> list[WeightEntry]:
     """
     the animal's weighings, oldest first, each carrying the gain since the one
     before it.
@@ -52,13 +72,12 @@ def weight_history(db: Session, animal_id: int) -> list[WeightEntry]:
     computed between them because the day divisor would be zero.
     """
 
-    logs = list(
-        db.execute(
-            select(WeightLog)
-            .where(WeightLog.animal_id == animal_id)
-            .order_by(WeightLog.recorded_on, WeightLog.id)
-        ).scalars()
+    logs = await db.execute(
+        select(WeightLog)
+        .where(WeightLog.animal_id == animal_id)
+        .order_by(WeightLog.recorded_on, WeightLog.id)
     )
+    logs = list(logs.scalars())
 
     entries: list[WeightEntry] = []
     previous: WeightLog | None = None
@@ -81,18 +100,19 @@ def weight_history(db: Session, animal_id: int) -> list[WeightEntry]:
     return entries
 
 
-def latest_weight(db: Session, animal_id: int) -> WeightLog | None:
+async def latest_weight(db: AsyncSession, animal_id: int) -> WeightLog | None:
     """the most recent weighing for an animal, or None if never weighed."""
 
-    return db.execute(
+    data = await db.execute(
         select(WeightLog)
         .where(WeightLog.animal_id == animal_id)
         .order_by(WeightLog.recorded_on.desc(), WeightLog.id.desc())
         .limit(1)
-    ).scalar_one_or_none()
+    )
+    return data.scalar_one_or_none()
 
 
-def refresh_current_weight(db: Session, animal: Animal) -> float | None:
+async def refresh_current_weight(db: AsyncSession, animal: Animal) -> float | None:
     """
     recompute and store the denormalised current_weight on the animal row.
 
@@ -100,17 +120,22 @@ def refresh_current_weight(db: Session, animal: Animal) -> float | None:
     a weight without a correlated subquery per row.
     """
 
-    latest = latest_weight(db, animal.id)
+    latest = await latest_weight(db, animal.id)
     animal.current_weight = latest.weight_kg if latest else None
     return animal.current_weight
 
 
-def count_by_status(db: Session) -> dict[AnimalStatus, int]:
+async def count_by_status(
+    db: AsyncSession, owner_id: UUID | None
+) -> dict[AnimalStatus, int]:
     """headcount per status, including statuses that currently have none."""
 
-    rows = db.execute(
-        select(Animal.status, func.count(Animal.id)).group_by(Animal.status)
-    ).all()
+    query = select(Animal.status, func.count(Animal.id)).group_by(Animal.status)
+    if owner_id is not None:
+        query = query.where(Animal.owner_id == owner_id)
+
+    rows = await db.execute(query)
+    rows = rows.all()
 
     counts = dict.fromkeys(AnimalStatus, 0)
     for status, count in rows:
@@ -119,20 +144,27 @@ def count_by_status(db: Session) -> dict[AnimalStatus, int]:
     return counts
 
 
-def active_count(db: Session) -> int:
+async def active_count(db: AsyncSession, owner_id: UUID | None) -> int:
     """number of animals still in the herd."""
 
-    return count_by_status(db).get(AnimalStatus.ACTIVE, 0)
+    counts = await count_by_status(db, owner_id)
+
+    return counts.get(AnimalStatus.ACTIVE, 0)
 
 
-def average_current_weight(db: Session) -> float | None:
+async def average_current_weight(
+    db: AsyncSession, owner_id: UUID | None
+) -> float | None:
     """mean latest weight across active animals, in kg. None if none recorded."""
 
-    value = db.execute(
-        select(func.avg(Animal.current_weight)).where(
-            Animal.status == AnimalStatus.ACTIVE,
-            Animal.current_weight.is_not(None),
-        )
-    ).scalar()
+    query = select(func.avg(Animal.current_weight)).where(
+        Animal.status == AnimalStatus.ACTIVE,
+        Animal.current_weight.is_not(None),
+    )
+    if owner_id is not None:
+        query = query.where(Animal.owner_id == owner_id)
+
+    value = await db.execute(query)
+    value = value.scalar()
 
     return float(value) if value is not None else None

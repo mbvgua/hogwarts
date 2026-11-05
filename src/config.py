@@ -9,7 +9,9 @@ tests can point DATABASE_URL at a throwaway database before anything is imported
 
 from functools import lru_cache
 from pathlib import Path
+import secrets
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # repository root, resolved from this file's location (src/config.py -> parent.parent)
@@ -34,7 +36,7 @@ class Settings(BaseSettings):
     )
 
     database_url: str
-    secret_key: str
+    secret_key: SecretStr = SecretStr(secrets.token_hex(32))
 
     # --- session handling -----------------------------------------------------
     session_cookie_name: str = "hogwarts_session"
@@ -45,14 +47,21 @@ class Settings(BaseSettings):
     static_dir: Path = BASE_DIR / "static"
     templates_dir: Path = BASE_DIR / "templates"
 
+    # --- images ---------------------------------------------------------------
+    max_upload_size_bytes: int = 5 * 1024 * 1024  # 5MB
+
     # --- first run seed credentials ------------------------------------------
-    # NOTE: only used by scripts/seed.py. change these before deploying.
-    seed_admin_username: str = "admin"
-    seed_admin_email: str = "admin@hogwarts.local"
-    seed_admin_password: str = "admin12345"
-    seed_farmer_username: str = "farmer"
-    seed_farmer_email: str = "farmer@hogwarts.local"
-    seed_farmer_password: str = "farmer12345"
+    # NOTE: only used by scripts/seed.py.
+    seed_admin_username: str
+    seed_admin_email: str
+    seed_admin_password: str
+
+    # --- aws credentials -----------------------------------------------------
+    aws_bucket_name: str
+    aws_region: str
+    aws_access_key_id: SecretStr | None = None
+    aws_secret_access_key: SecretStr | None = None
+    aws_endpoint_url_s3: SecretStr | None = None
 
     @property
     def is_sqlite(self) -> bool:

@@ -5,26 +5,34 @@ logging.
 
 from typing import Annotated
 
-from decimal import Decimal
-
-from fastapi import APIRouter, Depends, Form, Query, Request, status
-from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy import or_, select
+from PIL import UnidentifiedImageError
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
+from fastapi.responses import RedirectResponse
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from botocore.exceptions import ClientError
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.config import get_settings
 from src.database.config import get_db
 from src.database import models
 from src.utils.forms import clean_str, parse_optional_date
 from src.utils.auth import require_user
 from src.schemas.animals import AnimalSex, AnimalStatus
 from src.services import animal_service
-from src.templating import add_flash, templates
+from src.services.access import data_owner_id
+from src.utils.images import (
+    _process_image,
+    delete_image,
+    upload_animal_image as store_animal_image,
+)
+from src.templating import add_flash
 
-router = APIRouter(prefix="/animals", tags=["Animals"])
+router = APIRouter(prefix="/api/animals", tags=["Animals"])
 
-DbSession = Annotated[Session, Depends(get_db)]
-current_user = Annotated[models.User, Depends(require_user)]
+DbSession = Annotated[AsyncSession, Depends(get_db)]
+CurrentUser = Annotated[models.User, Depends(require_user)]
+settings = get_settings()
 
 PAGE_SIZE = 10  #: how many animals one page of the inventory shows
 MAX_WEIGHT_KG = 1000.0
@@ -45,10 +53,10 @@ def _parse_sex(raw: str | None) -> AnimalSex:
 
 
 @router.post("/add", response_class=RedirectResponse)
-def add_animal(
+async def add_animal(
     request: Request,
     db: DbSession,
-    user: current_user,
+    user: CurrentUser,
     tag_number: Annotated[str, Form()],
     breed: Annotated[str, Form()],
     sex: Annotated[str, Form()],
@@ -59,14 +67,24 @@ def add_animal(
     pen: Annotated[str | None, Form()] = None,
     status: Annotated[str, Form()] = "active",
 ):
+    """
+    "/api/animals/add" endpoint. adds an animal into the herd
+    """
     errors: dict[str, str] = {}
 
     tag = clean_str(tag_number, 50)
+    # tags are unique per farm, not across the whole application
+    existing_tag = await db.execute(
+        select(models.Animal.id).where(
+            models.Animal.owner_id == user.id,
+            models.Animal.tag_number == tag,
+        )
+    )
+    existing_tag = existing_tag.scalars().first()
+
     if not tag:
         errors["tag_number"] = "Tag number is required"
-    elif db.execute(
-        select(models.Animal.id).where(models.Animal.tag_number == tag)
-    ).first():
+    elif existing_tag:
         errors["tag_number"] = f"Tag {tag} is already in use"
 
     breed_name = clean_str(breed, 50)
@@ -89,6 +107,7 @@ def add_animal(
         )
 
     animal = models.Animal(
+        owner_id=user.id,
         tag_number=tag,
         name=clean_str(name, 50),
         breed=breed_name,
@@ -102,16 +121,16 @@ def add_animal(
     db.add(animal)
 
     try:
-        db.commit()
+        await db.commit()
     except IntegrityError:
-        db.rollback()
+        await db.rollback()
         add_flash(request, "error", f"Tag {tag} is already in use.")
         return RedirectResponse(
             url="/animals/",
             status_code=303,
         )
 
-    add_flash(request, "success", f"Animal {tag} added to the herd.")
+    add_flash(request, "success", f"Animal '{name}' of tag: {tag} added to the herd.")
 
     return RedirectResponse(
         url="/animals/",
@@ -120,11 +139,11 @@ def add_animal(
 
 
 @router.post("/{animal_id}/edit", response_class=RedirectResponse)
-def update_animal(
+async def update_animal(
     animal_id: int,
     request: Request,
     db: DbSession,
-    user: current_user,
+    user: CurrentUser,
     tag_number: Annotated[str, Form()],
     breed: Annotated[str, Form()],
     sex: Annotated[str, Form()],
@@ -135,9 +154,13 @@ def update_animal(
     source: Annotated[str | None, Form()] = None,
     pen: Annotated[str | None, Form()] = None,
 ):
+    """
+    "/api/animals/{animal_id}/edit" endpoint. updates the animals data based
+    on the animal_id inputted
+    """
     errors: dict[str, str] = {}
 
-    animal = db.get(models.Animal, animal_id)
+    animal = await animal_service.get_animal(db, animal_id, data_owner_id(user))
     if animal is None:
         add_flash(request, "warning", "That animal was not found.")
         return RedirectResponse(
@@ -149,12 +172,15 @@ def update_animal(
     if not tag:
         errors["tag_number"] = "Tag number is required"
     else:
-        clash = db.execute(
+        existing_tag = await db.execute(
             select(models.Animal.id).where(
-                models.Animal.tag_number == tag, models.Animal.id != animal_id
+                models.Animal.owner_id == animal.owner_id,
+                models.Animal.tag_number == tag,
+                models.Animal.id != animal_id,
             )
-        ).first()
-        if clash:
+        )
+        existing_tag = existing_tag.scalars().first()
+        if existing_tag:
             errors["tag_number"] = f"Tag {tag} is already in use"
 
     breed_name = clean_str(breed, 50)
@@ -187,16 +213,20 @@ def update_animal(
     animal.status = _parse_status(status)
 
     try:
-        db.commit()
+        await db.commit()
     except IntegrityError:
-        db.rollback()
+        await db.rollback()
         add_flash(request, "error", f"Tag {tag} is already in use.")
         return RedirectResponse(
             url=f"/animals/{animal_id}",
             status_code=303,
         )
 
-    add_flash(request, "success", f"Animal {tag} updated.")
+    add_flash(
+        request,
+        "success",
+        f"Animal '{name}' of tag: {tag} data has been succesfully updated.",
+    )
 
     return RedirectResponse(
         url=f"/animals/{animal_id}",
@@ -205,20 +235,23 @@ def update_animal(
 
 
 @router.post("/{animal_id}/weights", response_class=RedirectResponse)
-def add_weight_log(
+async def add_weight_log(
     animal_id: int,
     request: Request,
     db: DbSession,
-    user: current_user,
+    user: CurrentUser,
     weight_kg: Annotated[str, Form()],
     recorded_on: Annotated[str | None, Form()] = None,
     notes: Annotated[str | None, Form()] = None,
 ):
-    """log a weighing, then refresh the animal's denormalised current weight."""
+    """
+    "/api/animals/{animals_id}/weights endpoint. log a weighing, then refresh
+    the animal's denormalised current weight.
+    """
 
     errors: dict[str, str] = {}
 
-    animal = db.get(models.Animal, animal_id)
+    animal = await animal_service.get_animal(db, animal_id, data_owner_id(user))
     if animal is None:
         add_flash(request, "warning", "That animal was not found.")
         return RedirectResponse(
@@ -258,10 +291,10 @@ def add_weight_log(
             notes=clean_str(notes, 500),
         )
     )
-    db.flush()
+    await db.flush()
 
-    animal_service.refresh_current_weight(db, animal)
-    db.commit()
+    await animal_service.refresh_current_weight(db, animal)
+    await db.commit()
 
     add_flash(request, "success", f"Weight logged: {weight} kg.")
 
@@ -272,14 +305,18 @@ def add_weight_log(
 
 
 @router.post("/{animal_id}/weights/{log_id}/delete", response_class=RedirectResponse)
-def delete_weight_log(
+async def delete_weight_log(
     animal_id: int,
     log_id: int,
     request: Request,
     db: DbSession,
-    user: current_user,
+    user: CurrentUser,
 ):
-    animal = db.get(models.Animal, animal_id)
+    """
+    "/api/animals/{animal_id}/weights/{log_id}/delete" endpoint. delete a
+    weight entry log from the database.
+    """
+    animal = await animal_service.get_animal(db, animal_id, data_owner_id(user))
     if animal is None:
         add_flash(request, "warning", "That animal was not found.")
         return RedirectResponse(
@@ -287,14 +324,14 @@ def delete_weight_log(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
-    log = db.get(models.WeightLog, log_id)
+    log = await db.get(models.WeightLog, log_id)
     if log is None or log.animal_id != animal.id:
         add_flash(request, "warning", "That weight entry had already been removed.")
     else:
-        db.delete(log)
-        db.flush()
-        animal_service.refresh_current_weight(db, animal)
-        db.commit()
+        await db.delete(log)
+        await db.flush()
+        await animal_service.refresh_current_weight(db, animal)
+        await db.commit()
         add_flash(request, "success", "Weight entry deleted.")
 
     return RedirectResponse(
@@ -304,14 +341,14 @@ def delete_weight_log(
 
 
 @router.post("/delete/{animal_id}", response_class=RedirectResponse)
-def delete_animal(
+async def delete_animal(
     animal_id: int,
     request: Request,
     db: DbSession,
-    user: current_user,
+    user: CurrentUser,
 ):
     """
-    remove an animal.
+    "/api/animals/delete/{animal_id}". remove an animal.
 
     the weight logs cascade, but the animal_id on expenses and revenues is
     "SET NULL" - so deleting an animal erases the audit trail of money that was
@@ -319,7 +356,7 @@ def delete_animal(
     records reference the animal, and suggest marking it sold or culled instead.
     """
 
-    animal = db.get(models.Animal, animal_id)
+    animal = await animal_service.get_animal(db, animal_id, data_owner_id(user))
     if animal is None:
         add_flash(request, "warning", "That animal had already been removed.")
         return RedirectResponse(
@@ -327,18 +364,21 @@ def delete_animal(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
-    linked_expenses = db.execute(
+    linked_expenses = await db.execute(
         select(models.Expense.id).where(models.Expense.animal_id == animal.id).limit(1)
-    ).first()
-    linked_revenues = db.execute(
+    )
+    linked_expenses = linked_expenses.scalars().first()
+
+    linked_revenues = await db.execute(
         select(models.Revenue.id).where(models.Revenue.animal_id == animal.id).limit(1)
-    ).first()
+    )
+    linked_revenues = linked_revenues.scalars().first()
 
     if linked_expenses or linked_revenues:
         add_flash(
             request,
             "error",
-            f"Cannot delete {animal.tag_number}: it has financial records attached. "
+            f"Cannot delete '{animal.name}' of tag: {animal.tag_number}: it has financial records attached. "
             "Mark it as sold or culled instead.",
         )
         return RedirectResponse(
@@ -346,12 +386,147 @@ def delete_animal(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
-    db.delete(animal)
-    db.commit()
+    # capture the details we still need once the row is gone; the animal's
+    # gallery rows cascade, but their s3 objects have to be removed by hand.
+    image_rows = await db.execute(
+        select(models.AnimalImage.image_file).where(
+            models.AnimalImage.animal_id == animal.id
+        )
+    )
+    image_files = list(image_rows.scalars())
+    animal_name = animal.name
+    tag_number = animal.tag_number
 
-    add_flash(request, "success", f"Animal {animal.tag_number} removed.")
+    await db.delete(animal)
+    await db.commit()
+
+    for filename in image_files:
+        await delete_image(filename)
+
+    add_flash(
+        request,
+        "success",
+        f"Animal '{animal_name}' of tag: {tag_number} has been removed",
+    )
 
     return RedirectResponse(
         url="/animals/",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/{animal_id}/images/upload", response_class=RedirectResponse)
+async def upload_animal_image(
+    animal_id: int,
+    request: Request,
+    db: DbSession,
+    user: CurrentUser,
+    file: UploadFile = File(...),
+):
+    """
+    "/api/animals/{animal_id}/images/upload" endpoint.
+
+    add an image to an animal's gallery. the upload is appended to the list of
+    existing images and the most recent one becomes the picture shown on the
+    animal's profile page.
+    """
+
+    animal = await animal_service.get_animal(db, animal_id, data_owner_id(user))
+    if animal is None:
+        add_flash(request, "warning", "That animal was not found.")
+        return RedirectResponse(
+            url="/animals/",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    if not file.filename:
+        add_flash(request, "error", "No image selected.")
+        return RedirectResponse(
+            url=f"/animals/{animal_id}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    try:
+        content = await file.read()
+
+        if not content:
+            add_flash(request, "error", "No image selected.")
+            return RedirectResponse(
+                url=f"/animals/{animal_id}",
+                status_code=status.HTTP_303_SEE_OTHER,
+            )
+
+        if len(content) > settings.max_upload_size_bytes:
+            add_flash(
+                request,
+                "error",
+                "Image too large. Maximum size is "
+                f"{settings.max_upload_size_bytes // (1024 * 1024)}MB.",
+            )
+            return RedirectResponse(
+                url=f"/animals/{animal_id}",
+                status_code=status.HTTP_303_SEE_OTHER,
+            )
+
+        try:
+            processed_bytes, filename = _process_image(content)
+        except UnidentifiedImageError:
+            add_flash(
+                request,
+                "error",
+                "Invalid image file. Please upload a JPG, PNG or WEBP image.",
+            )
+            return RedirectResponse(
+                url=f"/animals/{animal_id}",
+                status_code=status.HTTP_303_SEE_OTHER,
+            )
+
+        try:
+            await store_animal_image(processed_bytes, filename)
+        except ClientError:
+            add_flash(request, "error", "Failed to upload image.")
+            return RedirectResponse(
+                url=f"/animals/{animal_id}",
+                status_code=status.HTTP_303_SEE_OTHER,
+            )
+    finally:
+        await file.close()
+
+    db.add(models.AnimalImage(animal_id=animal.id, image_file=filename))
+    await db.commit()
+    add_flash(request, "success", "Animal image uploaded.")
+
+    return RedirectResponse(
+        url=f"/animals/{animal_id}",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/{animal_id}/images/{image_id}/delete", response_class=RedirectResponse)
+async def delete_animal_image(
+    animal_id: int,
+    image_id: int,
+    request: Request,
+    db: DbSession,
+    user: CurrentUser,
+):
+    """
+    "/api/animals/{animal_id}/images/{image_id}/delete" endpoint.
+
+    delete an image that was related to an animal from the list
+    """
+    animal = await animal_service.get_animal(db, animal_id, data_owner_id(user))
+    image = await db.get(models.AnimalImage, image_id)
+    if animal is None or image is None or image.animal_id != animal.id:
+        add_flash(request, "error", "Could not delete image.")
+    else:
+        filename = image.image_file
+        await db.delete(image)
+        await db.commit()
+        await delete_image(filename)
+        add_flash(request, "success", "Animal image deleted.")
+
+    return RedirectResponse(
+        url=f"/animals/{animal_id}",
         status_code=status.HTTP_303_SEE_OTHER,
     )
