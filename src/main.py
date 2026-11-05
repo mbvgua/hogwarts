@@ -116,7 +116,7 @@ app.add_middleware(
     session_cookie=settings.session_cookie_name,
     max_age=settings.session_max_age,
     same_site="lax",
-    https_only=False,  # set True behind TLS in production
+    https_only=settings.session_https_only,
 )
 
 

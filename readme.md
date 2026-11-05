@@ -76,17 +76,21 @@ The app is then at `http://127.0.0.1:8000`, the API docs at `/api/docs`, and a l
 
 ### Development tasks
 
-Run the test suite:
-
-```bash
-pytest
-```
-
-Recompile the stylesheets after editing SCSS:
+Recompile the stylesheets after editing SCSS. Compiled CSS is committed, so a fresh clone runs without this step.
 
 ```bash
 python -m scripts.styling           # compile once
 python -m scripts.styling --watch   # recompile on change
 ```
 
-Compiled CSS is committed, so a fresh clone runs without this step.
+Generate a secure secret key for your app:
+
+```python
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Run the test suite:
+
+```bash
+pytest
+```
