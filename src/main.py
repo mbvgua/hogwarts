@@ -54,7 +54,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """
 
     # startup
-    settings.media_dir.mkdir(parents=True, exist_ok=True)
+
+    # causes startup error in vercel
+    # settings.media_dir.mkdir(parents=True, exist_ok=True)
 
     yield
 
