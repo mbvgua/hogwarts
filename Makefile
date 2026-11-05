@@ -44,9 +44,9 @@ test: install seed
 
 dev:
 	@echo "Starting local development server with live reloads..."
-	@fastapi dev
+	@fastapi dev src/main.py
 
 prod:
 	@echo "Starting production server..."
-	@fastapi run
+	@fastapi run src/main.py
 
