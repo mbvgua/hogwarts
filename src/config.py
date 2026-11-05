@@ -36,11 +36,14 @@ class Settings(BaseSettings):
     )
 
     database_url: str
-    secret_key: SecretStr = SecretStr(secrets.token_hex(32))
+    secret_key: SecretStr
+    # doesnt work in Vercel, only local dev
+    # secret_key: SecretStr = SecretStr(secrets.token_hex(32))
 
     # --- session handling -----------------------------------------------------
     session_cookie_name: str = "hogwarts_session"
     session_max_age: int = 60 * 60 * 8  # 8 hours
+    session_https_only: bool  # set True behind TLS in production, False in local dev
 
     # --- filesystem -----------------------------------------------------------
     media_dir: Path = BASE_DIR / "media"
