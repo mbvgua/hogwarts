@@ -58,7 +58,7 @@ The following is implemented, tested, and working today. It is recorded here so 
 
 - A layered structure that keeps routes, business logic, and validation separate: controllers hold the HTTP concerns, services hold the logic, schemas hold the Pydantic models and the domain enums, and database models hold the tables.
 - Settings loaded from `.env` through `pydantic-settings`, free of filesystem side effects so tests can repoint the database before anything is imported.
-- SQLite as the zero-configuration default, with MariaDB and MySQL supported through an optional PyMySQL driver.
+- SQLite as the zero-configuration default, with Postgres and MySQL supported through an optional PyMySQL driver.
 - SCSS stylesheets compiled to CSS by `scripts/build_css.py` using libsass, chosen because it is a pure wheel with no platform binary.
 - Compiled CSS committed to the repository, so a fresh clone runs without a build step.
 - A seeding script that creates the first accounts and can optionally populate a plausible year of demo animals, weight logs, expenses, and sales.
@@ -76,11 +76,11 @@ Three limitations are worth stating plainly, because they shape the MVP prioriti
 
 ### 1.3 Status legend
 
-| Marker | Meaning |
-| --- | --- |
-| Done | Implemented, tested, and working. |
-| Partial | The foundation is in place but the item is not finished. |
-| Not started | Not begun. |
+| Marker      | Meaning                                                  |
+| ----------- | -------------------------------------------------------- |
+| Done        | Implemented, tested, and working.                        |
+| Partial     | The foundation is in place but the item is not finished. |
+| Not started | Not begun.                                               |
 
 ---
 
@@ -105,7 +105,7 @@ These items are unblocking: until they are done, the rest of the MVP is built on
 - Alembic is installed, configured against `src/database/config.py`, and the existing tables are captured as an initial revision that reproduces the current schema exactly.
 - Startup no longer calls `create_all`; instead the application runs migrations on boot, or migrations are run as an explicit deployment step.
 - Adding and dropping a column against an existing populated database works in both directions and is covered by a test that migrates up, inserts a row, migrates down, and re-inserts.
-- The MariaDB and SQLite paths are both exercised, since the two dialects differ on types such as auto-incrementing integers and boolean representation.
+- The Postgres and SQLite paths are both exercised, since the two dialects differ on types such as auto-incrementing integers and boolean representation.
 
 #### 2.1.2 Structured logging and audit trail
 
@@ -113,7 +113,7 @@ These items are unblocking: until they are done, the rest of the MVP is built on
 
 **What it is.** Two complementary things. Structured application logging, where every request, error, and background job emits a machine-readable record with a request id attached. And an audit trail, a set of database tables recording who performed which action on which record and when.
 
-**Why it matters.** This is a shared system holding money records. When a figure looks wrong, the first question is always *who changed this and when*, and today there is no answer. The audit trail also gives the admin a view of activity without granting blanket access to every table.
+**Why it matters.** This is a shared system holding money records. When a figure looks wrong, the first question is always _who changed this and when_, and today there is no answer. The audit trail also gives the admin a view of activity without granting blanket access to every table.
 
 **Done when:**
 
@@ -204,13 +204,13 @@ These items are unblocking: until they are done, the rest of the MVP is built on
 
 **Status:** Not started.
 
-**What it is.** Dockerfiles and a Compose file for the application and MariaDB, plus a documented deployment path.
+**What it is.** Dockerfiles and a Compose file for the application and Postgres, plus a documented deployment path.
 
 **Why it matters.** The application depends on a live database. Delivering it as a defined set of containers is what makes it installable on a farm machine that does not have a Python toolchain, and it makes rollback a matter of re-running an earlier image.
 
 **Done when:**
 
-- An application image and a MariaDB image are defined, with a Compose file that starts both and a health check that gates the application on the database.
+- An application image and a Postgres image are defined, with a Compose file that starts both and a health check that gates the application on the database.
 - Secrets are supplied through environment variables, never baked into an image layer.
 - Data lives in a named volume, so rebuilding an image does not destroy records.
 - A containerised application passes the full test suite.
@@ -391,17 +391,17 @@ Login through third-party identity providers, primarily Google, with an architec
 
 **Status:** Not started.
 
-| Capability | Description |
-| --- | --- |
-| Human and animal detection | Object detection flagging human motion in restricted zones. |
-| Staff whitelisting | Distinguish known staff from intruders, by facial recognition or other means. |
-| Pig re-identification | Identify individuals by body markings, size, and snout geometry. |
-| Tag OCR and RFID cross-validation | Read ear tags optically to back up visual identification predictions. |
-| Lethargy and inactivity tracking | Alert when an animal stays motionless or isolates from the herd abnormally. |
-| Thermal and posture monitoring | Detect fever symptoms or huddling indicating cold stress or illness. |
-| Automated headcount | Line-crossing tracking across pens and onto transport vehicles. |
-| Trough fill estimation | Estimate consumption rate and leftover feed from camera feeds. |
-| Predictive silo depletion | Combine sensor data with historical consumption to warn days before stock runs out. |
+| Capability                        | Description                                                                         |
+| --------------------------------- | ----------------------------------------------------------------------------------- |
+| Human and animal detection        | Object detection flagging human motion in restricted zones.                         |
+| Staff whitelisting                | Distinguish known staff from intruders, by facial recognition or other means.       |
+| Pig re-identification             | Identify individuals by body markings, size, and snout geometry.                    |
+| Tag OCR and RFID cross-validation | Read ear tags optically to back up visual identification predictions.               |
+| Lethargy and inactivity tracking  | Alert when an animal stays motionless or isolates from the herd abnormally.         |
+| Thermal and posture monitoring    | Detect fever symptoms or huddling indicating cold stress or illness.                |
+| Automated headcount               | Line-crossing tracking across pens and onto transport vehicles.                     |
+| Trough fill estimation            | Estimate consumption rate and leftover feed from camera feeds.                      |
+| Predictive silo depletion         | Combine sensor data with historical consumption to warn days before stock runs out. |
 
 **Why it was deferred.** This is the most expensive part of the vision by a wide margin: it needs labelled video data, training infrastructure, and evaluation hardware before it produces anything usable. Every item also depends on camera infrastructure that does not exist yet.
 
@@ -409,16 +409,16 @@ Login through third-party identity providers, primarily Google, with an architec
 
 **Status:** Not started.
 
-| Area | Description |
-| --- | --- |
-| Video streaming | Low-latency RTSP and WebRTC feeds embedded in the dashboard. |
-| Multi-camera support | Switch between pen, feed store, and perimeter feeds. |
+| Area                   | Description                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| Video streaming        | Low-latency RTSP and WebRTC feeds embedded in the dashboard.                      |
+| Multi-camera support   | Switch between pen, feed store, and perimeter feeds.                              |
 | Resilient connectivity | Primary wired or Wi-Fi link with cellular failover and a local access point mode. |
-| Two-way audio | WebRTC walkie-talkie audio between the web app and barn speakers. |
-| Automated deterrents | Trigger sirens or recorded instructions on intrusion events. |
-| Environmental sensing | Temperature, humidity, ammonia, and hydrogen sulfide monitoring. |
-| Silo depth sensing | Ultrasonic or optical sensors measuring remaining feed volume. |
-| Notification gateway | Push, SMS, and email dispatch for urgent events. |
+| Two-way audio          | WebRTC walkie-talkie audio between the web app and barn speakers.                 |
+| Automated deterrents   | Trigger sirens or recorded instructions on intrusion events.                      |
+| Environmental sensing  | Temperature, humidity, ammonia, and hydrogen sulfide monitoring.                  |
+| Silo depth sensing     | Ultrasonic or optical sensors measuring remaining feed volume.                    |
+| Notification gateway   | Push, SMS, and email dispatch for urgent events.                                  |
 
 **Why it was deferred.** Hardware has procurement lead times, field-installation costs, and maintenance obligations that software does not. Cameras and sensors deployed across a farm also fail in ways a web server does not, which changes the reliability target for the whole system.
 
