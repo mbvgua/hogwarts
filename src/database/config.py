@@ -14,8 +14,6 @@ from sqlalchemy.orm import DeclarativeBase
 from src.config import get_settings
 
 settings = get_settings()
-
-# define database url
 SQLALCHEMY_DATABASE_URL = settings.database_url
 
 # engine arguments that only make sense on one backend

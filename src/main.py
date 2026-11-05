@@ -55,8 +55,6 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
     # startup
     settings.media_dir.mkdir(parents=True, exist_ok=True)
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
 
     yield
 

@@ -3,9 +3,9 @@
 create the first accounts and, optionally, a year of demo financial data.
 
 usage:
-    python scripts/seed.py              # just the users
-    python scripts/seed.py --demo       # users + sample animals/ledger
-    python scripts/seed.py --reset      # wipe the existing tables first
+    python -m scripts.seed              # just the users
+    python -m scripts.seed --demo       # users + sample animals/ledger
+    python -m scripts.seed --reset      # wipe the existing tables first
 
 credentials come from settings (SEED_ADMIN_USERNAME / SEED_ADMIN_PASSWORD and
 friends, overridable in .env) so they can be changed without touching code.

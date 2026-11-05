@@ -42,6 +42,7 @@ from src.database.types import Money
 from src.schemas.animals import AnimalSex, AnimalStatus
 from src.schemas.financials import ExpenseCategory, RevenueSource
 from src.schemas.users import UserRole
+from src.utils.images import get_image_url
 from src.config import get_settings
 
 settings = get_settings()
@@ -127,7 +128,7 @@ class User(Base):
         image straight from out s3 bucket
         """
         if self.image_file:
-            return f"https://{settings.s3_bucket_name}.s3.{settings.s3_region}.amazonaws.com/profiles/{self.image_file}"
+            return get_image_url(self.image_file, "profiles")
 
         return "/static/images/profiles/default-profile.webp"
 
@@ -243,7 +244,7 @@ class AnimalImage(Base):
         public url of the stored gallery image in the s3 bucket.
         """
         if self.image_file:
-            return f"https://{settings.s3_bucket_name}.s3.{settings.s3_region}.amazonaws.com/animals/{self.image_file}"
+            return get_image_url(self.image_file, "animals")
 
         return "/static/images/animals/default-pig.webp"
 

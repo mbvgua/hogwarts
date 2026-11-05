@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 from PIL import Image, ImageOps
 import boto3
+from botocore.config import Config as BotoConfig
 
 from src.config import get_settings
 from src.database import models
@@ -31,22 +32,32 @@ ANIMAL_PICS_PREFIX = "animals"
 
 def _get_s3_client():
     """
-    pass in our aws s3 credentials is they exist
+    pass in our aws s3 credentials is they exist. connetc to Neon DB Object
+    storage using its S3-compatible API.
     """
     return boto3.client(
         "s3",
-        region_name=settings.s3_region,
+        region_name=settings.aws_region,
         aws_access_key_id=(
-            settings.s3_access_key_id.get_secret_value()
-            if settings.s3_access_key_id
+            settings.aws_access_key_id.get_secret_value()
+            if settings.aws_access_key_id
             else None
         ),
         aws_secret_access_key=(
-            settings.s3_secret_access_key.get_secret_value()
-            if settings.s3_secret_access_key
+            settings.aws_secret_access_key.get_secret_value()
+            if settings.aws_secret_access_key
             else None
         ),
-        endpoint_url=settings.s3_endpoint_url,
+        endpoint_url=(
+            settings.aws_endpoint_url_s3.get_secret_value()
+            if settings.aws_endpoint_url_s3
+            else None
+        ),
+        # Neon s3 compatability
+        config=BotoConfig(
+            signature_version="s3v4",
+            s3={"addressing_style": "path"},
+        ),
     )
 
 
@@ -86,7 +97,7 @@ def _upload_to_s3(filebytes: bytes, key: str) -> None:
     s3 = _get_s3_client()
     s3.upload_fileobj(
         BytesIO(filebytes),
-        settings.s3_bucket_name,
+        settings.aws_bucket_name,
         key,
         ExtraArgs={"ContentType": "image/webp"},
     )
@@ -100,12 +111,23 @@ def _delete_from_s3(key: str) -> None:
 
     try:
         s3.delete_object(
-            Bucket=settings.s3_bucket_name,
+            Bucket=settings.aws_bucket_name,
             Key=key,
         )
     except Exception as e:
         # some logging here
         print(f"An error occurred: {e}")
+
+
+def get_image_url(filename: str, prefix: str) -> str:
+    endpoint = (
+        settings.aws_endpoint_url_s3.get_secret_value()
+        if settings.aws_endpoint_url_s3
+        else None
+    )
+    bucket = settings.aws_bucket_name
+
+    return f"{endpoint}/{bucket}/{prefix}/{filename}"
 
 
 async def upload_profile_image(file_bytes: bytes, filename: str) -> None:

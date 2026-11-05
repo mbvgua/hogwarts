@@ -1,10 +1,11 @@
 """
-Quick script to verify AWS S3 credentials and permissions.
+Quick script to verify AWS S3 credentials and permissions. It checks that your
+.env credentials can upload to and delete from your S3 bucket without needing
+to go through the full application flow.
 
-Run with: uv run check_s3.py
+Run with:
+    $ python -m scripts.check_s3
 
-This checks that your .env credentials can upload to and delete from your S3 bucket
-without needing to go through the full application flow.
 """
 
 from io import BytesIO
@@ -20,8 +21,8 @@ settings = get_settings()
 def check_s3_connection():
     s3 = _get_s3_client()
 
-    print(f"Bucket: {settings.s3_bucket_name}")
-    print(f"Region: {settings.s3_region}")
+    print(f"Bucket: {settings.aws_bucket_name}")
+    print(f"Region: {settings.aws_region}")
     print()
 
     test_key = "profiles/test.txt"
@@ -29,7 +30,7 @@ def check_s3_connection():
     try:
         s3.upload_fileobj(
             BytesIO(b"test"),
-            settings.s3_bucket_name,
+            settings.aws_bucket_name,
             test_key,
             ExtraArgs={"ContentType": "text/plain"},
         )
@@ -39,7 +40,7 @@ def check_s3_connection():
         return
 
     try:
-        s3.delete_object(Bucket=settings.s3_bucket_name, Key=test_key)
+        s3.delete_object(Bucket=settings.aws_bucket_name, Key=test_key)
         print("Delete: SUCCESS")
     except (BotoCoreError, ClientError) as exc:
         print(f"Delete: FAILED - {exc}")

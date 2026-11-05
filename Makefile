@@ -15,10 +15,10 @@ help:
 	@echo "  install        : Install dependecies in requirements.txt file."
 	@echo "  style          : Run scss styling script in watch mode."
 	@echo "  seed           : Run seed database scripts."
+	@echo "  migrations     : Run database migrations with alembic."
+	@echo "  test           : Run the pytest test suite."
 	@echo "  dev            : Run app in development environment."
 	@echo "  prod           : Run app in production environment."
-	@echo "  update-deps    : Update requirements.txt file."
-	@echo "  test           : Run the pytest test suite."
 	@echo "------------------------------------------------------------------"
 
 install:
@@ -27,12 +27,20 @@ install:
 
 style:
 	@echo "Running the application styling script"
-	python -m scripts.build_css --watch
+	python -m scripts.styling --watch
 
 seed:
 	@echo "Running the application seed database script"
 	python -m scripts.seed --reset
 	python -m scripts.seed --demo
+
+migrations:
+	@echo "Running database migrations with alembic..."
+	alembic upgrade head
+
+test: install seed
+	@echo "Running application test suit..."
+	python -m scripts.test_database_connection
 
 dev:
 	@echo "Starting local development server with live reloads..."
@@ -41,8 +49,4 @@ dev:
 prod:
 	@echo "Starting production server..."
 	@fastapi run
-
-test: install seed
-	@echo "Running application test suit..."
-	python -m scripts.test_database_connection
 
