@@ -54,11 +54,12 @@ cp .env-example .env
 
 Then edit `.env` and set needed environmental variables.
 
-**4. Create the database and first accounts**
+**4. Create the database, run migrations and first accounts**
 
 Tables are created automatically on startup. To create the initial admin account, and optionally a year of demo data so the dashboard is not empty:
 
 ```bash
+alembic upgrade head
 python -m scripts.seed            # just the accounts
 python -m scripts.seed --demo     # accounts + sample animals and ledger entries
 python -m scripts.seed --reset    # drop existing tables first

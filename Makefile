@@ -25,22 +25,21 @@ install:
 	@echo "Installing project dependecies..."
 	@pip install -r requirements.txt
 
-style:
+style: install
 	@echo "Running the application styling script"
 	python -m scripts.styling --watch
 
 seed:
 	@echo "Running the application seed database script"
-	python -m scripts.seed --reset
 	python -m scripts.seed --demo
 
-migrations:
+migrations: install
 	@echo "Running database migrations with alembic..."
 	alembic upgrade head
 
-test: install seed
+test: install
 	@echo "Running application test suit..."
-	python -m scripts.test_database_connection
+	pytest tests/ -v
 
 dev:
 	@echo "Starting local development server with live reloads..."

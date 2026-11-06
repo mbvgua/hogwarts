@@ -5,7 +5,7 @@
 {% set flashes = request.state.flashes | default([], true) %}
 
 <!-- Toast Container (Fixed Top-Right) -->
-<div class="toast-container position-fixed top-3 end-0 p-3" style="z-index: 1100;">
+<div class="toast-container position-fixed end-0 p-3" style="z-index: 1100; top:4rem;">
     {% if flashes %}
         {% for flash in flashes %}
             {% set style = flash_style(flash.category) %}

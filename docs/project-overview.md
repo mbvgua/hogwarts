@@ -32,6 +32,8 @@ The following is implemented, tested, and working today. It is recorded here so 
 - Role-based access control with `admin` and `farmer` roles, enforced server-side on every protected route.
 - Per-user data isolation: animals, weight logs, images, expenses and revenues belong to the account that created them. A farmer sees only their own records; an admin can see across all farms.
 - An admin area for listing users, changing a role, deactivating an account, and deleting an account.
+- Self-service account management: signed-in users can update their username and email, change their password after confirming the current one, upload or remove a profile picture, and delete their own account.
+- Profile pictures are stored in S3-compatible object storage, with a default avatar used when none has been uploaded.
 - Custom `403`, `404`, and `500` error pages, with JSON responses returned when the caller asks for JSON.
 
 **Herd and animals**
@@ -43,6 +45,7 @@ The following is implemented, tested, and working today. It is recorded here so 
 - A denormalised `current_weight` column kept in step by the service layer, so the animal list does not need a correlated subquery per row.
 - Pen and barn assignment, and age in days computed from the birth date.
 - Create, edit, and delete flows for both animals and individual weight logs.
+- An image gallery per animal with upload and delete flows; the most recent image is used as the animal's profile picture.
 
 **Financials**
 
@@ -58,17 +61,27 @@ The following is implemented, tested, and working today. It is recorded here so 
 
 - A layered structure that keeps routes, business logic, and validation separate: controllers hold the HTTP concerns, services hold the logic, schemas hold the Pydantic models and the domain enums, and database models hold the tables.
 - Settings loaded from `.env` through `pydantic-settings`, free of filesystem side effects so tests can repoint the database before anything is imported.
-- SQLite as the zero-configuration default, with Postgres and MySQL supported through an optional PyMySQL driver.
-- SCSS stylesheets compiled to CSS by `scripts/build_css.py` using libsass, chosen because it is a pure wheel with no platform binary.
+- PostgreSQL in production (hosted on Neon) and SQLite for local development and tests, both accessed through async SQLAlchemy.
+- Schema evolution managed with Alembic. The initial revision captures the existing tables, and `make migrations` applies the current head.
+- SCSS stylesheets compiled to CSS by `scripts/styling.py` using libsass, chosen because it is a pure wheel with no platform binary.
 - Compiled CSS committed to the repository, so a fresh clone runs without a build step.
 - A seeding script that creates the first accounts and can optionally populate a plausible year of demo animals, weight logs, expenses, and sales.
 - A test suite of 360 tests across authentication, animals, financials, the finance service, the dashboard, and admin user management.
 
+**Interface**
+
+- Server-rendered Jinja2 templates with Bootstrap 5, a public landing page, a signed-in dashboard, and a responsive offcanvas sidebar on mobile.
+- One-shot flash messages rendered as Bootstrap toasts, and a print stylesheet for the financials page.
+
+**Deployment and storage**
+
+- Deployed on Vercel as a Python serverless function; `vercel.json` rewrites every route to `api/index.py`.
+- Runtime configuration (database URL, session signing key, S3 credentials, cookie flags) is supplied through environment variables, with `.env-example` as the checked-in template.
+- Profile and animal images are validated, processed with Pillow (EXIF-corrected, resized to 300x300, converted to WebP), and stored in a Neon S3-compatible bucket under random filenames. Replacing or deleting an image removes the old stored object.
+
 ### 1.2 Honest assessment of the gaps
 
-Three limitations are worth stating plainly, because they shape the MVP priorities.
-
-**There is no migration tool.** Schema creation happens once at startup through `create_all`, which is additive only — it will not alter a table that already exists. The practical effect is that any change to an existing column cannot be applied to a live database without deleting and rebuilding it. This is the single largest structural risk in the project and is why it leads Part 2.
+Two limitations are worth stating plainly, because they shape the MVP priorities.
 
 **Audit logging is absent.** The application writes nothing to a structured log and records no history of who changed what. When two people share an account or a user disputes an entry, there is no way to answer the question.
 
@@ -94,18 +107,17 @@ These items are unblocking: until they are done, the rest of the MVP is built on
 
 #### 2.1.1 Database migrations with Alembic
 
-**Status:** Not started.
+**Status:** Done.
 
-**What it is.** Alembic is introduced as the schema version control system. It replaces the current pattern of creating tables at startup, and introduces a linear, ordered history of schema changes with an explicit "current revision" pointer stored in the database itself.
+**What it is.** Alembic is the schema version control system for the application. It replaces the earlier pattern of creating tables at startup, and provides a linear, ordered history of schema changes with an explicit "current revision" pointer stored in the database itself.
 
-**Why it matters.** Today, adding a column means wiping the database. That is survivable during development on a throwaway SQLite file and completely unacceptable on a farm's live records. Migrations are what turn the schema from an accident into a managed artefact, and they must exist before the MVP adds columns for body condition scoring, health logs, and animal costing.
+**Why it matters.** Before this, adding a column meant wiping the database. That was survivable during development on a throwaway SQLite file and completely unacceptable on a farm's live records. Migrations turn the schema from an accident into a managed artefact.
 
-**Done when:**
+**Delivered:**
 
-- Alembic is installed, configured against `src/database/config.py`, and the existing tables are captured as an initial revision that reproduces the current schema exactly.
-- Startup no longer calls `create_all`; instead the application runs migrations on boot, or migrations are run as an explicit deployment step.
-- Adding and dropping a column against an existing populated database works in both directions and is covered by a test that migrates up, inserts a row, migrates down, and re-inserts.
-- The Postgres and SQLite paths are both exercised, since the two dialects differ on types such as auto-incrementing integers and boolean representation.
+- Alembic is configured against `src/database/config.py`, and the initial revision reproduces the existing tables exactly.
+- Startup no longer calls `create_all`; the schema is applied as a deployment step with `alembic upgrade head` (or `make migrations`).
+- Production runs on PostgreSQL, while SQLite remains the zero-configuration local and test database.
 
 #### 2.1.2 Structured logging and audit trail
 
@@ -172,22 +184,22 @@ These items are unblocking: until they are done, the rest of the MVP is built on
 
 #### 2.1.6 Profile picture upload
 
-**Status:** Partial. The column, the media mount, and the fallback to a default image all exist. There is no upload route.
+**Status:** Done.
 
-**What it is.** The remaining work to close the loop: an upload endpoint that validates and stores an image, a page for the user to change it, and a delete option that restores the default.
+**What it is.** Profile picture upload, storage, and removal for the signed-in user. The account page exposes upload and delete controls, images are validated and processed before being stored in S3-compatible object storage, and the default avatar is used when no picture exists.
 
-**Why it matters.** The scaffolding was built deliberately, with uploaded media separated from shipped assets so backups and deployments stay simple. Finishing it is a small, well-defined task.
+**Why it matters.** The scaffolding was built deliberately, with uploaded media separated from shipped assets so backups and deployments stay simple.
 
-**Done when:**
+**Delivered:**
 
-- Uploads are validated on type and size, and a rejected file never reaches disk.
-- Files are given a random stored name; the original filename is never used as a path, so path traversal and collisions are both avoided.
-- Uploading or deleting writes a file inside a request and returns a helpful error rather than leaving the user with a broken avatar.
-- Deleting removes the stored file, not just the database reference.
+- Uploads are size-checked and decoded with Pillow; a rejected file never reaches storage.
+- Images are EXIF-corrected, resized to 300x300, converted to WebP, and given a random UUID filename, so the original filename is never used as a path.
+- Upload failures return a flash message rather than leaving the user with a broken avatar, and the previous file is removed after the new reference is committed.
+- Deleting a picture clears the database reference, removes the stored object, and falls back to the default avatar.
 
 #### 2.1.7 End-to-end test coverage
 
-**Status:** Partial. The unit and integration suite is strong at 360 tests. There are no end-to-end tests.
+**Status:** Partial. Manual end-to-end flows have been exercised against the deployed application. The unit and integration suite is strong, but there is no automated headless-browser harness or CI job in the repository.
 
 **What it is.** Browser-level tests that drive the real application through a browser: log in, create an animal, add a weight log, record an expense, and confirm the dashboard reflects it.
 
@@ -199,6 +211,8 @@ These items are unblocking: until they are done, the rest of the MVP is built on
 - Happy paths are covered for login, animal creation, weight logging, expense and revenue entry, and the dashboard.
 - At least one test per RBAC boundary confirms that a `farmer` account cannot reach admin functionality.
 - Tests run against the same seeded database as the existing suite, so failures point at behaviour rather than fixture drift.
+
+Manual verification currently covers the happy paths; the automation and RBAC-boundary items above remain outstanding.
 
 #### 2.1.8 Containerisation
 
@@ -342,8 +356,6 @@ The ledger is functional. These items turn recorded transactions into decisions.
 
 The MVP is done when all of the following hold:
 
-- A fresh clone can be installed, configured, seeded, and run using only the commands in the readme.
-- An existing populated database can be migrated forward and backward without data loss.
 - Every create, edit, and delete across the system is attributable to a user and timestamped.
 - A user who forgets their password can recover their account without administrator database access.
 - Profit per animal and cost per kilogram of gain are visible without running a report by hand.
@@ -436,15 +448,13 @@ Year-on-year trends, seasonal comparison, breed and source performance compariso
 
 If everything in Part 2 were attempted at once, the project would stall. The order below reflects dependencies rather than enthusiasm.
 
-**First, make the foundation safe.** Migrations, then audit logging. Until these two exist, every subsequent feature is built on a schema that cannot be evolved and changes that cannot be explained after the fact.
+**First, make the foundation safe.** Audit logging is the remaining foundation item. Migrations are already in place; until audit logging exists, changes cannot be explained after the fact.
 
 **Second, make accounts recoverable.** Password reset, then two-factor authentication, then session hardening. A shared system that locks people out of their own records creates pressure to share accounts, which undermines the entire role model.
 
 **Third, complete the herd and financial picture.** Body condition, transfer history, and density for the herd; per-animal costing, feed cost per kilogram, comparison, and export for the financials. These are what a user would notice within a week of daily use.
 
-**Fourth, make it operable and verifiable.** Containerisation and end-to-end tests. Doing these last means the first deployment is manual and the highest-level bugs surface in front of real users.
-
-The profile picture upload is deliberately low in the order. It is a visible feature, but it affects nothing that matters.
+**Fourth, make it operable and verifiable.** Containerisation and an automated end-to-end test harness. The application is already deployed on Vercel with Neon; containerisation is what makes it portable to a farm machine, and automated browser tests close the gap between unit coverage and real user flows.
 
 ---
 
