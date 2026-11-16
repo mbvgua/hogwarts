@@ -1,15 +1,392 @@
-// --------------------------------------------------------------- Navigation Bar
-.bg-hogwarts {
-  background: linear-gradient(90deg, $primary, $secondary);
+// ------------------------------------------------------------------ navigation
+// A deep woodland header with a soft radial glow, an animated pig mark and a
+// full-screen drawer on small screens.
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: linear-gradient(115deg, $forest-950 0%, $forest-900 52%, $forest-800 100%);
+  color: $white;
+  transition: box-shadow 0.35s $ease;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 12% 120%, rgba($blush-400, 0.16), transparent 45%),
+      radial-gradient(circle at 92% -30%, rgba($hay-400, 0.12), transparent 40%);
+    pointer-events: none;
+  }
+
+  &.is-scrolled {
+    box-shadow: 0 22px 45px -30px rgba($forest-950, 0.9);
+  }
 }
 
-.navbar {
-  .navbar-brand {
+.nav-shell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(0.75rem, 2.5vw, 2rem);
+  width: 100%;
+  max-width: $container-max;
+  min-height: 4.6rem;
+  margin-inline: auto;
+  padding-inline: $gutter;
+  transition: min-height 0.35s $ease;
+
+  .site-header.is-scrolled & {
+    min-height: 4.1rem;
+  }
+}
+
+// Signed-in header: brand on the left, account menu on the right. The drawer
+// toggle is the third child in the DOM — the breakpoints below hide it on
+// desktop, so space-between cleanly separates brand ↔ account menu.
+.nav-shell--auth {
+  justify-content: space-between;
+
+  // Belt-and-braces: even if another child ever slips into the shell, the
+  // account menu stays pinned to the right edge rather than getting split.
+  .nav-actions--desktop {
+    margin-inline-start: auto;
+  }
+}
+
+.brand {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.65rem;
+  color: $white;
+
+  &__word {
+    font-family: $font-display;
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.03em;
+
+    span {
+      color: $hay-300;
+      font-style: italic;
+    }
+  }
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  margin-inline: auto;
+}
+
+.nav-link {
+  position: relative;
+  padding: 0.55rem 0.8rem;
+  color: rgba($white, 0.76);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: color 0.25s $ease;
+
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0.8rem;
+    bottom: 0.28rem;
+    left: 0.8rem;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, $blush-300, $hay-400);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.35s $ease;
+  }
+
+  &:hover,
+  &.is-active {
+    color: $white;
+
+    &::after {
+      transform: scaleX(1);
+    }
+  }
+}
+
+.nav-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.nav-signin {
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: color 0.25s $ease;
+}
+
+.nav-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.28rem 0.75rem 0.28rem 0.28rem;
+  border: 1px solid rgba($white, 0.16);
+  border-radius: $radius-pill;
+  background: rgba($white, 0.06);
+  color: $white;
+  transition:
+    background-color 0.25s $ease,
+    border-color 0.25s $ease;
+
+  &:hover {
+    border-color: rgba($white, 0.32);
+    background: rgba($white, 0.12);
+  }
+
+  img {
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid rgba($white, 0.35);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  &__name {
+    display: block;
+    font-size: 0.8rem;
     font-weight: 700;
   }
 
-  .dropdown-menu {
-    border-radius: $radius;
-    box-shadow: $shadow-soft;
+  &__role {
+    display: block;
+    color: rgba($white, 0.55);
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+
+  i {
+    color: rgba($white, 0.55);
+    font-size: 0.7rem;
+  }
+}
+
+.menu-toggle {
+  display: none;
+  flex: none;
+  width: 2.7rem;
+  height: 2.7rem;
+  padding: 0.68rem;
+  border: 1px solid rgba($white, 0.18);
+  border-radius: 0.9rem;
+  background: rgba($white, 0.06);
+  color: $white;
+
+  span {
+    display: block;
+    width: 100%;
+    height: 2px;
+    margin-block: 0.23rem;
+    border-radius: 2px;
+    background: currentColor;
+    transition:
+      transform 0.35s $ease,
+      opacity 0.25s $ease;
+  }
+}
+
+// --------------------------------------------------------------- mobile menu
+.mobile-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem clamp(1.25rem, 5vw, 2.5rem) 2rem;
+  overflow-y: auto;
+  background:
+    radial-gradient(circle at 85% 6%, rgba($hay-400, 0.14), transparent 35%),
+    radial-gradient(circle at 10% 90%, rgba($blush-400, 0.2), transparent 45%),
+    linear-gradient(160deg, $forest-950, $forest-800);
+  color: $white;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-12px);
+  transition:
+    opacity 0.35s $ease,
+    transform 0.4s $ease,
+    visibility 0s linear 0.4s;
+
+  &.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+    transition-delay: 0s;
+  }
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid rgba($white, 0.12);
+  }
+
+  &__close {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border: 1px solid rgba($white, 0.16);
+    border-radius: $radius-pill;
+    background: rgba($white, 0.06);
+    color: $white;
+
+    &:hover {
+      background: rgba($white, 0.14);
+    }
+  }
+
+  &__links {
+    display: grid;
+    gap: 0.15rem;
+    padding-block: 0.8rem;
+  }
+
+  &__link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.8rem 0.3rem;
+    border-bottom: 1px solid rgba($white, 0.08);
+    color: rgba($white, 0.85);
+    font-family: $font-display;
+    font-size: clamp(1.3rem, 6vw, 1.75rem);
+    letter-spacing: -0.02em;
+    transition: color 0.25s $ease;
+
+    i {
+      color: rgba($white, 0.35);
+      font-size: 1rem;
+    }
+
+    &:hover {
+      color: $hay-300;
+
+      i {
+        color: $hay-300;
+      }
+    }
+  }
+
+  &__actions {
+    display: grid;
+    gap: 0.55rem;
+    padding-top: 0.5rem;
+  }
+
+  &__contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin-top: auto;
+    padding-top: 1.2rem;
+    border-top: 1px solid rgba($white, 0.12);
+    color: rgba($white, 0.62);
+    font-size: 0.78rem;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+
+      &:hover {
+        color: $white;
+      }
+    }
+  }
+}
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: none;
+  border: 0;
+  background: rgba($forest-950, 0.55);
+  backdrop-filter: blur(5px);
+
+  &.is-open {
+    display: block;
+    animation: fade-in 0.25s $ease both;
+  }
+}
+
+// ------------------------------------------------------------------ breakpoints
+// Three layout states, in source order — later rules win at the 1024–1080
+// overlap because they share specificity but come after the max-width rule.
+
+// Below full desktop nav: links + desktop actions hide, hamburger appears.
+@media (max-width: 1079.98px) {
+
+  .nav-links,
+  .nav-actions--desktop {
+    display: none;
+  }
+
+  .menu-toggle {
+    display: block;
+    margin-left: auto;
+  }
+}
+
+// Sidebar is sticky-visible from 1024px up. Hide the drawer toggle above this
+// breakpoint — otherwise it would sit visibly between the brand and the account
+// menu and split space-between three ways (the exact bug being fixed), and any
+// open drawer would lock the page behind an invisible backdrop.
+@media (min-width: 1024px) {
+  .menu-toggle--drawer {
+    display: none;
+  }
+
+  // Auth header keeps its account menu here — otherwise the signed-in header
+  // shows only the brand, with an empty right side.
+  .nav-shell--auth .nav-actions--desktop {
+    display: flex;
+  }
+}
+
+@media (max-width: 760px) {
+  .announcement__inner {
+    justify-content: center;
+    text-align: center;
+  }
+
+  .announcement__phone {
+    display: none;
+  }
+
+  .announcement__note {
+    font-size: 0.68rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .nav-shell {
+    min-height: 4.1rem;
+  }
+
+  .brand__word {
+    font-size: 1.5rem;
   }
 }

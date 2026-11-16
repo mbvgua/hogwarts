@@ -13,7 +13,7 @@ help:
 	@echo "Targets:"
 	@echo "  help           : Show this help message."
 	@echo "  install        : Install dependecies in requirements.txt file."
-	@echo "  style          : Run scss styling script in watch mode."
+	@echo "  style          : Compile SCSS with Dart Sass in watch mode."
 	@echo "  seed           : Run seed database scripts."
 	@echo "  migrations     : Run database migrations with alembic."
 	@echo "  test           : Run the pytest test suite."
@@ -25,8 +25,8 @@ install:
 	@echo "Installing project dependecies..."
 	@pip install -r requirements.txt
 
-style: install
-	@echo "Running the application styling script"
+style:
+	@echo "Compiling stylesheets with Dart Sass (install once: pnpm add -g sass)"
 	python -m scripts.styling --watch
 
 seed:

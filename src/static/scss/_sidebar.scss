@@ -1,57 +1,160 @@
-// ------------------------------------------------------------------ Layout & Sidebar
-.app-layout {
-  display: flex;
-  min-height: calc(100vh - 58px);
-  width: 100vw;
-}
+// -------------------------------------------------------------------- sidebar
+// The farm's persistent desktop rail. On mobile the same markup becomes a
+// slide-in drawer with a soft cream header and a compact farm tip.
 
 .app-sidebar {
-  width: 240px;
-  min-width: 240px;
-  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.2rem 1rem;
+  border-right: 1px solid $border;
+  background:
+    radial-gradient(circle at 10% 0%, rgba($hay-300, 0.16), transparent 30%),
+    linear-gradient(180deg, $white, $cream-50);
+  color: $forest-900;
 
-  .nav-link {
-    color: #4b5563;
-    font-weight: 500;
-    border-radius: $radius;
-    padding: 0.65rem 1rem;
-    transition: all 0.2s ease-in-out;
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0 0.35rem 1rem;
+    margin-bottom: 0.4rem;
+    border-bottom: 1px solid $border;
+  }
 
-    i {
-      color: #6b7280;
-      transition: color 0.2s ease-in-out;
-    }
+  &__label {
+    padding: 0 0.4rem;
+    margin-bottom: 0.35rem;
+    color: $muted-light;
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
 
-    &:hover {
-      color: $primary;
-      background-color: rgba($primary, 0.08);
+  &__nav {
+    display: grid;
+    gap: 0.2rem;
+  }
 
-      i {
-        color: $primary;
-      }
-    }
+  &__foot {
+    margin-top: auto;
+    padding-top: 1rem;
+  }
 
-    &.active {
-      background-color: $primary;
-      color: #ffffff;
-      box-shadow: 0 2px 6px rgba($primary, 0.3);
+  &__tip {
+    padding: 0.9rem;
+    border: 1px solid rgba($hay-500, 0.25);
+    border-radius: $radius-md;
+    background:
+      radial-gradient(circle at 90% 10%, rgba($hay-300, 0.45), transparent 50%),
+      $hay-100;
 
-      i {
-        color: #ffffff;
-      }
+    p {
+      color: $forest-800;
+      font-size: 0.74rem;
+      font-weight: 600;
+      line-height: 1.5;
     }
   }
 }
 
-.main-content {
-  background-color: var(--bs-body-bg);
-  overflow-y: auto;
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.66rem 0.75rem;
+  border-radius: $radius-sm;
+  color: #4f6359;
+  font-size: 0.86rem;
+  font-weight: 600;
+  transition:
+    color 0.2s $ease,
+    background-color 0.2s $ease,
+    transform 0.2s $ease;
+
+  i {
+    width: 1.2rem;
+    color: $muted-light;
+    font-size: 1rem;
+    text-align: center;
+    transition: color 0.2s $ease;
+  }
+
+  &:hover {
+    background: $forest-50;
+    color: $forest-800;
+    transform: translateX(2px);
+
+    i {
+      color: $forest-600;
+    }
+  }
+
+  &.is-active {
+    background: linear-gradient(135deg, $forest-700, $forest-900);
+    color: $white;
+    box-shadow: 0 10px 24px -16px rgba($forest-900, 0.8);
+
+    i {
+      color: $hay-300;
+    }
+  }
 }
 
-// Drawer sizing adjustments on screens under 768px
-@media (max-width: 767.98px) {
+.side-link__badge {
+  margin-left: auto;
+  padding: 0.15rem 0.45rem;
+  border-radius: $radius-pill;
+  background: $blush-100;
+  color: $blush-600;
+  font-size: 0.58rem;
+  font-weight: 800;
+}
+
+.side-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem;
+  border: 1px solid $border;
+  border-radius: $radius-md;
+  background: rgba($white, 0.72);
+
+  img {
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  strong,
+  span {
+    display: block;
+    overflow: hidden;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    color: $forest-900;
+    font-size: 0.76rem;
+  }
+
+  span {
+    color: $muted;
+    font-size: 0.66rem;
+  }
+}
+
+@media (min-width: 1024px) {
   .app-sidebar {
-    width: 280px;
-    max-width: 80vw;
+    border-radius: 0 $radius-lg $radius-lg 0;
+  }
+
+  .app-sidebar__head {
+    display: none;
   }
 }

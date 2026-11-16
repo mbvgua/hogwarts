@@ -1,120 +1,93 @@
 {% extends "base.html" %}
+{% from "partials/macros.html" import kpi %}
 
 {% block title %}
     {% if title %}
         {{ title }} &middot; Hogwarts Farm
     {% else %}
         Hogwarts Farm
-    {% endif%}
+    {% endif %}
 {% endblock title %}
 
 {% block content %}
-
-
-<div class="page-head mb-4">
+<div class="page-head mb-6">
     <div>
-        <h2 class="fw-bold mb-1">User Management</h2>
-        <p class="text-muted mb-0">Manage who can access the farm records and what they can do.</p>
+        <span class="eyebrow"><i class="bi bi-people"></i> Access</span>
+        <h1 class="mt-2 text-3xl font-semibold sm:text-4xl">User Management</h1>
+        <p class="mt-1 text-muted">Manage who can access the farm records and what they can do.</p>
     </div>
 
-    <!-- Trigger Button -->
-    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
-        <i class="bi bi-person-plus me-1"></i> Add User
+    <button type="button" class="btn btn--primary" data-modal-open="#addUserModal">
+        <i class="bi bi-person-plus"></i> Add User
     </button>
 </div>
 
-<!-- metric cards -->
-<div class="row g-3 mb-4">
-    <div class="col-4">
-        <div class="card metric-card metric-muted h-100">
-            <div class="card-body">
-                <div class="metric-label small text-muted text-uppercase fw-semibold">Total users</div>
-                <div class="metric-value fs-4 fw-bold text-dark"> {{ total_count }}</div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-4">
-        <div class="card metric-card metric-success h-100">
-            <div class="card-body">
-                <div class="metric-label small text-muted text-uppercase fw-semibold">Active</div>
-                <div class="metric-value fs-4 fw-bold text-dark">{{ active_count }}</div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-4">
-        <div class="card metric-card metric-danger h-100">
-            <div class="card-body">
-                <div class="metric-label small text-muted text-uppercase fw-semibold">
-                    {{ 'admin' if admin_count == 1 else 'admins' }}
-                </div>
-                <div class="metric-value fs-4 fw-bold text-dark">{{ admin_count }}</div>
-            </div>
-        </div>
-    </div>
+<div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    {{ kpi("Total users", total_count, "bi-people", "primary") }}
+    {{ kpi("Active", active_count, "bi-person-check", "success") }}
+    {{ kpi('admin' if admin_count == 1 else 'admins', admin_count, "bi-shield-lock", "secondary") }}
 </div>
 
-<div class="card border-0 shadow-sm">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+<div class="card mt-4 overflow-hidden">
+    <div class="table-shell">
+        <table class="data-table">
+            <thead>
                 <tr>
                     <th>Username</th>
                     <th>Email</th>
                     <th>Role</th>
                     <th>Status</th>
                     <th>Registered</th>
-                    <th class="text-end">Actions</th>
+                    <th class="num">Actions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for u in users %}
                 <tr class="{{ 'opacity-50' if not u.is_active }}">
                     <td>
-                        <span class="fw-semibold">{{ u.username }}</span>
+                        <span class="font-bold text-forest-900">{{ u.username }}</span>
                         {% if u.id == current_user.id %}
-                            <span class="badge bg-info-subtle text-info-emphasis ms-1">you</span>
+                            <span class="badge badge--info ml-1">you</span>
                         {% endif %}
                     </td>
-                    <td class="small text-muted">{{ u.email }}</td>
+                    <td class="text-xs text-muted">{{ u.email }}</td>
                     <td>
                         {% if u.id == current_user.id %}
-                            <span class="badge bg-warning text-dark">{{ u.role.value }}</span>
+                            <span class="badge badge--warning">{{ u.role.value }}</span>
                         {% else %}
-                        <form action="{{ url_for("change_role", user_id=u.id) }}" method="POST" class="d-flex gap-1">
-                            <select name="role" class="form-select form-select-sm w-auto" aria-label="Role for {{ u.username }}">
+                        <form action="{{ url_for('change_role', user_id=u.id) }}" method="POST" class="flex items-center gap-1">
+                            <select name="role" class="form-select form-select--sm" aria-label="Role for {{ u.username }}">
                                 {% for role in roles %}
                                     <option value="{{ role.value }}" {{ 'selected' if u.role == role }}>{{ role.value }}</option>
                                 {% endfor %}
                             </select>
-                            <button type="submit" class="btn btn-sm btn-outline-primary">Set</button>
+                            <button type="submit" class="btn btn--ghost btn--sm">Set</button>
                         </form>
                         {% endif %}
                     </td>
                     <td>
                         {% if u.is_active %}
-                            <span class="badge bg-success-subtle text-success-emphasis">Active</span>
+                            <span class="badge badge--success">Active</span>
                         {% else %}
-                            <span class="badge bg-secondary-subtle text-secondary-emphasis">Deactivated</span>
+                            <span class="badge badge--neutral">Deactivated</span>
                         {% endif %}
                     </td>
-                    <td class="small text-muted text-nowrap">{{ u.created_at.strftime('%d %b %Y') }}</td>
-                    <td class="text-end text-nowrap">
+                    <td class="whitespace-nowrap text-xs text-muted">{{ u.created_at.strftime('%d %b %Y') }}</td>
+                    <td class="num whitespace-nowrap">
                         {% if u.id != current_user.id %}
-                        <form action="{{ url_for("toggle_active", user_id=u.id) }}" method="POST" class="d-inline">
-                            <button type="submit" class="btn btn-sm {{ 'btn-outline-warning' if u.is_active else 'btn-outline-success' }}">
+                        <form action="{{ url_for('toggle_active', user_id=u.id) }}" method="POST" class="inline">
+                            <button type="submit" class="btn btn--sm {{ 'btn--soft-danger' if u.is_active else 'btn--ghost' }}">
                                 {{ 'Deactivate' if u.is_active else 'Reactivate' }}
                             </button>
                         </form>
-                        <form action="{{ url_for("delete_user", user_id=u.id) }}" method="POST" class="d-inline"
-                              onsubmit="return confirm('Permanently delete {{ u.username }}?');">
-                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                        <form action="{{ url_for('delete_user', user_id=u.id) }}" method="POST" class="inline"
+                              onsubmit='return confirm({{ ("Permanently delete " ~ u.username ~ "?") | tojson }});'>
+                            <button type="submit" class="btn btn--soft-danger btn--sm" title="Delete">
                                 <i class="bi bi-trash"></i>
                             </button>
                         </form>
                         {% else %}
-                        <span class="text-muted small">&mdash;</span>
+                        <span class="text-xs text-muted">&mdash;</span>
                         {% endif %}
                     </td>
                 </tr>
@@ -124,76 +97,70 @@
     </div>
 </div>
 
-<div class="alert alert-info mt-3 small">
+<div class="alert alert--info mt-4">
     <i class="bi bi-shield-lock"></i>
-    <strong>Admin</strong> has full access including this page.
-    <strong>Farmer</strong> can record animals, expenses and sales but cannot manage users.
-    The last active admin cannot be demoted or deactivated, so the farm cannot lock itself out.
+    <p>
+        <strong>Admin</strong> has full access including this page.
+        <strong>Farmer</strong> can record animals, expenses and sales but cannot manage users.
+        The last active admin cannot be demoted or deactivated, so the farm cannot lock itself out.
+    </p>
 </div>
 
-
-{#------------------------------------------------------------------------ modals#}
-<div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="addUserModalLabel">
-                    <i class="bi bi-person-plus me-1"></i> Add New Farmer
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+{# ------------------------------------------------------------------ modals #}
+<div class="modal" id="addUserModal" role="dialog" aria-modal="true"
+     aria-labelledby="addUserModalLabel" aria-hidden="true">
+    <button type="button" class="modal__backdrop" data-modal-close aria-label="Close"></button>
+    <div class="modal__dialog">
+        <form action="{{ url_for('register') }}" method="POST" novalidate>
+            <div class="modal__header">
+                <div>
+                    <span class="eyebrow"><i class="bi bi-person-plus"></i> New access</span>
+                    <h2 class="modal__title mt-2" id="addUserModalLabel">Add New Farmer</h2>
+                </div>
+                <button type="button" class="modal__close" data-modal-close aria-label="Close">
+                    <i class="bi bi-x-lg"></i>
+                </button>
             </div>
 
-            <form action="{{ url_for("register") }}" method="POST" novalidate>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label for="username" class="form-label fw-semibold">Username</label>
-                        <input type="text" 
-                               class="form-control {% if errors and errors.username %}is-invalid{% endif %}" 
-                               id="username" 
-                               name="username" 
-                               value="{{ username or '' }}" 
-                               placeholder="e.g. john_doe" 
-                               required>
-                        {% if errors and errors.username %}
-                        <div class="invalid-feedback">{{ errors.username }}</div>
-                        {% endif %}
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="email" class="form-label fw-semibold">Email Address</label>
-                        <input type="email" 
-                               class="form-control {% if errors and errors.email %}is-invalid{% endif %}" 
-                               id="email" 
-                               name="email" 
-                               value="{{ email or '' }}" 
-                               placeholder="farmer@hogwarts.farm" 
-                               required>
-                        {% if errors and errors.email %}
-                        <div class="invalid-feedback">{{ errors.email }}</div>
-                        {% endif %}
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="password" class="form-label fw-semibold">Password</label>
-                        <input type="password" 
-                               class="form-control {% if errors and errors.password %}is-invalid{% endif %}" 
-                               id="password" 
-                               name="password" 
-                               placeholder="••••••••" 
-                               required>
-                        {% if errors and errors.password %}
-                        <div class="invalid-feedback">{{ errors.password }}</div>
-                        {% endif %}
-                    </div>
+            <div class="modal__body grid grid-cols-1 gap-4">
+                <div>
+                    <label for="username" class="form-label">Username</label>
+                    <input type="text"
+                           class="form-input {{ 'is-invalid' if errors and errors.username }}"
+                           id="username" name="username" value="{{ username or '' }}"
+                           placeholder="e.g. john_doe" required>
+                    {% if errors and errors.username %}
+                    <p class="form-error">{{ errors.username }}</p>
+                    {% endif %}
                 </div>
 
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Create User</button>
+                <div>
+                    <label for="email" class="form-label">Email Address</label>
+                    <input type="email"
+                           class="form-input {{ 'is-invalid' if errors and errors.email }}"
+                           id="email" name="email" value="{{ email or '' }}"
+                           placeholder="farmer@hogwarts.farm" required>
+                    {% if errors and errors.email %}
+                    <p class="form-error">{{ errors.email }}</p>
+                    {% endif %}
                 </div>
-            </form>
-        </div>
+
+                <div>
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password"
+                           class="form-input {{ 'is-invalid' if errors and errors.password }}"
+                           id="password" name="password" placeholder="••••••••" required>
+                    {% if errors and errors.password %}
+                    <p class="form-error">{{ errors.password }}</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="modal__footer">
+                <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn--primary">Create User</button>
+            </div>
+        </form>
     </div>
 </div>
-
 {% endblock %}

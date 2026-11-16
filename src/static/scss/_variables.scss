@@ -1,12 +1,104 @@
-// ---------------------------------------------------------------- variables
-$primary: #fb6f92;
-$secondary: #ff8fab;
-$accent: #ffb3c6;
+// ---------------------------------------------------------------- design tokens
+// Hogwarts' palette borrows from the farm itself: warm straw and cream, deep
+// woodland green, weathered barn clay and a soft piglet blush. The scales exist
+// so Tailwind utilities and the compiled component classes share one source of
+// truth.
 
-$profit-green: #198754;
-$loss-red: #dc3545;
+$cream-50: #fdfaf4;
+$cream-100: #fbf6ec;
+$cream-200: #f3eadb;
+$cream-300: #e9dcc7;
 
-$radius: 0.75rem;
-$shadow-soft: 0.125rem 0.5rem rgba(0, 0, 0, 0.06);
+$forest-50: #eef6f1;
+$forest-100: #d9ebe0;
+$forest-200: #b7d8c4;
+$forest-300: #8dbea0;
+$forest-400: #5f9c7a;
+$forest-500: #417f5f;
+$forest-600: #2f6550;
+$forest-700: #274f41;
+$forest-800: #1f3d33;
+$forest-900: #16302a;
+$forest-950: #0c211c;
 
-$chart-height: 9rem;
+$hay-100: #fdf4d8;
+$hay-200: #fae7aa;
+$hay-300: #f4d475;
+$hay-400: #e9b949;
+$hay-500: #d9a02f;
+$hay-600: #b87f24;
+$hay-700: #97641f;
+$hay-800: #7c5220;
+
+$barn-100: #fbe8de;
+$barn-200: #f5cfbc;
+$barn-300: #eca588;
+$barn-400: #de7b56;
+$barn-500: #c9623d;
+$barn-600: #a94c2e;
+$barn-700: #8a3d27;
+$barn-800: #713425;
+
+$blush-100: #fce8ed;
+$blush-200: #f8d0da;
+$blush-300: #f0a6b8;
+$blush-400: #e47d96;
+$blush-500: #d25c79;
+$blush-600: #b44361;
+
+$sage-100: #e9f0e4;
+$sage-200: #d4e2ca;
+$sage-300: #b8cfaa;
+$sage-400: #94b483;
+$sage-500: #73965f;
+
+$white: #ffffff;
+$ink: $forest-950;
+$muted: #5f7168;
+$muted-light: #8a9a90;
+
+$profit: #2e7d5b;
+$profit-soft: #e4f2ea;
+$loss: #b4453b;
+$loss-soft: #f9e6e2;
+
+$border: rgba(22, 48, 42, 0.1);
+$border-strong: rgba(22, 48, 42, 0.18);
+
+$font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+$font-display: "Fraunces", ui-serif, Georgia, serif;
+
+$radius-xs: 0.65rem;
+$radius-sm: 0.9rem;
+$radius-md: 1.25rem;
+$radius-lg: 1.6rem;
+$radius-xl: 2.25rem;
+$radius-pill: 999px;
+
+$shadow-sm: 0 10px 30px -22px rgba(12, 33, 28, 0.45);
+$shadow-soft: 0 24px 60px -30px rgba(12, 33, 28, 0.45);
+$shadow-lift: 0 36px 80px -34px rgba(12, 33, 28, 0.55);
+
+$container-max: 1240px;
+$gutter: clamp(1.25rem, 4vw, 3rem);
+$ease: cubic-bezier(0.22, 1, 0.36, 1);
+$ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+:root {
+  --hog-cream: #{$cream-100};
+  --hog-cream-deep: #{$cream-200};
+  --hog-forest: #{$forest-900};
+  --hog-forest-deep: #{$forest-950};
+  --hog-brand: #{$forest-600};
+  --hog-hay: #{$hay-400};
+  --hog-blush: #{$blush-300};
+  --hog-ink: #{$ink};
+  --hog-muted: #{$muted};
+  --hog-border: #{$border};
+  --hog-profit: #{$profit};
+  --hog-loss: #{$loss};
+  --hog-font-display: #{$font-display};
+  --hog-font-sans: #{$font-sans};
+  --hog-shadow-soft: #{$shadow-soft};
+  --hog-ease: #{$ease};
+}

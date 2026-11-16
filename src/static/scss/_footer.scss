@@ -1,0 +1,208 @@
+// -------------------------------------------------------------------- footer
+// Deep woodland footer with soft glows, a short farm blurb and tidy link
+// columns. App pages get a slimmer version of the same footer.
+
+.site-footer {
+  position: relative;
+  overflow: hidden;
+  margin-top: clamp(2.5rem, 6vw, 4.5rem);
+  padding-top: clamp(3rem, 6vw, 4.5rem);
+  background:
+    radial-gradient(circle at 15% 10%, rgba($blush-400, 0.12), transparent 40%),
+    radial-gradient(circle at 88% 70%, rgba($hay-400, 0.1), transparent 34%),
+    linear-gradient(165deg, $forest-950, $forest-900 60%, $forest-800);
+  color: rgba($white, 0.72);
+}
+
+.footer__glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  pointer-events: none;
+
+  &--one {
+    top: -6rem;
+    right: -4rem;
+    width: 22rem;
+    height: 22rem;
+    background: rgba($forest-500, 0.18);
+  }
+
+  &--two {
+    bottom: -8rem;
+    left: -5rem;
+    width: 20rem;
+    height: 20rem;
+    background: rgba($hay-400, 0.1);
+  }
+}
+
+// Three real columns: brand (widest) / Explore (narrow) / Talk to us (medium).
+// minmax(0, …) stops long emails & phone numbers from blowing out a track.
+.footer__grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 1.1fr);
+  gap: clamp(1.5rem, 3.5vw, 3rem);
+  padding-bottom: clamp(2.5rem, 5vw, 4rem);
+}
+
+.footer__brand {
+  .brand__word {
+    font-size: 1.55rem;
+  }
+}
+
+.footer__blurb {
+  max-width: 22rem;
+  margin-top: 1rem;
+  color: rgba($white, 0.6);
+  font-size: 0.86rem;
+  line-height: 1.75;
+}
+
+.footer__socials {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.2rem;
+}
+
+.footer__social {
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  border: 1px solid rgba($white, 0.14);
+  border-radius: $radius-pill;
+  background: rgba($white, 0.04);
+  color: rgba($white, 0.7);
+  transition:
+    transform 0.3s $ease,
+    background-color 0.3s $ease,
+    border-color 0.3s $ease,
+    color 0.3s $ease;
+
+  &:hover {
+    border-color: rgba($hay-300, 0.55);
+    background: rgba($hay-400, 0.12);
+    color: $hay-300;
+    transform: translateY(-3px);
+  }
+}
+
+.footer__column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+
+  a,
+  p {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: rgba($white, 0.62);
+    font-size: 0.84rem;
+    line-height: 1.5;
+    transition:
+      color 0.25s $ease,
+      transform 0.25s $ease;
+  }
+
+  a:hover {
+    color: $white;
+    transform: translateX(3px);
+  }
+
+  i {
+    flex: none;
+    color: rgba($blush-300, 0.8);
+  }
+}
+
+.footer__heading {
+  margin-bottom: 0.4rem;
+  color: $white;
+  font-family: $font-sans;
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.footer__bottom {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.2rem;
+  border-top: 1px solid rgba($white, 0.1);
+
+  p {
+    color: rgba($white, 0.45);
+    font-size: 0.74rem;
+  }
+}
+
+.footer__made {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+
+  i {
+    color: $hay-400;
+    animation: pulse-dot 3.5s ease-out infinite;
+  }
+}
+
+.site-footer--app {
+  margin-top: 0;
+  padding-top: 2rem;
+
+  // Brand stretches, the two link groups sit at natural width on the right.
+  .footer__grid {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 1rem;
+    padding-bottom: 1.4rem;
+  }
+
+  .footer__brand .brand__word {
+    font-size: 1.15rem;
+  }
+
+  .footer__blurb {
+    margin-top: 0.45rem;
+    font-size: 0.76rem;
+  }
+
+  .footer__bottom {
+    padding-block: 0.9rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .footer__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .footer__brand {
+    grid-column: 1 / -1;
+  }
+
+  .site-footer--app .footer__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .footer__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .footer__bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

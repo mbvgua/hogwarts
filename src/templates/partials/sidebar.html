@@ -1,72 +1,81 @@
-<aside class="offcanvas-md offcanvas-start app-sidebar p-3 border-end" 
-       tabindex="-1" 
-       id="sidebarMenu" 
-       aria-labelledby="sidebarMenuLabel">
-    
-    <!-- Mobile Close Header (Visible only on mobile drawer) -->
-    <div class="offcanvas-header d-md-none px-0 pb-3 mb-2 border-bottom">
-        <h5 class="offcanvas-title fw-bold" id="sidebarMenuLabel">
-            <i class="bi bi-house-heart-fill text-primary me-2"></i>Hogwarts Farm
-        </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sidebarMenu" aria-label="Close"></button>
+<aside class="app-sidebar" id="sidebarMenu" data-drawer aria-label="Farm navigation">
+    <div class="app-sidebar__head lg:hidden">
+        <a class="brand" href="{{ url_for('homepage') }}" style="color: var(--hog-forest)">
+            <span class="brand__mark"><i class="bi bi-piggy-bank-fill"></i></span>
+            <span class="brand__word" style="font-size: 1.2rem">Hogwarts<span>.</span></span>
+        </a>
+        <button type="button" class="btn btn--ghost btn--icon" data-drawer-close aria-label="Close navigation">
+            <i class="bi bi-x-lg"></i>
+        </button>
     </div>
 
-    <!-- Navigation List -->
-    <div class="offcanvas-body p-0">
-        <ul class="nav nav-pills flex-column mb-auto gap-1 w-100">
-            {% if current_user %}
-            <li class="nav-item">
-                <a href="{{ url_for("dashboard_page") }}" class="nav-link d-flex align-items-center gap-2 {% if request.url.path == '/' %}active{% endif %}">
-                    <i class="bi bi-speedometer2 fs-5"></i>
-                    <span>Dashboard</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="{{ url_for("animals_page")}}" class="nav-link d-flex align-items-center gap-2 {% if request.url.path.startswith('/animals') %}active{% endif %}">
-                    <i class="bi bi-piggy-bank fs-5"></i>
-                    <span>Animals</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a href="{{ url_for("financials_page") }}" class="nav-link d-flex align-items-center gap-2 {% if request.url.path.startswith('/financials') %}active{% endif %}">
-                    <i class="bi bi-cash-coin fs-5"></i>
-                    <span>Financials</span>
-                </a>
-            </li>
-            {#
-            -- This is where Ill be exporting reports in pdf form
-            <li class="nav-item">
-                <a href="#" class="nav-link d-flex align-items-center gap-2">
-                    <i class="bi bi-graph-up"></i>
-                    <span>Reports</span>
-                </a>
-            </li>
+    {% if current_user %}
+    <p class="app-sidebar__label">Farm</p>
+    <nav class="app-sidebar__nav" aria-label="Farm sections">
+        <a href="{{ url_for('dashboard_page') }}"
+           class="side-link {% if request.url.path == '/dashboard' %}is-active{% endif %}">
+            <i class="bi bi-speedometer2"></i>
+            <span>Dashboard</span>
+        </a>
+        <a href="{{ url_for('animals_page') }}"
+           class="side-link {% if request.url.path.startswith('/animals') %}is-active{% endif %}">
+            <i class="bi bi-piggy-bank"></i>
+            <span>Animals</span>
+        </a>
+        <a href="{{ url_for('financials_page') }}"
+           class="side-link {% if request.url.path.startswith('/financials') %}is-active{% endif %}">
+            <i class="bi bi-cash-coin"></i>
+            <span>Financials</span>
+        </a>
+        {#
+        -- This is where I'll be exporting reports in pdf form
+        <a href="#" class="side-link">
+            <i class="bi bi-graph-up"></i>
+            <span>Reports</span>
+        </a>
 
+        -- Keep track of farrowing schedules
+        <a href="#" class="side-link">
+            <i class="bi bi-calendar-heart"></i>
+            <span>Farrowing</span>
+        </a>
+        #}
+        <a href="{{ url_for('account_page') }}"
+           class="side-link {% if request.url.path.startswith('/auth/account') %}is-active{% endif %}">
+            <i class="bi bi-sliders2"></i>
+            <span>Settings</span>
+        </a>
 
-            -- Keep track of farrowing schedules
-            <li class="nav-item">
-                <a href="#" class="nav-link d-flex align-items-center gap-2">
-                    <i class="bi bi-graph-up"></i>
-                    <span>Farrowing</span>
-                </a>
-            </li>
-            #}
-            <li class="nav-item">
-                <a href="{{ url_for("account_page") }}" class="nav-link d-flex align-items-center gap-2">
-                    <i class="bi bi-sliders2"></i>
-                    <span>Settings</span>
-                </a>
-            </li>
+        {% if current_user.is_admin %}
+        <a href="{{ url_for('users_page') }}"
+           class="side-link {% if request.url.path.startswith('/admin/users') %}is-active{% endif %}">
+            <i class="bi bi-people-fill"></i>
+            <span>Users</span>
+        </a>
+        {% endif %}
+    </nav>
 
-            {% if current_user.is_admin %}
-                <li class="nav-item">
-                    <a href="{{ url_for("users_page") }}" class="nav-link d-flex align-items-center gap-2 {% if request.url.path.startswith('/users') %}active{% endif %}">
-                        <i class="bi bi-people-fill fs-5"></i>
-                        <span>Users</span>
-                    </a>
-                </li>
-            {% endif %}
-            {% endif %}
-        </ul>
+    <div class="app-sidebar__foot">
+        <div class="app-sidebar__tip">
+            <p class="flex items-start gap-2">
+                <i class="bi bi-lightbulb mt-0.5" style="color: var(--hog-hay)"></i>
+                <span>Weigh a few finishers every week. The trends tell you more than any single number.</span>
+            </p>
+        </div>
+
+        <div class="mt-3 flex items-center gap-2">
+            <a href="{{ url_for('account_page') }}" class="side-profile flex-1 min-w-0">
+                <img src="{{ current_user.image_path }}" alt="{{ current_user.username }}">
+                <div class="min-w-0">
+                    <strong>{{ current_user.username }}</strong>
+                </div>
+            </a>
+            <form action="{{ url_for('logout') }}" method="POST">
+                <button type="submit" class="btn btn--ghost btn--icon" title="Sign out" aria-label="Sign out">
+                    <i class="bi bi-box-arrow-right"></i>
+                </button>
+            </form>
+        </div>
     </div>
+    {% endif %}
 </aside>

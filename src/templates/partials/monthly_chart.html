@@ -1,16 +1,18 @@
 {#
-    revenue vs expenses per month, drawn with plain CSS bars.
+    Revenue vs expenses per month, drawn with plain CSS bars.
 
-    deliberately no charting library: the data set is a dozen points, so a
-    dependency plus a canvas render would cost more than it saves. the bars are
+    Deliberately no charting library: the data set is a dozen points, so a
+    dependency plus a canvas render would cost more than it saves. The bars are
     scaled against "monthly_peak" (the largest single value in the series) so
     the two bars in each month share a baseline and stay comparable.
 
-    each bar carries a title tooltip with the exact figures, since a bar length
+    Each bar carries a title tooltip with the exact figures, since a bar length
     cannot convey cents.
 #}
-<div class="monthly-chart">
+<div class="monthly-chart" role="img" aria-label="Revenue and expenses over the last twelve months">
     {% for point in monthly %}
+    {% set net = point.net %}
+    {% set net_abs = net | abs %}
     <div class="month-col">
         <div class="month-bars">
             <div class="month-bar-track">
@@ -24,8 +26,8 @@
                      title="Expenses {{ point.expenses | money }}"></div>
             </div>
         </div>
-        <div class="month-net {{ 'positive' if point.net >= 0 else 'negative' }}">
-            {{ point.net | signed_money }}
+        <div class="month-net {{ 'positive' if net >= 0 else 'negative' }}" title="Net {{ net | signed_money }}">
+            {{ '+' if net >= 0 else '-' }}{% if net_abs >= 1000 %}{{ (net_abs / 1000) | round(0) | int }}k{% else %}{{ net_abs | round(0) | int }}{% endif %}
         </div>
         <div class="month-label">{{ point.short_label }}</div>
         <div class="month-year">{{ point.year }}</div>
@@ -33,8 +35,8 @@
     {% endfor %}
 </div>
 
-<div class="chart-legend small text-muted mt-3">
+<div class="chart-legend mt-3">
     <span><i class="legend-swatch revenue"></i> Revenue</span>
     <span><i class="legend-swatch expense"></i> Expenses</span>
-    <span class="ms-2">net shown under each month</span>
+    <span>Net shown under each month</span>
 </div>

@@ -6,33 +6,32 @@
         {{ title }} &middot; Hogwarts Farm
     {% else %}
         Hogwarts Farm
-    {% endif%}
+    {% endif %}
 {% endblock title %}
 
 {% block content %}
-
-<div class="page-head mb-4">
+<div class="page-head mb-6">
     <div>
-        <h1 class="h3 fw-bold mb-1">Farm Dashboard</h1>
-        <p class="text-muted mb-0">
+        <span class="eyebrow"><i class="bi bi-speedometer2"></i> Farm overview</span>
+        <h1 class="mt-2 text-3xl font-semibold sm:text-4xl">Farm Dashboard</h1>
+        <p class="mt-1 text-muted">
             Welcome back, {{ current_user.username }}. Here is where the venture stands.
         </p>
     </div>
-    <div class="d-flex gap-2">
-        <a href="{{ url_for("financials_page") }}" class="btn btn-primary">
+    <div class="flex flex-wrap gap-2">
+        <a href="{{ url_for('financials_page') }}" class="btn btn--primary">
             <i class="bi bi-plus-lg"></i> Record money
         </a>
-        <a href="{{ url_for("animals_page") }}" class="btn btn-outline-secondary">
+        <a href="{{ url_for('animals_page') }}" class="btn btn--outline">
             <i class="bi bi-piggy-bank"></i> Herd
         </a>
     </div>
 </div>
 
-{# ---------------------------------------------------------------- #
-   headline money. the sign is spelled out, not just coloured, so the
-   profit/loss reading does not depend on being able to see red or green.
-#}
-<div class="row g-3 mb-4">
+{# ---------------------------------------------------------------- headline money
+   The sign is spelled out, not just coloured, so the profit/loss reading does
+   not depend on being able to see red or green. #}
+<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
     {{ kpi(
         summary.label ~ " (all time)",
         summary.net_profit | signed_money,
@@ -64,172 +63,158 @@
 </div>
 
 {# this month vs this year - the short horizons you actually steer by #}
-<div class="row g-3 mb-4">
-    <div class="col-lg-6">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <h6 class="text-uppercase small fw-semibold mb-3">
-                    <i class="bi bi-calendar-month"></i> This month ({{month}})
-                </h6>
-                <div class="d-flex justify-content-between">
-                    <div>
-                        <div class="small text-muted">In</div>
-                        <div class="fs-5 fw-bold text-success">{{ month_revenue | money }}</div>
-                    </div>
-                    <div>
-                        <div class="small text-muted">Out</div>
-                        <div class="fs-5 fw-bold text-danger">{{ month_expenses | money }}</div>
-                    </div>
-                    <div class="text-end">
-                        <div class="small text-muted">Net</div>
-                        <div class="fs-5 fw-bold {{ 'text-success' if month_net >= 0 else 'text-danger' }}">
-                            {{ month_net | signed_money }}
-                        </div>
-                    </div>
-                </div>
+<div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div class="card p-5" data-reveal>
+        <h2 class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.12em] text-muted">
+            <i class="bi bi-calendar-month text-forest-500"></i> This month ({{ month }})
+        </h2>
+        <div class="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-3">
+            <div class="flex items-baseline justify-between gap-3 xl:block">
+                <p class="text-xs font-semibold text-muted">In</p>
+                <p class="font-display text-lg font-semibold text-profit xl:mt-1 xl:text-xl">{{ month_revenue | money }}</p>
+            </div>
+            <div class="flex items-baseline justify-between gap-3 xl:block">
+                <p class="text-xs font-semibold text-muted">Out</p>
+                <p class="font-display text-lg font-semibold text-loss xl:mt-1 xl:text-xl">{{ month_expenses | money }}</p>
+            </div>
+            <div class="flex items-baseline justify-between gap-3 xl:block xl:text-right">
+                <p class="text-xs font-semibold text-muted">Net</p>
+                <p class="font-display text-lg font-semibold xl:mt-1 xl:text-xl {{ 'text-profit' if month_net >= 0 else 'text-loss' }}">
+                    {{ month_net | signed_money }}
+                </p>
+            </div>
+        </div>
 
-                <hr class="my-3">
+        <div class="divider my-5"></div>
 
-                <h6 class="text-uppercase small fw-semibold mb-3">
-                    <i class="bi bi-calendar-month"></i> This Year ({{today.year}})
-                </h6>
-                <div class="d-flex justify-content-between">
-                    <div>
-                        <div class="small text-muted">In</div>
-                        <div class="fs-5 fw-bold text-success">{{ year_summary.total_revenue | money }}</div>
-                    </div>
-                    <div>
-                        <div class="small text-muted">Out</div>
-                        <div class="fs-5 fw-bold text-danger">{{ year_summary.total_expenses | money }}</div>
-                    </div>
-                    <div class="text-end">
-                        <div class="small text-muted">Net</div>
-                        <div class="fs-5 fw-bold {{ 'text-success' if year_summary.net_profit >= 0 else 'text-danger' }}">
-                            {{ year_summary.net_profit | signed_money }}
-                        </div>
-                    </div>
-                </div>
+        <h2 class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.12em] text-muted">
+            <i class="bi bi-calendar-range text-forest-500"></i> This year ({{ today.year }})
+        </h2>
+        <div class="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-3">
+            <div class="flex items-baseline justify-between gap-3 xl:block">
+                <p class="text-xs font-semibold text-muted">In</p>
+                <p class="font-display text-lg font-semibold text-profit xl:mt-1 xl:text-xl">{{ year_summary.total_revenue | money }}</p>
+            </div>
+            <div class="flex items-baseline justify-between gap-3 xl:block">
+                <p class="text-xs font-semibold text-muted">Out</p>
+                <p class="font-display text-lg font-semibold text-loss xl:mt-1 xl:text-xl">{{ year_summary.total_expenses | money }}</p>
+            </div>
+            <div class="flex items-baseline justify-between gap-3 xl:block xl:text-right">
+                <p class="text-xs font-semibold text-muted">Net</p>
+                <p class="font-display text-lg font-semibold xl:mt-1 xl:text-xl {{ 'text-profit' if year_summary.net_profit >= 0 else 'text-loss' }}">
+                    {{ year_summary.net_profit | signed_money }}
+                </p>
             </div>
         </div>
     </div>
 
-    <div class="col-lg-6">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <h6 class="text-uppercase small text-muted fw-semibold mb-3">
-                    <i class="bi bi-clipboard-data"></i> Herd status
-                </h6>
-                <div class="row text-center g-2">
-                    {% for status in status_counts %}
-                    <div class="col">
-                        <div class="fs-4 fw-bold status-{{ status.name | lower }}">{{ status_counts[status] }}</div>
-                        <div class="small text-muted">{{ status.label }}</div>
-                    </div>
-                    {% endfor %}
-                </div>
-                <hr class="my-3">
-                <a href="{{ url_for("animals_page") }}" class="btn btn-sm btn-outline-primary w-100">
-                    <i class="bi bi-list-ul"></i> Manage the herd
-                </a>
+    <div class="card p-5" data-reveal>
+        <h2 class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.12em] text-muted">
+            <i class="bi bi-clipboard-data text-forest-500"></i> Herd status
+        </h2>
+        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {% for status in status_counts %}
+            <div class="rounded-2xl bg-cream-50 px-3 py-3 text-center">
+                <p class="font-display text-2xl font-semibold status-{{ status.name | lower }}">{{ status_counts[status] }}</p>
+                <p class="mt-1 text-[0.68rem] font-bold uppercase tracking-wide text-muted">{{ status.label }}</p>
             </div>
+            {% endfor %}
         </div>
+        <div class="divider my-5"></div>
+        <a href="{{ url_for('animals_page') }}" class="btn btn--outline btn--sm btn--block">
+            <i class="bi bi-list-ul"></i> Manage the herd
+        </a>
     </div>
 </div>
 
-<div class="row g-3">
-    {# ------------------------------------------------- monthly chart #}
-    <div class="col-lg-7">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="mb-0 fw-bold"><i class="bi bi-bar-chart-line text-primary"></i> Last 12 months</h5>
-                    <span class="small text-muted">Revenue vs expenses</span>
-                </div>
-                {% include "partials/monthly_chart.html" %}
-            </div>
+<div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+    {# ------------------------------------------------------- monthly chart #}
+    <div class="card p-5 lg:col-span-7" data-reveal>
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="flex items-center gap-2 text-base font-extrabold text-forest-900">
+                <i class="bi bi-bar-chart-line text-forest-500"></i> Last 12 months
+            </h2>
+            <span class="text-xs font-semibold text-muted">Revenue vs expenses</span>
         </div>
+        {% include "partials/monthly_chart.html" %}
     </div>
 
-    {# --------------------------------------- expense category breakdown #}
-    <div class="col-lg-5">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <h5 class="mb-3 fw-bold"><i class="bi bi-pie-chart text-danger"></i> Where the money goes</h5>
-                {% set non_zero = expense_breakdown | selectattr('total', 'gt', 0) | list %}
-                {% if non_zero %}
-                    {% set max_total = non_zero[0].total %}
-                    {% for item in non_zero %}
-                        {{ bar_row(item, max_total, 'expense') }}
-                    {% endfor %}
+    {# ------------------------------------- expense category breakdown #}
+    <div class="card p-5 lg:col-span-5" data-reveal>
+        <h2 class="mb-4 flex items-center gap-2 text-base font-extrabold text-forest-900">
+            <i class="bi bi-pie-chart text-barn-500"></i> Where the money goes
+        </h2>
+        {% set non_zero = expense_breakdown | selectattr('total', 'gt', 0) | list %}
+        {% if non_zero %}
+            {% set max_total = non_zero[0].total %}
+            {% for item in non_zero %}
+                {{ bar_row(item, max_total, 'expense') }}
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <i class="bi bi-info-circle"></i>
+                <p class="text-sm">
+                    No expenses recorded yet. Head to
+                    <a class="font-bold text-forest-700 underline underline-offset-4" href="{{ url_for('financials_page') }}">Financials</a>
+                    to log your first one.
+                </p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+{# -------------------------------------------------------- recent activity #}
+<div class="card mt-4 p-5" data-reveal>
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="flex items-center gap-2 text-base font-extrabold text-forest-900">
+            <i class="bi bi-clock-history text-forest-500"></i> Recent activity
+        </h2>
+        <a href="{{ url_for('financials_page') }}" class="btn btn--outline btn--sm">View all</a>
+    </div>
+
+    <div class="table-shell">
+        <table class="data-table data-table--compact">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Detail</th>
+                    <th class="num">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in transactions %}
+                <tr>
+                    <td class="whitespace-nowrap">{{ t.date }}</td>
+                    <td>
+                        {% if t.kind == 'revenue' %}
+                        <span class="badge badge--success"><i class="bi bi-arrow-up-right"></i> Revenue</span>
+                        {% else %}
+                        <span class="badge badge--danger"><i class="bi bi-arrow-down-right"></i> Expense</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="font-bold text-forest-900">{{ t.label }}</span>
+                        {% if t.counterparty %}
+                        <span class="text-xs text-muted">&middot; {{ t.counterparty }}</span>
+                        {% endif %}
+                        {% if t.description %}
+                        <div class="text-xs text-muted">{{ t.description }}</div>
+                        {% endif %}
+                    </td>
+                    <td class="num font-bold {{ 'text-profit' if t.kind == 'revenue' else 'text-loss' }}">
+                        {{ t.signed_amount | signed_money }}
+                    </td>
+                </tr>
                 {% else %}
-                    <p class="text-muted mb-0">
-                        <i class="bi bi-info-circle"></i> No expenses recorded yet. Head to
-                        <a href="{{ url_for("financials_page") }}">Financials</a> to log your first one.
-                    </p>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-
-    {# ------------------------------------------------- recent activity #}
-    <div class="col-12">
-        <div class="card border-0 shadow-sm">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="mb-0 fw-bold"><i class="bi bi-clock-history text-primary"></i> Recent activity</h5>
-                    <a href="{{ url_for("financials_page") }}" class="btn btn-sm btn-outline-secondary">View all</a>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Date</th>
-                                <th>Type</th>
-                                <th>Detail</th>
-                                <th class="text-end">Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for t in transactions %}
-                            <tr>
-                                <td class="text-nowrap">{{ t.date }}</td>
-                                <td>
-                                    {% if t.kind == 'revenue' %}
-                                    <span class="badge bg-success-subtle text-success-emphasis">
-                                        <i class="bi bi-arrow-up-right"></i> Revenue
-                                    </span>
-                                    {% else %}
-                                    <span class="badge bg-danger-subtle text-danger-emphasis">
-                                        <i class="bi bi-arrow-down-right"></i> Expense
-                                    </span>
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    <span class="fw-semibold">{{ t.label }}</span>
-                                    {% if t.counterparty %}
-                                    <span class="text-muted small">&middot; {{ t.counterparty }}</span>
-                                    {% endif %}
-                                    {% if t.description %}
-                                    <div class="small text-muted">{{ t.description }}</div>
-                                    {% endif %}
-                                </td>
-                                <td class="text-end fw-bold {{ 'text-success' if t.kind == 'revenue' else 'text-danger' }}">
-                                    {{ t.signed_amount | signed_money }}
-                                </td>
-                            </tr>
-                            {% else %}
-                            <tr>
-                                <td colspan="4" class="text-center py-4 text-muted">
-                                    Nothing recorded yet. Add an expense or a sale to get started.
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
+                <tr>
+                    <td colspan="4" class="py-8 text-center text-muted">
+                        Nothing recorded yet. Add an expense or a sale to get started.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
 </div>
-
 {% endblock %}
