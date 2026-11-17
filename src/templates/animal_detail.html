@@ -282,7 +282,6 @@
         <form action="{{ url_for('update_animal', animal_id=animal.id) }}" method="POST">
             <div class="modal__header">
                 <div>
-                    <span class="eyebrow"><i class="bi bi-pencil"></i> Update record</span>
                     <h2 class="modal__title mt-2" id="editAnimalModalLabel">Edit {{ animal.tag_number }}</h2>
                 </div>
                 <button type="button" class="modal__close" data-modal-close aria-label="Close">
@@ -307,7 +306,6 @@
         <form action="{{ url_for('add_weight_log', animal_id=animal.id) }}" method="POST">
             <div class="modal__header">
                 <div>
-                    <span class="eyebrow"><i class="bi bi-speedometer"></i> Growth check</span>
                     <h2 class="modal__title mt-2" id="addWeightModalLabel">Log a Weighing</h2>
                 </div>
                 <button type="button" class="modal__close" data-modal-close aria-label="Close">
@@ -346,7 +344,6 @@
     <div class="modal__dialog">
         <div class="modal__header">
             <div>
-                <span class="eyebrow"><i class="bi bi-exclamation-triangle"></i> Check twice</span>
                 <h2 class="modal__title mt-2 text-loss" id="deleteWeightModalLabel{{ entry.log.id }}">Confirm Deletion</h2>
             </div>
             <button type="button" class="modal__close" data-modal-close aria-label="Close">
@@ -375,7 +372,6 @@
     <div class="modal__dialog">
         <div class="modal__header">
             <div>
-                <span class="eyebrow"><i class="bi bi-exclamation-triangle"></i> Check twice</span>
                 <h2 class="modal__title mt-2 text-loss" id="deleteModalLabel{{ animal.id }}">Confirm Deletion</h2>
             </div>
             <button type="button" class="modal__close" data-modal-close aria-label="Close">
@@ -404,7 +400,6 @@
         <form action="{{ url_for('upload_animal_image', animal_id=animal.id) }}" method="POST" enctype="multipart/form-data">
             <div class="modal__header">
                 <div>
-                    <span class="eyebrow"><i class="bi bi-upload"></i> Photos</span>
                     <h2 class="modal__title mt-2" id="uploadImageModalLabel">Upload Animal Image</h2>
                 </div>
                 <button type="button" class="modal__close" data-modal-close aria-label="Close">
@@ -431,7 +426,7 @@
     <div class="modal__dialog modal__dialog--xl">
         <div class="modal__header">
             <div>
-                <span class="eyebrow"><i class="bi bi-images"></i> {{ images | length }} image{{ 's' if images | length != 1 else '' }}</span>
+                <!-- <span class="eyebrow"><i class="bi bi-images"></i> {{ images | length }} image{{ 's' if images | length != 1 else '' }}</span> -->
                 <h2 class="modal__title mt-2" id="galleryModalLabel">Animal Image Gallery</h2>
             </div>
             <button type="button" class="modal__close" data-modal-close aria-label="Close">

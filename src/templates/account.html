@@ -125,7 +125,6 @@
         <form action="{{ url_for('delete_account', user_id=current_user.id) }}" method="POST">
             <div class="modal__header">
                 <div>
-                    <span class="badge badge--danger">Irreversible</span>
                     <h2 class="modal__title mt-2 text-loss" id="deleteAccountModalLabel">Delete Account?</h2>
                 </div>
                 <button type="button" class="modal__close" data-modal-close aria-label="Close">

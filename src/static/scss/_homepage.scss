@@ -470,6 +470,7 @@
 
 .about-visual {
   position: relative;
+  width: 100%;
   min-height: 30rem;
 }
 
@@ -931,6 +932,16 @@
   }
 }
 
+// The about layout is single-column below Tailwind's lg breakpoint, so cap and
+// centre the visual there to keep the crop portrait rather than full-bleed.
+@media (max-width: 1023.98px) {
+  .about-visual {
+    max-width: 32rem;
+    min-height: 25rem;
+    margin-inline: auto;
+  }
+}
+
 @media (max-width: 900px) {
   .hero {
     padding-block: 2.5rem 4.5rem;
@@ -951,12 +962,6 @@
     &__floating--profit {
       right: -0.5rem;
     }
-  }
-
-  .about-visual {
-    max-width: 32rem;
-    min-height: 25rem;
-    margin-inline: auto;
   }
 }
 

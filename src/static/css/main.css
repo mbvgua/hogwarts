@@ -975,7 +975,7 @@ h6 {
 
 .modal__title {
   font-family: "Fraunces", ui-serif, Georgia, serif;
-  font-size: 1.25rem;
+  font-size: 1.8rem;
   font-weight: 600;
 }
 
@@ -1263,7 +1263,7 @@ h6 {
     padding: 0.6rem;
   }
   .modal__title {
-    font-size: 1.1rem;
+    font-size: 1.5rem;
   }
   .modal__header {
     padding: 1rem 1.1rem;
@@ -1871,7 +1871,6 @@ h6 {
 }
 .footer__made i {
   color: #e9b949;
-  animation: pulse-dot 3.5s ease-out infinite;
 }
 
 .site-footer--app {
@@ -2502,6 +2501,7 @@ h6 {
 
 .about-visual {
   position: relative;
+  width: 100%;
   min-height: 30rem;
 }
 
@@ -2902,6 +2902,13 @@ h6 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+@media (max-width: 1023.98px) {
+  .about-visual {
+    max-width: 32rem;
+    min-height: 25rem;
+    margin-inline: auto;
+  }
+}
 @media (max-width: 900px) {
   .hero {
     padding-block: 2.5rem 4.5rem;
@@ -2918,11 +2925,6 @@ h6 {
   }
   .hero__floating--profit {
     right: -0.5rem;
-  }
-  .about-visual {
-    max-width: 32rem;
-    min-height: 25rem;
-    margin-inline: auto;
   }
 }
 @media (max-width: 760px) {
