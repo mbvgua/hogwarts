@@ -52,12 +52,6 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     only - it will not alter an existing table, so a schema change needs either
     a fresh database or a migration tool.
     """
-
-    # startup
-
-    # causes startup error in vercel
-    # settings.media_dir.mkdir(parents=True, exist_ok=True)
-
     yield
 
     # shutdown

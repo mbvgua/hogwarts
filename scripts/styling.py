@@ -1,110 +1,119 @@
 #!/usr/bin/env python3
 """
-compile src/static/scss/*.scss into src/static/css/*.css.
+compile the application's SCSS into src/static/css/main.css.
 
-libsass is used rather than dart-sass because it is a pure wheel with no
-platform binary, which keeps "pip install -r requirements.txt" sufficient on
-every machine.
+The project uses the Dart Sass binary installed globally (via pnpm), not the
+libsass Python wheel. The entrypoint is src/static/scss/main.scss, which imports
+the partials for components, pages and motion.
 
 usage:
     python -m scripts.styling            # compile once
-    python -m scripts.styling --watch    # recompile on change (needs watchdog-less polling)
+    python -m scripts.styling --watch    # rebuild on change (Ctrl-C to stop)
 
-the compiled CSS is committed to the repository on purpose, so a fresh clone
+The compiled CSS is committed to the repository on purpose, so a fresh clone
 runs without needing this script at all.
+
+If Sass is missing, install it globally:
+    pnpm add -g sass
 """
 
 import argparse
+import shutil
+import subprocess
 import sys
-import time
 from pathlib import Path
 
-try:
-    import sass
-except ImportError:  # pragma: no cover - developer convenience only
-    print(
-        "libsass is not installed. Run:\n" "    pip install libsass\n",
-        file=sys.stderr,
-    )
-    raise SystemExit(1)
-
 ROOT = Path(__file__).resolve().parent.parent
-SCSS_DIR = ROOT / "static" / "scss"
-CSS_DIR = ROOT / "static" / "css"
+SCSS_ENTRY = ROOT / "src" / "static" / "scss" / "main.scss"
+CSS_TARGET = ROOT / "src" / "static" / "css" / "main.css"
+
+# pnpm's global bin directory is not always on PATH (for example in a fresh
+# shell before `pnpm setup` has been sourced), so fall back to its usual spot.
+SASS_FALLBACKS = (
+    Path.home() / ".local" / "share" / "pnpm" / "sass",
+    Path.home() / ".local" / "bin" / "sass",
+)
 
 
-def compile_all(watch: bool = False) -> int:
-    """compile every .scss file. returns a process exit code."""
+def find_sass() -> str | None:
+    found = shutil.which("sass")
+    if found:
+        return found
 
-    SCSS_DIR.mkdir(parents=True, exist_ok=True)
-    CSS_DIR.mkdir(parents=True, exist_ok=True)
+    for candidate in SASS_FALLBACKS:
+        if candidate.is_file():
+            return str(candidate)
 
-    sources = sorted(SCSS_DIR.rglob("*.scss"))
-    if not sources:
-        print(f"no .scss files found in {SCSS_DIR}", file=sys.stderr)
+    return None
+
+
+def compile_once(sass: str) -> int:
+    CSS_TARGET.parent.mkdir(parents=True, exist_ok=True)
+
+    if not SCSS_ENTRY.is_file():
+        print(f"scss entrypoint not found: {SCSS_ENTRY}", file=sys.stderr)
         return 1
 
-    failed = False
+    command = [
+        sass,
+        str(SCSS_ENTRY),
+        str(CSS_TARGET),
+        "--no-source-map",
+        "--style=compressed",
+    ]
 
-    for source in sources:
-        # main.scss compiles to main.css; a partial (leading underscore) is
-        # imported by another file and is not emitted on its own
-        if source.name.startswith("_"):
-            continue
+    result = subprocess.run(command, cwd=ROOT)
+    if result.returncode == 0:
+        size = CSS_TARGET.stat().st_size if CSS_TARGET.exists() else 0
+        print(f"[ok]   {SCSS_ENTRY.relative_to(ROOT)} -> {CSS_TARGET.relative_to(ROOT)} ({size:,} bytes)")
+    else:
+        print("[FAIL] sass returned a non-zero exit code", file=sys.stderr)
 
-        relative = source.relative_to(SCSS_DIR)
-        target = (CSS_DIR / relative).with_suffix(".css")
+    return result.returncode
 
-        try:
-            css = sass.compile(
-                filename=str(source),
-                output_style="compressed",
-            )
-        except sass.CompileError as exc:
-            print(f"[FAIL] {relative}\n{exc}", file=sys.stderr)
-            failed = True
-            continue
 
-        target.write_text(css, encoding="utf-8")
-        print(f"[ok]   {relative} -> {target.relative_to(ROOT)} ({len(css):,} bytes)")
+def watch(sass: str) -> int:
+    CSS_TARGET.parent.mkdir(parents=True, exist_ok=True)
 
-    if watch and not failed:
-        print("\nwatching for changes, ctrl-c to stop")
-        _watch(sources)
-    elif failed:
+    if not SCSS_ENTRY.is_file():
+        print(f"scss entrypoint not found: {SCSS_ENTRY}", file=sys.stderr)
         return 1
 
-    return 0
-
-
-def _watch(sources: list[Path]) -> None:
-    """
-    poll mtimes rather than depend on a file-watching package, which keeps the
-    dependency list to libsass alone.
-    """
-
-    stamps = {p: p.stat().st_mtime for p in sources}
+    print(f"watching {SCSS_ENTRY.relative_to(ROOT)}, Ctrl-C to stop")
+    command = [
+        sass,
+        "--no-source-map",
+        "--style=compressed",
+        "--watch",
+        f"{SCSS_ENTRY}:{CSS_TARGET}",
+    ]
 
     try:
-        while True:
-            time.sleep(1)
-            changed = [
-                p for p in sources if p.exists() and stamps.get(p) != p.stat().st_mtime
-            ]
-            if changed:
-                for path in changed:
-                    stamps[path] = path.stat().st_mtime
-                print(f"\nchange detected in {', '.join(p.name for p in changed)}")
-                compile_all()
+        return subprocess.run(command, cwd=ROOT).returncode
     except KeyboardInterrupt:
         print("\nstopped")
+        return 0
 
 
-if __name__ == "__main__":
+def main() -> int:
     parser = argparse.ArgumentParser(description="compile the SCSS stylesheets")
     parser.add_argument(
-        "--watch", action="store_true", help="recompile whenever a file changes"
+        "--watch", action="store_true", help="rebuild whenever a file changes"
     )
     args = parser.parse_args()
 
-    raise SystemExit(compile_all(watch=args.watch))
+    sass = find_sass()
+    if not sass:
+        print(
+            "Dart Sass was not found on PATH.\n"
+            "Install it globally with:\n"
+            "    pnpm add -g sass\n",
+            file=sys.stderr,
+        )
+        return 1
+
+    return watch(sass) if args.watch else compile_once(sass)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,1022 @@
+// ------------------------------------------------------------------ homepage
+// A warm, editorial landing page: a photographic hero with floating farm
+// metrics, a moving ticker, feature cards, a four-step process and a closing
+// call to action.
+
+.section {
+  position: relative;
+  padding-block: clamp(4rem, 9vw, 7rem);
+
+  &--white {
+    background: $white;
+  }
+
+  &--cream {
+    background: $cream-100;
+  }
+
+  &--sage {
+    background:
+      radial-gradient(circle at 90% 10%, rgba($sage-200, 0.5), transparent 32%),
+      $cream-50;
+  }
+}
+
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: clamp(1.5rem, 5vw, 3.5rem);
+  margin-bottom: clamp(2rem, 4.5vw, 3.5rem);
+
+  >div:first-child {
+    max-width: 46rem;
+  }
+
+  &--center {
+    display: block;
+    max-width: 46rem;
+    margin-inline: auto;
+    text-align: center;
+  }
+}
+
+.section-title {
+  margin-top: 0.85rem;
+  font-size: clamp(2rem, 4vw, 3.1rem);
+  text-wrap: balance;
+}
+
+.section-lead {
+  max-width: 34rem;
+  color: $muted;
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.section-head--center .section-lead {
+  margin: 1rem auto 0;
+}
+
+// ---------------------------------------------------------------------- hero
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(4rem, 8vw, 6.5rem);
+  background:
+    radial-gradient(circle at 8% 18%, rgba($blush-200, 0.6), transparent 27%),
+    radial-gradient(circle at 88% 6%, rgba($hay-300, 0.45), transparent 24%),
+    radial-gradient(circle at 72% 82%, rgba($sage-200, 0.55), transparent 28%),
+    $cream-100;
+
+  &__bubbles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  &__grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.02fr 0.98fr;
+    gap: clamp(2.5rem, 6vw, 5rem);
+    align-items: center;
+  }
+
+  &__copy {
+    position: relative;
+    z-index: 2;
+  }
+
+  &__title {
+    max-width: 40rem;
+    margin-top: 1.1rem;
+    font-size: clamp(2.7rem, 5.8vw, 4.75rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  &__body {
+    max-width: 32rem;
+    margin-top: 1.25rem;
+    color: $muted;
+    font-size: clamp(1rem, 1.6vw, 1.1rem);
+    line-height: 1.75;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.8rem;
+    margin-top: 1.75rem;
+  }
+
+  &__trust {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.1rem;
+    margin-top: 2rem;
+  }
+
+  &__avatars {
+    display: flex;
+    align-items: center;
+
+    img {
+      width: 2.5rem;
+      height: 2.5rem;
+      border: 2px solid $cream-100;
+      border-radius: 50%;
+      object-fit: cover;
+      box-shadow: $shadow-sm;
+
+      +img {
+        margin-left: -0.75rem;
+      }
+    }
+  }
+
+  &__avatars-more {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-left: -0.75rem;
+    border: 2px solid $cream-100;
+    border-radius: 50%;
+    background: $forest-900;
+    color: $white;
+    font-size: 0.62rem;
+    font-weight: 800;
+  }
+
+  &__rating {
+    p {
+      margin-top: 0.12rem;
+      color: $muted;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+  }
+
+  &__visual {
+    position: relative;
+    z-index: 1;
+  }
+
+  &__image-wrap {
+    position: relative;
+    padding: 0.9rem;
+  }
+
+  &__image-backdrop {
+    position: absolute;
+    inset: 0;
+    border-radius: 46% 54% 55% 45% / 44% 42% 58% 56%;
+    background: linear-gradient(145deg, rgba($blush-300, 0.75), rgba($hay-300, 0.68));
+    animation: float 10s $ease infinite;
+  }
+
+  &__image {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 5 / 5.8;
+    border: 6px solid $white;
+    border-radius: 2.75rem 1.2rem 2.75rem 1.2rem;
+    object-fit: cover;
+    object-position: center 35%;
+    box-shadow: $shadow-lift;
+  }
+
+  &__floating {
+    position: absolute;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid $border;
+    border-radius: $radius-md;
+    background: rgba($white, 0.94);
+    box-shadow: $shadow-soft;
+    backdrop-filter: blur(8px);
+
+    strong,
+    span {
+      display: block;
+      line-height: 1.3;
+    }
+
+    strong {
+      color: $forest-900;
+      font-size: 0.78rem;
+    }
+
+    span {
+      color: $muted;
+      font-size: 0.66rem;
+    }
+
+    &--herd {
+      top: 17%;
+      left: -1.6rem;
+      animation: bob 6.5s $ease infinite;
+    }
+
+    &--profit {
+      right: -1.2rem;
+      bottom: 21%;
+      animation: bob 7.5s $ease infinite 0.6s;
+    }
+  }
+
+  &__floating-icon {
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: $radius-sm;
+    background: $forest-50;
+    color: $forest-700;
+
+    &--blush {
+      background: $blush-100;
+      color: $blush-600;
+    }
+
+    &--hay {
+      background: $hay-100;
+      color: $hay-700;
+    }
+  }
+
+  &__sticker {
+    position: absolute;
+    right: 1.4rem;
+    bottom: -1.4rem;
+    z-index: 2;
+    padding: 0.5rem 0.85rem;
+    border-radius: $radius-pill;
+    background: $hay-400;
+    color: $forest-950;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    box-shadow: $shadow-sm;
+    transform: rotate(-5deg);
+  }
+
+  &__seal {
+    position: absolute;
+    top: -0.5rem;
+    right: 0.4rem;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 6.8rem;
+    height: 6.8rem;
+    border-radius: 50%;
+    background: $forest-950;
+    color: $white;
+    box-shadow: $shadow-soft;
+    animation: bob 6s $ease infinite;
+  }
+
+  &__seal-text {
+    position: absolute;
+    inset: 0.35rem;
+    width: calc(100% - 0.7rem);
+    height: calc(100% - 0.7rem);
+    animation: spin-slow 22s linear infinite;
+
+    text {
+      fill: rgba($white, 0.72);
+      font-family: $font-sans;
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+  }
+
+  &__seal-center {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: rgba($blush-300, 0.22);
+    color: $blush-200;
+  }
+
+  &__mini-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 1.4rem;
+    margin-left: 0.9rem;
+    color: $muted;
+    font-size: 0.75rem;
+    font-weight: 600;
+
+    i {
+      color: $profit;
+    }
+  }
+}
+
+.highlight {
+  position: relative;
+  display: inline;
+  color: $forest-600;
+  font-style: italic;
+  font-weight: 500;
+  white-space: normal;
+}
+
+.highlight--underline {
+  background-image: linear-gradient(transparent 64%,
+      rgba($hay-400, 0.55) 64%,
+      rgba($hay-400, 0.55) 92%,
+      transparent 92%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.bubble {
+  position: absolute;
+  border: 1px solid rgba($forest-500, 0.14);
+  border-radius: 50%;
+  background: rgba($white, 0.42);
+  animation: float 8s $ease infinite;
+
+  &--1 {
+    top: 8%;
+    left: 3%;
+    width: 4rem;
+    height: 4rem;
+  }
+
+  &--2 {
+    top: 22%;
+    left: 46%;
+    width: 1.4rem;
+    height: 1.4rem;
+    background: rgba($hay-300, 0.55);
+    animation-delay: 1s;
+  }
+
+  &--3 {
+    top: 64%;
+    left: 6%;
+    width: 2.3rem;
+    height: 2.3rem;
+    background: rgba($sage-200, 0.55);
+    animation-delay: 0.5s;
+  }
+
+  &--4 {
+    top: 12%;
+    right: 40%;
+    width: 2.6rem;
+    height: 2.6rem;
+    animation-delay: 1.4s;
+  }
+
+  &--5 {
+    right: 3%;
+    bottom: 24%;
+    width: 4.6rem;
+    height: 4.6rem;
+    animation-delay: 0.8s;
+  }
+
+  &--6 {
+    right: 12%;
+    bottom: 6%;
+    width: 1.3rem;
+    height: 1.3rem;
+    background: rgba($blush-300, 0.6);
+    animation-delay: 2s;
+  }
+}
+
+// -------------------------------------------------------------------- ticker
+.ticker {
+  overflow: hidden;
+  padding-block: 0.8rem;
+  background: $forest-950;
+  color: $white;
+
+  &__track {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    width: max-content;
+    animation: marquee 34s linear infinite;
+
+    &:hover {
+      animation-play-state: paused;
+    }
+
+    >span {
+      color: rgba($white, 0.76);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+  }
+
+  &__star {
+    color: $hay-400;
+    font-size: 0.55rem;
+  }
+}
+
+// ---------------------------------------------------------------- about block
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  padding-top: 1.5rem;
+  margin-top: 1.6rem;
+  border-top: 1px solid $border;
+}
+
+.stat-tile {
+  .stat-value {
+    color: $forest-600;
+    font-family: $font-display;
+    font-size: clamp(1.8rem, 3vw, 2.4rem);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .stat-label {
+    margin-top: 0.35rem;
+    color: $muted;
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+}
+
+.about-visual {
+  position: relative;
+  min-height: 30rem;
+}
+
+.about-visual__image {
+  position: absolute;
+  inset: 0 8% 8% 0;
+  overflow: hidden;
+  border: 6px solid $white;
+  border-radius: 2rem 1rem 2rem 1rem;
+  box-shadow: $shadow-lift;
+  transform: rotate(-2deg);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.about-visual__card {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  width: min(16rem, 72%);
+  padding: 1rem;
+  border: 1px solid $border;
+  border-radius: $radius-md;
+  background: $white;
+  box-shadow: $shadow-soft;
+}
+
+.about-visual__sticker {
+  position: absolute;
+  top: 5%;
+  right: 2%;
+  z-index: 2;
+  padding: 0.45rem 0.8rem;
+  border-radius: $radius-pill;
+  background: $hay-400;
+  color: $forest-950;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(4deg);
+  box-shadow: $shadow-sm;
+}
+
+.about-panel {
+  padding: 1.6rem;
+  border: 1px solid $border;
+  border-radius: $radius-lg;
+  background: rgba($white, 0.82);
+  box-shadow: $shadow-sm;
+  backdrop-filter: blur(8px);
+}
+
+.check-list {
+  display: grid;
+  gap: 0.7rem;
+  margin-block: 1.25rem;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    color: $muted;
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  i {
+    flex: none;
+    width: 1.3rem;
+    height: 1.3rem;
+    margin-top: 0.1rem;
+    padding: 0.2rem;
+    border-radius: 999px;
+    background: $forest-50;
+    color: $forest-600;
+    font-size: 0.7rem;
+    text-align: center;
+  }
+}
+
+// ------------------------------------------------------------------ features
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 2.5vw, 1.6rem);
+}
+
+.feature-card {
+  height: 100%;
+  padding: clamp(1.4rem, 3vw, 1.9rem);
+  border: 1px solid $border;
+  border-radius: $radius-xl;
+  background: $white;
+  transition:
+    transform 0.4s $ease,
+    box-shadow 0.4s $ease,
+    border-color 0.4s $ease;
+
+  &:hover {
+    transform: translateY(-5px);
+    border-color: rgba($forest-500, 0.24);
+    box-shadow: $shadow-soft;
+  }
+
+  h3 {
+    margin-top: 1rem;
+    font-family: $font-sans;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    margin-top: 0.45rem;
+    color: $muted;
+    font-size: 0.87rem;
+    line-height: 1.65;
+  }
+}
+
+.feature-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 1.1rem;
+  background: linear-gradient(140deg, $forest-500, $forest-800);
+  color: $white;
+  font-size: 1.2rem;
+  box-shadow: 0 14px 28px -16px rgba($forest-800, 0.9);
+
+  &--hay {
+    background: linear-gradient(140deg, $hay-300, $hay-500);
+    color: $forest-950;
+    box-shadow: 0 14px 28px -16px rgba($hay-600, 0.85);
+  }
+
+  &--blush {
+    background: linear-gradient(140deg, $blush-300, $blush-500);
+    color: $white;
+    box-shadow: 0 14px 28px -16px rgba($blush-600, 0.85);
+  }
+
+  &--sage {
+    background: linear-gradient(140deg, $sage-300, $sage-500);
+    color: $white;
+    box-shadow: 0 14px 28px -16px rgba($sage-500, 0.85);
+  }
+}
+
+// ------------------------------------------------------------- how it works
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(1rem, 2.5vw, 1.6rem);
+}
+
+.step {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1.5rem, 3vw, 2rem);
+  border: 1px solid $border;
+  border-radius: $radius-xl;
+  background: $cream-50;
+  transition:
+    transform 0.4s $ease,
+    box-shadow 0.4s $ease,
+    background-color 0.4s $ease;
+
+  &:hover {
+    background: $white;
+    box-shadow: $shadow-soft;
+    transform: translateY(-5px);
+  }
+
+  &__number {
+    position: absolute;
+    top: 0.3rem;
+    right: 0.9rem;
+    color: rgba($forest-600, 0.1);
+    font-family: $font-display;
+    font-size: 5rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  &__icon {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    margin-bottom: 1rem;
+    border-radius: 1.1rem;
+    background: $white;
+    color: $forest-700;
+    border: 1px solid $border;
+    box-shadow: $shadow-sm;
+  }
+
+  h3 {
+    font-family: $font-sans;
+    font-size: 1rem;
+    font-weight: 800;
+  }
+
+  p {
+    margin-top: 0.45rem;
+    color: $muted;
+    font-size: 0.87rem;
+    line-height: 1.65;
+  }
+}
+
+.how-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+  margin-top: clamp(1.75rem, 4vw, 2.5rem);
+  padding: 0.95rem 1.2rem;
+  border: 1px dashed rgba($forest-600, 0.32);
+  border-radius: $radius-md;
+  background: $forest-50;
+
+  p {
+    flex: 1;
+    min-width: 12rem;
+    color: $forest-900;
+    font-size: 0.88rem;
+  }
+
+  &__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: $radius-pill;
+    background: $hay-400;
+    color: $forest-950;
+  }
+}
+
+// --------------------------------------------------------------------- FAQs
+.faq-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.faq-item {
+  border: 1px solid $border;
+  border-radius: $radius-md;
+  background: $white;
+  box-shadow: $shadow-sm;
+  transition:
+    border-color 0.3s $ease,
+    box-shadow 0.3s $ease;
+
+  &[open] {
+    border-color: rgba($forest-500, 0.4);
+    box-shadow: $shadow-soft;
+  }
+
+  &__summary {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1rem 1.15rem;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover {
+      background: rgba($forest-50, 0.55);
+    }
+  }
+
+  &[open] &__summary {
+    background: rgba($forest-50, 0.55);
+  }
+
+  &__number {
+    flex: none;
+    color: $forest-600;
+    font-family: $font-display;
+    font-size: 0.9rem;
+    font-style: italic;
+    font-weight: 600;
+  }
+
+  &__question {
+    flex: 1;
+    color: $forest-900;
+    font-size: 0.96rem;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  &__toggle {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: $radius-pill;
+    background: $forest-50;
+    color: $forest-700;
+    font-size: 0.8rem;
+    transition:
+      transform 0.35s $ease,
+      background-color 0.3s $ease,
+      color 0.3s $ease;
+  }
+
+  &[open] &__toggle {
+    background: $forest-600;
+    color: $white;
+    transform: rotate(45deg);
+  }
+
+  &__answer {
+    padding: 0 1.15rem 1.2rem;
+    animation: pop 0.3s $ease both;
+
+    p {
+      color: $muted;
+      font-size: 0.89rem;
+      line-height: 1.7;
+    }
+  }
+}
+
+// ----------------------------------------------------------------- CTA band
+.cta-band {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(2rem, 5vw, 3.5rem);
+  border-radius: $radius-xl;
+  background:
+    radial-gradient(circle at 88% 18%, rgba($hay-400, 0.25), transparent 32%),
+    radial-gradient(circle at 6% 88%, rgba($blush-300, 0.18), transparent 34%),
+    linear-gradient(115deg, $forest-950, $forest-800 58%, $forest-700);
+  color: $white;
+  box-shadow: $shadow-lift;
+
+  &__bubbles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+
+    span {
+      position: absolute;
+      border: 1px solid rgba($white, 0.16);
+      border-radius: 50%;
+
+      &:nth-child(1) {
+        top: -2rem;
+        left: 4%;
+        width: 8rem;
+        height: 8rem;
+      }
+
+      &:nth-child(2) {
+        bottom: -3rem;
+        left: 32%;
+        width: 10rem;
+        height: 10rem;
+      }
+
+      &:nth-child(3) {
+        top: 12%;
+        right: 6%;
+        width: 3rem;
+        height: 3rem;
+        background: rgba($white, 0.08);
+      }
+
+      &:nth-child(4) {
+        right: 26%;
+        bottom: 10%;
+        width: 1.5rem;
+        height: 1.5rem;
+        background: rgba($hay-300, 0.4);
+      }
+    }
+  }
+
+  h2 {
+    color: $white;
+    font-size: clamp(2rem, 4.2vw, 3rem);
+    text-wrap: balance;
+  }
+
+  p {
+    max-width: 34rem;
+    color: rgba($white, 0.8);
+    font-size: 0.98rem;
+    line-height: 1.7;
+  }
+
+  &__inner {
+    position: relative;
+  }
+}
+
+.cta-contact {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 1.4rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: rgba($white, 0.9);
+    font-size: 0.9rem;
+  }
+
+  a {
+    color: $white;
+
+    &:hover {
+      color: $hay-300;
+    }
+  }
+
+  i {
+    width: 1.1rem;
+    color: $hay-300;
+    text-align: center;
+  }
+}
+
+.cta-card {
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  border: 1px solid rgba($white, 0.18);
+  border-radius: $radius-lg;
+  background: rgba($white, 0.96);
+  box-shadow: $shadow-soft;
+}
+
+// --------------------------------------------------------------- responsive
+@media (max-width: 1079.98px) {
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    padding-block: 2.5rem 4.5rem;
+
+    &__grid {
+      grid-template-columns: 1fr;
+    }
+
+    &__visual {
+      max-width: 32rem;
+      margin-inline: auto;
+    }
+
+    &__floating--herd {
+      left: -0.5rem;
+    }
+
+    &__floating--profit {
+      right: -0.5rem;
+    }
+  }
+
+  .about-visual {
+    max-width: 32rem;
+    min-height: 25rem;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.9rem;
+  }
+
+  .section-lead {
+    max-width: 100%;
+  }
+
+  .feature-grid,
+  .steps {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-row {
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero {
+    &__title {
+      font-size: clamp(2.4rem, 10vw, 3.2rem);
+    }
+
+    &__actions {
+      .btn {
+        width: 100%;
+      }
+
+      .btn--text {
+        width: auto;
+        justify-content: flex-start;
+      }
+    }
+
+    &__seal {
+      width: 5.4rem;
+      height: 5.4rem;
+    }
+
+    &__floating {
+      padding: 0.5rem 0.7rem;
+
+      &--herd {
+        top: 8%;
+      }
+
+      &--profit {
+        bottom: 12%;
+      }
+    }
+  }
+
+  .cta-band {
+    padding: 1.5rem;
+  }
+}

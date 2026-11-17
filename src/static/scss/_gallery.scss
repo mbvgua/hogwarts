@@ -1,0 +1,106 @@
+// ------------------------------------------------------------------- gallery
+// The animal gallery uses a native scroll-snap track rather than a carousel
+// plugin, so it stays smooth on touch devices and needs only a little JS for
+// the counter and arrow buttons.
+
+.gallery {
+  position: relative;
+
+  &__track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    border-radius: $radius-md;
+    background: $forest-950;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  &__slide {
+    position: relative;
+    flex: 0 0 100%;
+    height: clamp(17rem, 48vh, 30rem);
+    scroll-snap-align: center;
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+  }
+
+  &__delete {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.35rem;
+    height: 2.35rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba($forest-950, 0.6);
+    color: rgba($white, 0.9);
+    font-size: 0.95rem;
+    transition:
+      background-color 0.15s $ease,
+      color 0.15s $ease;
+
+    &:hover,
+    &:focus-visible {
+      background: $loss;
+      color: $white;
+    }
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.8rem;
+  }
+
+  &__count {
+    color: $muted;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__buttons {
+    display: flex;
+    gap: 0.45rem;
+  }
+
+  &__button {
+    display: grid;
+    place-items: center;
+    width: 2.35rem;
+    height: 2.35rem;
+    border: 1px solid $border-strong;
+    border-radius: $radius-pill;
+    background: $white;
+    color: $forest-800;
+    transition:
+      background-color 0.2s $ease,
+      color 0.2s $ease;
+
+    &:hover {
+      background: $forest-800;
+      color: $white;
+    }
+  }
+
+  &__empty {
+    padding: 3rem 1rem;
+    color: $muted;
+    text-align: center;
+  }
+}

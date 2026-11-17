@@ -1,0 +1,27 @@
+// ---------------------------------------------------------------------------
+// Hogwarts main stylesheet
+//
+// Tailwind (loaded from the CDN in base.html) provides the utility layer.
+// This stylesheet carries the farm's reusable components, motion and page-level
+// composition. Compile with the globally installed Sass binary:
+//
+//   sass src/static/scss/main.scss src/static/css/main.css \
+//       --no-source-map --style=compressed
+//
+// Use `--watch` while working. Modules are imported so page-level styles stay
+// small and easy to find.
+// ---------------------------------------------------------------------------
+
+@import "variables";
+
+@import "base";
+@import "components";
+
+@import "navbar";
+@import "sidebar";
+@import "footer";
+@import "charts";
+@import "homepage";
+@import "gallery";
+@import "animals";
+@import "login";

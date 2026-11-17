@@ -1,0 +1,455 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if title %}
+        {{ title }} &middot; Hogwarts Farm
+    {% else %}
+        Hogwarts Farm
+    {% endif %}
+{% endblock title %}
+
+{% block content %}
+{# ================================================================ 1. HERO #}
+<section class="hero" id="top">
+    <div class="hero__bubbles" aria-hidden="true">
+        <span class="bubble bubble--1"></span>
+        <span class="bubble bubble--2"></span>
+        <span class="bubble bubble--3"></span>
+        <span class="bubble bubble--4"></span>
+        <span class="bubble bubble--5"></span>
+        <span class="bubble bubble--6"></span>
+    </div>
+
+    <div class="container-hog">
+        <div class="hero__grid">
+            <div class="hero__copy">
+                <span class="eyebrow"><i class="bi bi-stars"></i> Piggery records, minus the paperwork</span>
+                <h1 class="hero__title">
+                    Know what your herd is
+                    <span class="highlight highlight--underline">actually worth.</span>
+                </h1>
+                <p class="hero__body">
+                    Hogwarts is livestock management for pigs that keeps your batches, litters,
+                    feed, medical expenses and sales in one place — then turns them into a
+                    single number you can act on: profit or loss.
+                </p>
+
+                <div class="hero__actions">
+                    <a href="{{ url_for('login_page') }}" class="btn btn--primary btn--lg">
+                        <i class="bi bi-person-plus"></i> Create free account
+                    </a>
+                    <a href="#how-it-works" class="btn btn--outline btn--lg">
+                        See how it works <i class="bi bi-arrow-down-right"></i>
+                    </a>
+                </div>
+
+                <ul class="check-list">
+                    <li><i class="bi bi-check-lg"></i> No spreadsheets to keep in sync</li>
+                    <li><i class="bi bi-check-lg"></i> Works on the phone in your pocket</li>
+                    <li><i class="bi bi-check-lg"></i> Print-ready herd and financial statements</li>
+                </ul>
+
+                <div class="hero__trust">
+                    <div class="hero__avatars">
+                        <img src="{{ url_for('static', path='images/profiles/default-profile.webp') }}" alt="" width="40" height="40" loading="lazy">
+                        <img src="https://images.unsplash.com/photo-1614807536394-cd67bd4a634b?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" alt="" width="40" height="40" loading="lazy">
+                        <img src="https://images.unsplash.com/photo-1560787313-5dff3307e257?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" alt="" width="40" height="40" loading="lazy">
+                        <img src="https://images.unsplash.com/photo-1714118657863-2843a622718b?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" alt="" width="40" height="40" loading="lazy">
+                        <img src="https://images.unsplash.com/photo-1523297736436-356615162cc8?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" alt="" width="40" height="40" loading="lazy">
+                        <span class="hero__avatars-more">+9</span>
+                    </div>
+                    <div class="hero__rating">
+                        <span class="text-hay-400" aria-hidden="true">
+                            <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+                        </span>
+                        <p>Built by farmers who've mucked a pen or two.</p>
+                    </div>
+                </div>
+
+                <p class="hero__mini-note">
+                    <i class="bi bi-check-circle-fill"></i>
+                    Your records stay yours — export or print them whenever you need.
+                </p>
+            </div>
+
+            <div class="hero__visual">
+                <div class="hero__image-wrap">
+                    <span class="hero__image-backdrop" aria-hidden="true"></span>
+                    <img class="hero__image"
+                         src="{{ url_for('static', path='images/login-hero.webp') }}"
+                         alt="Two pigs looking over the door of their pen"
+                         width="6000" height="4000" fetchpriority="high">
+
+                    <div class="hero__floating hero__floating--herd">
+                        <span class="hero__floating-icon"><i class="bi bi-collection-fill"></i></span>
+                        <span>
+                            <strong>148 pigs in the herd</strong>
+                            <span>Across 6 pens and 2 batches</span>
+                        </span>
+                    </div>
+
+                    <div class="hero__floating hero__floating--profit">
+                        <span class="hero__floating-icon hero__floating-icon--hay"><i class="bi bi-graph-up-arrow"></i></span>
+                        <span>
+                            <strong>+ KSh 142,300</strong>
+                            <span>Net this month</span>
+                        </span>
+                    </div>
+
+                    <span class="hero__sticker">Pig-first</span>
+
+                    <span class="hero__seal" aria-hidden="true">
+                        <svg class="hero__seal-text" viewBox="0 0 100 100">
+                            <defs>
+                                <path id="hogSealCircle" d="M 50,50 m -38,0 a 38,38 0 1,1 76,0 a 38,38 0 1,1 -76,0"></path>
+                            </defs>
+                            <text>
+                                <textPath href="#hogSealCircle">HOGWARTS FARM &middot; RECORDS THAT PAY &middot; </textPath>
+                            </text>
+                        </svg>
+                        <span class="hero__seal-center"><i class="bi bi-piggy-bank-fill"></i></span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{# ============================================================== 2. TICKER #}
+<div class="ticker" aria-hidden="true">
+    <div class="ticker__track">
+        {% for repeat in range(2) %}
+            <span>Herd records</span><span class="ticker__star"><i class="bi bi-circle-fill"></i></span>
+            <span>Feed stages</span><span class="ticker__star"><i class="bi bi-circle-fill"></i></span>
+            <span>Farrowing dates</span><span class="ticker__star"><i class="bi bi-circle-fill"></i></span>
+            <span>Health notes</span><span class="ticker__star"><i class="bi bi-circle-fill"></i></span>
+            <span>Sales &amp; expenses</span><span class="ticker__star"><i class="bi bi-circle-fill"></i></span>
+            <span>Live profit</span><span class="ticker__star"><i class="bi bi-circle-fill"></i></span>
+        {% endfor %}
+    </div>
+</div>
+
+{# ============================================================== 3. ABOUT US #}
+<section class="section section--white" id="about">
+    <div class="container-hog">
+        <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
+            <div data-reveal>
+                <span class="eyebrow"><i class="bi bi-house-heart"></i> About us</span>
+                <h2 class="section-title">Built for modern pig farms that mean business</h2>
+                <p class="section-lead mt-4">
+                    Most pig farms run on exercise books, sticky notes and memory. That works until it doesn't —
+                    a missed farrowing date, an expensive medication mix-up, or a season where nobody can say
+                    whether the finishers actually turned a profit.
+                </p>
+                <p class="section-lead mt-3">
+                    Hogwarts was built to fix exactly that. It matches how a pig farm operates: you manage sows,
+                    track litters, log feed stages from weaning to finishing, and record market sales. We handle
+                    the arithmetic.
+                </p>
+
+                <div class="stats-row">
+                    <div class="stat-tile">
+                        <div class="stat-value" data-counter="1">1</div>
+                        <div class="stat-label">place for every record</div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="stat-value" data-counter="8">8</div>
+                        <div class="stat-label">core lifecycle modules</div>
+                    </div>
+                    <div class="stat-tile">
+                        <div class="stat-value" data-counter="0">0</div>
+                        <div class="stat-label">spreadsheets needed</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="about-visual" data-reveal>
+                <div class="about-visual__image">
+                    <img src="{{ url_for('static', path='images/animals/default-pig.webp') }}"
+                         alt="A pig standing in its pen" width="474" height="711" loading="lazy">
+                </div>
+                <span class="about-visual__sticker">On-farm first</span>
+                <div class="about-visual__card">
+                    <p class="text-[0.66rem] font-extrabold uppercase tracking-[0.14em] text-muted">Today at a glance</p>
+                    <div class="mt-2 flex items-baseline justify-between gap-3">
+                        <span class="font-display text-2xl font-semibold text-forest-800">148</span>
+                        <span class="text-xs font-semibold text-muted">active animals</span>
+                    </div>
+                    <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-cream-200">
+                        <span class="block h-full w-[78%] rounded-full bg-gradient-to-r from-forest-400 to-forest-600"></span>
+                    </div>
+                    <p class="mt-2 text-xs text-muted">78% of pens carrying stock</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="about-panel mt-14 grid grid-cols-1 gap-6 md:grid-cols-3" data-reveal>
+            <div>
+                <i class="bi bi-1-circle mb-2 block text-2xl text-forest-500"></i>
+                <strong class="block text-sm font-extrabold text-forest-900">Numbers you can trust.</strong>
+                <p class="mt-1 text-sm leading-relaxed text-muted">Every figure traces back to a batch, litter or animal tag you entered.</p>
+            </div>
+            <div>
+                <i class="bi bi-2-circle mb-2 block text-2xl text-hay-500"></i>
+                <strong class="block text-sm font-extrabold text-forest-900">Speed on the farm floor.</strong>
+                <p class="mt-1 text-sm leading-relaxed text-muted">Lightweight pages and quick inputs, designed to work on your phone.</p>
+            </div>
+            <div>
+                <i class="bi bi-3-circle mb-2 block text-2xl text-blush-400"></i>
+                <strong class="block text-sm font-extrabold text-forest-900">Your data is yours.</strong>
+                <p class="mt-1 text-sm leading-relaxed text-muted">Export or print herd records and financial statements whenever you need them.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+{# =============================================================== 4. FEATURES #}
+<section class="section section--sage" id="features">
+    <div class="container-hog">
+        <div class="section-head section-head--center">
+            <div>
+                <span class="eyebrow"><i class="bi bi-grid-1x2"></i> Features</span>
+                <h2 class="section-title">Everything a pig herd needs, nothing it doesn't</h2>
+                <p class="section-lead">Essential piggery management tools, done properly.</p>
+            </div>
+        </div>
+
+        <div class="feature-grid">
+            <article class="feature-card" data-reveal>
+                <span class="feature-icon"><i class="bi bi-collection"></i></span>
+                <h3>Herd &amp; litter profiles</h3>
+                <p>Track ear tags, breeds, birth dates, lineage and growth stages from piglets to finishers and breeding stock.</p>
+            </article>
+
+            <article class="feature-card" data-reveal>
+                <span class="feature-icon feature-icon--blush"><i class="bi bi-calendar-heart"></i></span>
+                <h3>Breeding &amp; farrowing</h3>
+                <p>Monitor heat detection, service dates, expected farrowing and weaning timelines without the guesswork.</p>
+            </article>
+
+            <article class="feature-card" data-reveal>
+                <span class="feature-icon feature-icon--hay"><i class="bi bi-cash-coin"></i></span>
+                <h3>Feed &amp; expense logs</h3>
+                <p>Log daily feed consumption by stage (creep, grower, finisher), veterinary drugs, labour and utilities.</p>
+            </article>
+
+            <article class="feature-card" data-reveal>
+                <span class="feature-icon"><i class="bi bi-speedometer2"></i></span>
+                <h3>Live profit view</h3>
+                <p>Instant financial summaries showing net profit or loss per batch or across the whole enterprise.</p>
+            </article>
+
+            <article class="feature-card" data-reveal>
+                <span class="feature-icon feature-icon--sage"><i class="bi bi-heart-pulse"></i></span>
+                <h3>Health &amp; mortality</h3>
+                <p>Keep organised vaccination records, treatment protocols, withdrawal period warnings and loss metrics.</p>
+            </article>
+
+            <article class="feature-card" data-reveal>
+                <span class="feature-icon feature-icon--hay"><i class="bi bi-printer"></i></span>
+                <h3>Print-ready reports</h3>
+                <p>Generate clean financial and herd statements for partners, veterinarians or financial institutions.</p>
+            </article>
+        </div>
+    </div>
+</section>
+
+{# ================================================================= 5. FAQS #}
+<section class="section section--white" id="faqs">
+    <div class="container-hog">
+        <div class="grid grid-cols-1 gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+            <div data-reveal>
+                <span class="eyebrow"><i class="bi bi-question-circle"></i> FAQs</span>
+                <h2 class="section-title">Questions we get a lot</h2>
+                <p class="section-lead mt-4">
+                    Still stuck? <a class="link-arrow" href="#contact">Get in touch <i class="bi bi-arrow-right"></i></a>
+                    — we answer every message.
+                </p>
+            </div>
+
+            <div class="faq-list" data-reveal>
+                <details class="faq-item" name="faq" open>
+                    <summary class="faq-item__summary">
+                        <span class="faq-item__number">01</span>
+                        <span class="faq-item__question">Do I need to install anything?</span>
+                        <span class="faq-item__toggle"><i class="bi bi-plus-lg"></i></span>
+                    </summary>
+                    <div class="faq-item__answer">
+                        <p>No. Hogwarts runs directly in your browser on your phone, tablet or laptop. Open it, log in, and start managing your pens.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item" name="faq">
+                    <summary class="faq-item__summary">
+                        <span class="faq-item__number">02</span>
+                        <span class="faq-item__question">Can I track individual sows and litters?</span>
+                        <span class="faq-item__toggle"><i class="bi bi-plus-lg"></i></span>
+                    </summary>
+                    <div class="faq-item__answer">
+                        <p>Yes. Track individual animal profiles with ear tags, manage breeding records, monitor litter sizes (total born, born alive, weaned) and group finishers into batches.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item" name="faq">
+                    <summary class="faq-item__summary">
+                        <span class="faq-item__number">03</span>
+                        <span class="faq-item__question">How does feed tracking work?</span>
+                        <span class="faq-item__toggle"><i class="bi bi-plus-lg"></i></span>
+                    </summary>
+                    <div class="faq-item__answer">
+                        <p>Record feed bags purchased and consumed against specific pens or batches. That helps you monitor consumption rates and track overall feeding efficiency.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item" name="faq">
+                    <summary class="faq-item__summary">
+                        <span class="faq-item__number">04</span>
+                        <span class="faq-item__question">Who else can see my farm records?</span>
+                        <span class="faq-item__toggle"><i class="bi bi-plus-lg"></i></span>
+                    </summary>
+                    <div class="faq-item__answer">
+                        <p>Only authorised users on your account. Your farm data is private and stays with the people who run the farm.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item" name="faq">
+                    <summary class="faq-item__summary">
+                        <span class="faq-item__number">05</span>
+                        <span class="faq-item__question">Can I print or export my records?</span>
+                        <span class="faq-item__toggle"><i class="bi bi-plus-lg"></i></span>
+                    </summary>
+                    <div class="faq-item__answer">
+                        <p>Yes. Financial and operational pages have clean, printer-friendly layouts built right in.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item" name="faq">
+                    <summary class="faq-item__summary">
+                        <span class="faq-item__number">06</span>
+                        <span class="faq-item__question">How much does it cost?</span>
+                        <span class="faq-item__toggle"><i class="bi bi-plus-lg"></i></span>
+                    </summary>
+                    <div class="faq-item__answer">
+                        <p>You can create an account and start recording your piggery operations for free.</p>
+                    </div>
+                </details>
+            </div>
+        </div>
+    </div>
+</section>
+
+{# ========================================================= 6. HOW IT WORKS #}
+<section class="section section--cream" id="how-it-works">
+    <div class="container-hog">
+        <div class="section-head section-head--center">
+            <div>
+                <span class="eyebrow"><i class="bi bi-signpost-2"></i> How it works</span>
+                <h2 class="section-title">Four steps, and then it's a habit</h2>
+                <p class="section-lead">Setup takes minutes. After that, keeping records takes seconds a day.</p>
+            </div>
+        </div>
+
+        <div class="steps">
+            <article class="step" data-reveal>
+                <span class="step__number" aria-hidden="true">1</span>
+                <span class="step__icon"><i class="bi bi-person-plus"></i></span>
+                <h3>Create your account</h3>
+                <p>Quick sign-up with your email. No complex setup required.</p>
+            </article>
+
+            <article class="step" data-reveal>
+                <span class="step__number" aria-hidden="true">2</span>
+                <span class="step__icon"><i class="bi bi-piggy-bank"></i></span>
+                <h3>Add your stock</h3>
+                <p>Register your sows, boars, litters or incoming piglets with ear tags.</p>
+            </article>
+
+            <article class="step" data-reveal>
+                <span class="step__number" aria-hidden="true">3</span>
+                <span class="step__icon"><i class="bi bi-journal-check"></i></span>
+                <h3>Record as you go</h3>
+                <p>Log feed bags, treatments, weights and sales right from your phone.</p>
+            </article>
+
+            <article class="step" data-reveal>
+                <span class="step__number" aria-hidden="true">4</span>
+                <span class="step__icon"><i class="bi bi-graph-up-arrow"></i></span>
+                <h3>Track your profits</h3>
+                <p>Open your dashboard to see exactly how much your pig enterprise is making.</p>
+            </article>
+        </div>
+
+        <div class="how-note" data-reveal>
+            <span class="how-note__icon"><i class="bi bi-lightning-charge-fill"></i></span>
+            <p><strong>No migration headache.</strong> Start with the herd you have today; add historical figures only where they help.</p>
+            <a class="btn btn--primary btn--sm" href="{{ url_for('login_page') }}">Start now</a>
+        </div>
+    </div>
+</section>
+
+{# ============================================================== 7. CONTACT #}
+<section class="section section--white" id="contact">
+    <div class="container-hog">
+        <div class="cta-band">
+            <div class="cta-band__bubbles" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+            </div>
+
+            <div class="cta-band__inner grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+                <div data-reveal>
+                    <span class="eyebrow eyebrow--light"><i class="bi bi-chat-heart"></i> Get in touch</span>
+                    <h2 class="mt-4">Let's get your piggery records in order</h2>
+                    <p class="mt-4">
+                        Tell us the size of your herd and what challenges you face. We'll show you how Hogwarts
+                        can streamline your farm operations.
+                    </p>
+
+                    <ul class="cta-contact">
+                        <li>
+                            <i class="bi bi-envelope"></i>
+                            <a href="mailto:hello@hogwarts.app">hello@hogwarts.app</a>
+                        </li>
+                        <li>
+                            <i class="bi bi-telephone"></i>
+                            <a href="tel:+254700000000">+254 700 000 000</a>
+                        </li>
+                        <li>
+                            <i class="bi bi-whatsapp"></i>
+                            <a href="https://wa.me/254700000000" target="_blank" rel="noopener">WhatsApp us</a>
+                        </li>
+                        <li>
+                            <i class="bi bi-geo-alt"></i>
+                            <span>Nairobi, Kenya</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="cta-card" data-reveal>
+                    <form action="#" method="post">
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label for="cta-name" class="form-label">Name</label>
+                                <input type="text" class="form-input" id="cta-name" name="name" required>
+                            </div>
+                            <div>
+                                <label for="cta-email" class="form-label">Email</label>
+                                <input type="email" class="form-input" id="cta-email" name="email" required>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="cta-message" class="form-label">How can we help?</label>
+                                <textarea class="form-textarea" id="cta-message" name="message" rows="3"
+                                          placeholder="I manage 20 sows and want to track feed costs better…"></textarea>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <button type="submit" class="btn btn--primary btn--block">
+                                    Send message <i class="bi bi-arrow-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

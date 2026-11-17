@@ -1,0 +1,170 @@
+{#
+    base layout. extends this and fill the "content" block.
+
+    nav items are driven off "current_user", which every controller passes into
+    its context. the admin-only "Users" link is only rendered for admins, which
+    mirrors the RBAC rule enforced server side by require_admin - hiding the link
+    is a usability affordance, not the security control.
+#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0c211c">
+    <meta name="description" content="Hogwarts is a piggery management system for herd records, feed and health logs, sales and a live profit view.">
+    <title>{% block title %}Hogwarts Farm Management{% endblock %}</title>
+
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐷</text></svg>">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    {# icons are the one Bootstrap asset we keep: the templates use them everywhere #}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <script>document.documentElement.classList.add('js');</script>
+
+    {# Tailwind utilities via the CDN, themed for the farm #}
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cream: {
+                            50: '#fdfaf4',
+                            100: '#fbf6ec',
+                            200: '#f3eadb',
+                            300: '#e9dcc7'
+                        },
+                        forest: {
+                            50: '#eef6f1',
+                            100: '#d9ebe0',
+                            200: '#b7d8c4',
+                            300: '#8dbea0',
+                            400: '#5f9c7a',
+                            500: '#417f5f',
+                            600: '#2f6550',
+                            700: '#274f41',
+                            800: '#1f3d33',
+                            900: '#16302a',
+                            950: '#0c211c'
+                        },
+                        hay: {
+                            100: '#fdf4d8',
+                            200: '#fae7aa',
+                            300: '#f4d475',
+                            400: '#e9b949',
+                            500: '#d9a02f',
+                            600: '#b87f24',
+                            700: '#97641f',
+                            800: '#7c5220'
+                        },
+                        barn: {
+                            100: '#fbe8de',
+                            200: '#f5cfbc',
+                            300: '#eca588',
+                            400: '#de7b56',
+                            500: '#c9623d',
+                            600: '#a94c2e',
+                            700: '#8a3d27',
+                            800: '#713425'
+                        },
+                        blush: {
+                            100: '#fce8ed',
+                            200: '#f8d0da',
+                            300: '#f0a6b8',
+                            400: '#e47d96',
+                            500: '#d25c79',
+                            600: '#b44361'
+                        },
+                        sage: {
+                            100: '#e9f0e4',
+                            200: '#d4e2ca',
+                            300: '#b8cfaa',
+                            400: '#94b483',
+                            500: '#73965f'
+                        },
+                        profit: {
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            300: '#86efac',
+                            400: '#4ade80',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            900: '#14532d',
+                            DEFAULT: '#15803d',
+                            soft: '#dcfce7'
+                        },
+                        loss: {
+                            100: '#fee2e2',
+                            200: '#fecaca',
+                            300: '#fca5a5',
+                            400: '#f87171',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            700: '#b91c1c',
+                            800: '#991b1b',
+                            900: '#7f1d1d',
+                            DEFAULT: '#dc2626',
+                            soft: '#fee2e2'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                        display: ['Fraunces', 'ui-serif', 'Georgia', 'serif']
+                    },
+                    boxShadow: {
+                        soft: '0 24px 60px -30px rgba(12, 33, 28, 0.45)',
+                        lift: '0 36px 80px -34px rgba(12, 33, 28, 0.55)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    {# compiled from src/static/scss/main.scss with the global Sass binary #}
+    <link href="{{ url_for("static", path="css/main.css") }}" rel="stylesheet">
+    {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}page-default{% endblock %} min-h-screen bg-cream-100 font-sans text-forest-950 antialiased selection:bg-hay-300/60">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    {% block header %}
+        {% include "partials/navbar.html" %}
+    {% endblock %}
+
+    <button type="button" class="drawer-backdrop" data-drawer-backdrop aria-label="Close menu"></button>
+
+    <div class="app-shell">
+        {% block sidebar %}
+            {% if current_user %}
+                {% include "partials/sidebar.html" %}
+            {% endif %}
+        {% endblock %}
+
+        {#
+        The if here allows padding within the pages, without it they're squeezed into the sidebar
+        #}
+        <main id="main-content" 
+              class="app-main" 
+              {% if current_user %}
+                style="max-width: 1600px; margin-inline: auto; padding: clamp(1.25rem, 3vw, 2.4rem);"
+              {% endif %}>
+            {% include "partials/flash.html" %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    {% block footer %}
+        {% include "partials/footer.html" %}
+    {% endblock %}
+
+    <script src="{{ url_for("static", path="js/app.js") }}" defer></script>
+    {% block scripts %}{% endblock scripts %}
+</body>
+</html>

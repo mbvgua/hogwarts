@@ -1,0 +1,43 @@
+{#
+    Revenue vs expenses per month, drawn with plain CSS bars.
+
+    Deliberately no charting library: the data set is a dozen points, so a
+    dependency plus a canvas render would cost more than it saves. The bars are
+    scaled against "monthly_peak" (the largest single value in the series) so
+    the two bars in each month share a baseline and stay comparable.
+
+    Each bar carries a title tooltip with the exact figures, since a bar length
+    cannot convey cents.
+#}
+<div class="monthly-chart" role="img" aria-label="Revenue and expenses over the last twelve months">
+    {% for point in monthly %}
+    {% set net = point.net %}
+    {% set net_abs = net | abs %}
+    <div class="month-col">
+        <div class="month-bars">
+            <div class="month-bar-track">
+                <div class="month-bar revenue"
+                     style="height: {{ (point.revenue | float / monthly_peak * 100) if monthly_peak else 0 }}%"
+                     title="Revenue {{ point.revenue | money }}"></div>
+            </div>
+            <div class="month-bar-track">
+                <div class="month-bar expense"
+                     style="height: {{ (point.expenses | float / monthly_peak * 100) if monthly_peak else 0 }}%"
+                     title="Expenses {{ point.expenses | money }}"></div>
+            </div>
+        </div>
+        <div class="month-net {{ 'positive' if net >= 0 else 'negative' }}" title="Net {{ net | signed_money }}">
+            {{ '+' if net >= 0 else '-' }}{% if net_abs >= 1000 %}{{ (net_abs / 1000) | round(0) | int }}k{% else %}{{ net_abs | round(0) | int }}{% endif %}
+        </div>
+        <div class="month-label">{{ point.short_label }}</div>
+        <div class="month-year">{{ point.year }}</div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="chart-legend mt-3">
+    <span><i class="legend-swatch revenue"></i> Revenue</span>
+    <span><i class="legend-swatch expense"></i> Expenses</span>
+    <span>Net shown under each month</span>
+    <span class="sm:hidden">Swipe for more <i class="bi bi-arrow-right"></i></span>
+</div>

@@ -1,0 +1,213 @@
+// -------------------------------------------------------------------- charts
+// Pure-CSS monthly bars (no charting dependency) plus the shared Chart.js
+// canvas frame and the headline profit banner.
+
+.profit-banner {
+  position: relative;
+  overflow: hidden;
+  color: $white;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: -4rem;
+    right: -3rem;
+    width: 18rem;
+    height: 18rem;
+    border-radius: 50%;
+    background: rgba($white, 0.08);
+    pointer-events: none;
+  }
+
+  &.is-profit {
+    background:
+      radial-gradient(circle at 88% 12%, rgba($profit-300, 0.35), transparent 38%),
+      linear-gradient(120deg, $profit-700, $profit-800);
+  }
+
+  &.is-loss {
+    background:
+      radial-gradient(circle at 88% 12%, rgba($loss-300, 0.3), transparent 38%),
+      linear-gradient(120deg, $loss-600, $loss-900);
+  }
+
+  &.is-even {
+    background: linear-gradient(120deg, $forest-800, #3f5148);
+  }
+
+  .display-6,
+  .h3 {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.profit-banner__split {
+  display: flex;
+  height: 0.55rem;
+  overflow: hidden;
+  border-radius: $radius-pill;
+  background: rgba($white, 0.22);
+
+  span {
+    display: block;
+    height: 100%;
+    transition: width 0.6s $ease;
+  }
+
+  .split-revenue {
+    background: rgba($profit-300, 0.95);
+  }
+
+  .split-expense {
+    background: rgba($loss-400, 0.95);
+  }
+}
+
+// ------------------------------------------------------------- monthly bars
+.monthly-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+  min-width: 0;
+  padding-bottom: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.month-col {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+}
+
+.month-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  height: 9rem;
+  border-bottom: 1px solid $border;
+}
+
+.month-bar-track {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+}
+
+.month-bar {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+  transition: height 0.25s $ease;
+
+  &.revenue {
+    background: linear-gradient(180deg, $profit-400, $profit-600);
+  }
+
+  &.expense {
+    background: linear-gradient(180deg, $loss-400, $loss-600);
+  }
+}
+
+.month-net {
+  margin-top: 0.35rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  &.positive {
+    color: $profit;
+  }
+
+  &.negative {
+    color: $loss;
+  }
+}
+
+.month-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: $forest-900;
+}
+
+.month-year {
+  color: $muted;
+  font-size: 0.62rem;
+}
+
+// Phones: twelve columns cannot share the width at a readable size, so the
+// chart becomes a contained horizontal scroller with a snap point per month.
+@media (max-width: 639.98px) {
+  .monthly-chart {
+    gap: 0.3rem;
+    scroll-snap-type: x proximity;
+  }
+
+  .month-col {
+    flex: 0 0 3rem;
+    scroll-snap-align: start;
+  }
+
+  .month-bars {
+    height: 7rem;
+  }
+
+  .month-year {
+    display: none;
+  }
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+  color: $muted;
+  font-size: 0.74rem;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 0.72rem;
+  height: 0.72rem;
+  border-radius: 3px;
+
+  &.revenue {
+    background: $profit-500;
+  }
+
+  &.expense {
+    background: $loss-500;
+  }
+}
+
+// --------------------------------------------------------------- Chart.js
+.chart-container {
+  position: relative;
+  width: 100%;
+  height: 280px;
+
+  @media (max-width: 576px) {
+    height: 240px;
+  }
+
+  @media (min-width: 992px) {
+    height: 300px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .month-col {
+    flex-basis: 2.5rem;
+  }
+}

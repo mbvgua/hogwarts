@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}Account &middot; Hogwarts Piggery{% endblock %}
+
+{% block content %}
+<div class="page-head mb-6">
+    <div>
+        <span class="eyebrow"><i class="bi bi-sliders2"></i> Settings</span>
+        <h1 class="mt-2 text-3xl font-semibold sm:text-4xl">Account Settings</h1>
+        <p class="mt-1 text-muted">Your profile and session details.</p>
+    </div>
+</div>
+
+{# ------------------------------------------------------------- profile head #}
+<div class="card p-5">
+    <div class="flex flex-wrap items-center gap-4">
+        <img id="profileImage" class="h-20 w-20 rounded-full border-2 border-white object-cover shadow-soft"
+             src="{{ current_user.image_path }}" alt="Profile picture" width="100" height="100">
+        <div>
+            <h2 id="displayUsername" class="text-xl font-semibold">{{ current_user.username }}</h2>
+            <p id="displayEmail" class="text-sm text-muted">{{ current_user.email }}</p>
+            <span class="badge {{ 'badge--warning' if current_user.is_admin else 'badge--neutral' }} mt-2">
+                {{ current_user.role.value | capitalize }}
+            </span>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+    {# ---------------------------------------------------------- update profile #}
+    <div class="card p-5">
+        <h2 class="text-base font-extrabold text-forest-900">Update Profile</h2>
+        <form id="updateProfileForm" action="{{ url_for('update_account', user_id=current_user.id) }}"
+              method="POST" class="mt-4 grid grid-cols-1 gap-4">
+            <div>
+                <label for="username" class="form-label">Username</label>
+                <input type="text" class="form-input" id="username" name="username" required minlength="3"
+                       maxlength="50" value="{{ current_user.username }}">
+            </div>
+            <div>
+                <label for="email" class="form-label">Email</label>
+                <input type="email" class="form-input" id="email" name="email" required
+                       value="{{ current_user.email }}">
+            </div>
+            <div>
+                <button type="submit" class="btn btn--primary">Update Profile</button>
+            </div>
+        </form>
+    </div>
+
+    {# -------------------------------------------------------- profile picture #}
+    <div class="card p-5">
+        <h2 class="text-base font-extrabold text-forest-900">Profile Picture</h2>
+        <div class="mt-4 flex flex-wrap items-start gap-4">
+            <img id="imagePreview" class="h-20 w-20 rounded-full border-2 border-white object-cover shadow-soft"
+                 src="{{ current_user.image_path }}" alt="Current profile picture" width="100" height="100">
+            <div class="min-w-0 flex-1">
+                <form action="{{ url_for('upload_profile_picture', user_id=current_user.id) }}" method="POST"
+                      enctype="multipart/form-data" class="flex flex-wrap items-start gap-2">
+                    <input id="pictureInput" type="file" class="form-input max-w-sm" name="file"
+                           accept="image/*" required>
+                    <button id="uploadPictureBtn" type="submit" class="btn btn--primary">Upload</button>
+                </form>
+                {% if current_user.image_file %}
+                <form action="{{ url_for('delete_profile_picture', user_id=current_user.id) }}" method="POST" class="mt-2">
+                    <button type="submit" class="btn btn--soft-danger btn--sm">
+                        <i class="bi bi-trash"></i> Remove picture
+                    </button>
+                </form>
+                {% endif %}
+                <p class="form-help mt-2">
+                    Maximum file size: 5MB.<br>
+                    Supported formats: JPEG, PNG, WebP.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# ------------------------------------------------------------- passwords #}
+<div class="card mt-4 p-5">
+    <h2 class="text-base font-extrabold text-forest-900">Change Password</h2>
+    <form id="changePasswordForm" action="{{ url_for('change_password', user_id=current_user.id) }}"
+          method="POST" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div>
+            <label for="currentPassword" class="form-label">Current Password</label>
+            <input type="password" class="form-input" id="currentPassword" name="current_password" required
+                   autocomplete="current-password">
+        </div>
+        <div>
+            <label for="newPassword" class="form-label">New Password</label>
+            <input type="password" class="form-input" id="newPassword" name="new_password" required
+                   minlength="8" autocomplete="new-password">
+            <p class="form-help">At least 8 characters.</p>
+        </div>
+        <div>
+            <label for="confirmNewPassword" class="form-label">Confirm New Password</label>
+            <input type="password" class="form-input" id="confirmNewPassword" name="confirm_new_password" required
+                   minlength="8" autocomplete="new-password">
+        </div>
+        <div class="sm:col-span-3">
+            <button type="submit" class="btn btn--primary" id="changePasswordBtn">Change Password</button>
+        </div>
+    </form>
+</div>
+
+{# ------------------------------------------------------------ danger zone #}
+<div class="card mt-4 border-barn-500/30 p-5">
+    <h2 class="text-base font-extrabold text-loss">Danger Zone</h2>
+    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
+        Once you delete your account, there is no going back. All your herds and financial records
+        will also be deleted.
+    </p>
+    <button type="button" class="btn btn--soft-danger mt-4" data-modal-open="#deleteAccountModal">
+        <i class="bi bi-trash"></i>
+        Delete Account
+    </button>
+</div>
+
+{# ------------------------------------------------------------------ modals #}
+<div class="modal" id="deleteAccountModal" role="dialog" aria-modal="true"
+     aria-labelledby="deleteAccountModalLabel" aria-hidden="true">
+    <button type="button" class="modal__backdrop" data-modal-close aria-label="Close"></button>
+    <div class="modal__dialog">
+        <form action="{{ url_for('delete_account', user_id=current_user.id) }}" method="POST">
+            <div class="modal__header">
+                <div>
+                    <span class="badge badge--danger">Irreversible</span>
+                    <h2 class="modal__title mt-2 text-loss" id="deleteAccountModalLabel">Delete Account?</h2>
+                </div>
+                <button type="button" class="modal__close" data-modal-close aria-label="Close">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="modal__body">
+                <p class="text-sm leading-relaxed text-muted">
+                    Are you sure you want to delete your account? This action cannot be undone.
+                    All your herds and financial records will also be deleted.
+                </p>
+            </div>
+            <div class="modal__footer">
+                <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn--danger">Delete Account</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Image preview handler
+    const pictureInput = document.getElementById('pictureInput');
+    const imagePreview = document.getElementById('imagePreview');
+    const uploadBtn = document.getElementById('uploadPictureBtn');
+
+    if (pictureInput && imagePreview && uploadBtn) {
+        pictureInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    imagePreview.hidden = false;
+                };
+                reader.readAsDataURL(file);
+
+                uploadBtn.disabled = false;
+            } else {
+                imagePreview.hidden = true;
+                uploadBtn.disabled = true;
+            }
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if title %}
+        {{ title }} &middot; Hogwarts Farm
+    {% else %}
+        Hogwarts Farm
+    {% endif %}
+{% endblock title %}
+
+{% block content %}
+<div class="page-head mb-6">
+    <div>
+        <span class="eyebrow"><i class="bi bi-piggy-bank"></i> Herd</span>
+        <h1 class="mt-2 text-3xl font-semibold sm:text-4xl">Herd Inventory</h1>
+        <p class="mt-1 text-muted">
+            {{ active_count }} active &middot; {{ total }} matching {{ 'record' if total == 1 else 'records' }}
+        </p>
+    </div>
+    <button type="button" class="btn btn--primary" data-modal-open="#addAnimalModal">
+        <i class="bi bi-plus-lg"></i> Add Animal
+    </button>
+</div>
+
+{# --------------------------------------------------------- status filters #}
+<div class="mb-4 flex flex-wrap gap-2">
+    <a href="{{ url_for('animals_page') }}"
+       class="status-pill {{ 'is-active' if status_filter == 'all' else '' }}">
+        All
+    </a>
+
+    {% for status in statuses %}
+    <a href="{{ url_for('animals_page') }}?status={{ status.value }}"
+       class="status-pill {{ 'is-active' if status_filter == status.value | string else '' }}">
+        <span>{{ status.label }}</span>
+        <span class="status-pill__count status-{{ status.name | lower }}">{{ status_counts.get(status, 0) }}</span>
+    </a>
+    {% endfor %}
+</div>
+
+{# ------------------------------------------------------------- filter form #}
+<div class="card mb-4 p-4">
+    <form method="GET" action="{{ url_for('animals_page') }}" class="grid grid-cols-1 items-end gap-3 md:grid-cols-12">
+        <div class="md:col-span-5">
+            <label class="form-label" for="query">Search</label>
+            <input type="search" class="form-input" id="query" name="query" value="{{ query_filter }}"
+                   placeholder="Tag number or nickname">
+        </div>
+        <div class="md:col-span-3">
+            <label class="form-label" for="status">Status</label>
+            <select class="form-select" id="status" name="status">
+                <option value="all" {{ 'selected' if status_filter == 'all' }}>All statuses</option>
+                {% for status in statuses %}
+                <option value="{{ status.value }}" {{ 'selected' if status_filter == status.value }}>
+                    {{ status.label }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="md:col-span-2">
+            <label class="form-label" for="pen">Pen</label>
+            <select class="form-select" id="pen" name="pen">
+                <option value="all" {{ 'selected' if not pen_filter or pen_filter == 'all' }}>All pens</option>
+                {% for pen in pens %}
+                <option value="{{ pen }}" {{ 'selected' if pen_filter == pen }}>{{ pen }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="flex gap-2 md:col-span-2">
+            <button type="submit" class="btn btn--primary flex-1">
+                <i class="bi bi-funnel"></i> Filter
+            </button>
+            {% if query_filter or (status_filter and status_filter != 'all') or (pen_filter and pen_filter != 'all') %}
+            <a href="{{ url_for('animals_page') }}" class="btn btn--outline">Clear</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+{# -------------------------------------------------------------- herd table #}
+<div class="card overflow-hidden">
+    <div class="table-shell">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Tag</th>
+                    <th>Name</th>
+                    <th>Breed</th>
+                    <th>Sex</th>
+                    <th>Age</th>
+                    <th>Pen</th>
+                    <th class="num">Weight</th>
+                    <th>Status</th>
+                    <th class="num">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for animal in animals %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('animal_detail_page', animal_id=animal.id) }}"
+                           class="font-bold text-forest-800 hover:text-forest-600">
+                            {{ animal.tag_number }}
+                        </a>
+                    </td>
+                    <td>{{ animal.name or '-' }}</td>
+                    <td>{{ animal.breed }}</td>
+                    <td class="capitalize">{{ animal.sex.value }}</td>
+                    <td class="whitespace-nowrap">
+                        {% if animal.age_in_days is not none %}
+                            {{ (animal.age_in_days / 30.44) | round(0) | int }} mo
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if animal.pen %}
+                        <span class="badge badge--neutral">{{ animal.pen }}</span>
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td class="num whitespace-nowrap">
+                        {% if animal.current_weight %}
+                            {{ animal.current_weight | round(1) }} kg
+                        {% else %}
+                            <span class="text-xs text-muted">not weighed</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="status-badge-{{ animal.status.name | lower }}">{{ animal.status.label }}</span>
+                    </td>
+                    <td class="num whitespace-nowrap">
+                        <a href="{{ url_for('animal_detail_page', animal_id=animal.id) }}"
+                           class="btn btn--ghost btn--sm" title="Open">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                        <button type="button" class="btn btn--soft-danger btn--sm" title="Delete"
+                                data-modal-open="#deleteModal{{ animal.id }}">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9">
+                        <div class="empty-state">
+                            <i class="bi bi-inbox"></i>
+                            <p class="text-sm">
+                                No animals match. Click <span class="font-bold text-forest-800">Add Animal</span>
+                                to register one.
+                            </p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pages > 1 %}
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-forest-950/10 bg-cream-50 px-4 py-3">
+        <span class="text-xs font-semibold text-muted">Page {{ page }} of {{ pages }}</span>
+        <div class="flex gap-2">
+            {% set qs = [] %}
+            {% if query_filter %}{% set _ = qs.append('query=' ~ (query_filter | urlencode)) %}{% endif %}
+            {% if status_filter != 'all' %}{% set _ = qs.append('status=' ~ status_filter) %}{% endif %}
+            {% if pen_filter and pen_filter != 'all' %}{% set _ = qs.append('pen=' ~ pen_filter) %}{% endif %}
+            {% set base = qs | join('&') %}
+            <a class="btn btn--outline btn--sm {{ 'pointer-events-none opacity-40' if page <= 1 }}"
+               href="?{{ base }}{% if base %}&{% endif %}page={{ page - 1 }}">Previous</a>
+            <a class="btn btn--outline btn--sm {{ 'pointer-events-none opacity-40' if page >= pages }}"
+               href="?{{ base }}{% if base %}&{% endif %}page={{ page + 1 }}">Next</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{# ---------------------------------------------------------------- modals #}
+<div class="modal" id="addAnimalModal" role="dialog" aria-modal="true"
+     aria-labelledby="addAnimalModalLabel" aria-hidden="true">
+    <button type="button" class="modal__backdrop" data-modal-close aria-label="Close"></button>
+    <div class="modal__dialog modal__dialog--lg">
+        <form action="{{ url_for('add_animal') }}" method="POST">
+            <div class="modal__header">
+                <div>
+                    <span class="eyebrow"><i class="bi bi-plus-circle"></i> New record</span>
+                    <h2 class="modal__title mt-2" id="addAnimalModalLabel">Register an Animal</h2>
+                </div>
+                <button type="button" class="modal__close" data-modal-close aria-label="Close">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="modal__body">
+                {% include "partials/animal_fields.html" %}
+            </div>
+            <div class="modal__footer">
+                <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn--primary">Save Animal</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% for animal in animals %}
+<div class="modal" id="deleteModal{{ animal.id }}" role="dialog" aria-modal="true"
+     aria-labelledby="deleteModalLabel{{ animal.id }}" aria-hidden="true">
+    <button type="button" class="modal__backdrop" data-modal-close aria-label="Close"></button>
+    <div class="modal__dialog">
+        <div class="modal__header">
+            <div>
+                <span class="eyebrow"><i class="bi bi-exclamation-triangle"></i> Check twice</span>
+                <h2 class="modal__title mt-2 text-loss" id="deleteModalLabel{{ animal.id }}">Confirm Deletion</h2>
+            </div>
+            <button type="button" class="modal__close" data-modal-close aria-label="Close">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="modal__body">
+            <p class="text-sm leading-relaxed text-muted">
+                Are you sure you want to remove animal <strong class="text-forest-900">{{ animal.tag_number }}</strong>{% if animal.name %}
+                (<em>{{ animal.name }}</em>){% endif %} from the herd? This action cannot be undone.
+            </p>
+        </div>
+        <div class="modal__footer">
+            <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
+            <form action="{{ url_for('delete_animal', animal_id=animal.id) }}" method="POST">
+                <button type="submit" class="btn btn--danger">Delete Animal</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

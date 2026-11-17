@@ -14,8 +14,8 @@ import secrets
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# repository root, resolved from this file's location (src/config.py -> parent.parent)
-BASE_DIR = Path(__file__).resolve().parent.parent
+# repository root, resolved from this file's location (src/config.py -> parent)
+BASE_DIR = Path(__file__).resolve().parent
 
 
 class Settings(BaseSettings):
@@ -24,7 +24,7 @@ class Settings(BaseSettings):
         * database_url: string - SQLAlchemy connection string
         * secret_key: string - signs the session cookie
         * session_max_age: int - session lifetime in seconds
-        * media_dir / static_dir: paths used by the file serving mounts
+        * templates_dir / static_dir: paths used by the file serving mounts
         * seed_admin_* : credentials used by scripts/seed.py on first run
     """
 
@@ -46,7 +46,6 @@ class Settings(BaseSettings):
     session_https_only: bool  # set True behind TLS in production, False in local dev
 
     # --- filesystem -----------------------------------------------------------
-    media_dir: Path = BASE_DIR / "media"
     static_dir: Path = BASE_DIR / "static"
     templates_dir: Path = BASE_DIR / "templates"
 

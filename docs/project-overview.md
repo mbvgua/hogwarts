@@ -63,15 +63,17 @@ The following is implemented, tested, and working today. It is recorded here so 
 - Settings loaded from `.env` through `pydantic-settings`, free of filesystem side effects so tests can repoint the database before anything is imported.
 - PostgreSQL in production (hosted on Neon) and SQLite for local development and tests, both accessed through async SQLAlchemy.
 - Schema evolution managed with Alembic. The initial revision captures the existing tables, and `make migrations` applies the current head.
-- SCSS stylesheets compiled to CSS by `scripts/styling.py` using libsass, chosen because it is a pure wheel with no platform binary.
+- SCSS stylesheets compiled to CSS by `scripts/styling.py` using the globally installed Dart Sass binary (`sass`).
 - Compiled CSS committed to the repository, so a fresh clone runs without a build step.
 - A seeding script that creates the first accounts and can optionally populate a plausible year of demo animals, weight logs, expenses, and sales.
 - A test suite of 360 tests across authentication, animals, financials, the finance service, the dashboard, and admin user management.
 
 **Interface**
 
-- Server-rendered Jinja2 templates with Bootstrap 5, a public landing page, a signed-in dashboard, and a responsive offcanvas sidebar on mobile.
-- One-shot flash messages rendered as Bootstrap toasts, and a print stylesheet for the financials page.
+- Server-rendered Jinja2 templates styled with Tailwind CSS (CDN) plus a compiled
+  component stylesheet: a public landing page, a signed-in dashboard, and a
+  responsive off-canvas sidebar on mobile.
+- One-shot flash messages rendered as dismissible toasts, and a print stylesheet for the financials page.
 
 **Deployment and storage**
 

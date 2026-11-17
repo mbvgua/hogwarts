@@ -1,0 +1,102 @@
+<header class="site-header" data-site-header>
+
+    <div class="nav-shell{% if current_user %} nav-shell--auth{% endif %}">
+        <a class="brand" href="{{ url_for('homepage') }}">
+                <span class="brand__word">Hogwarts<span>.</span></span>
+        </a>
+
+        {% if not current_user %}
+        <nav class="nav-links" aria-label="Primary">
+            <a class="nav-link" href="{{ url_for('homepage') }}#about">About</a>
+            <a class="nav-link" href="{{ url_for('homepage') }}#features">Features</a>
+            <a class="nav-link" href="{{ url_for('homepage') }}#how-it-works">How it works</a>
+            <a class="nav-link" href="{{ url_for('homepage') }}#faqs">FAQs</a>
+            <a class="nav-link" href="{{ url_for('homepage') }}#contact">Contact</a>
+        </nav>
+        {% endif %}
+
+        <div class="nav-actions nav-actions--desktop">
+            {% if current_user %}
+            <div class="dropdown" data-dropdown>
+                <button type="button" class="nav-account" data-dropdown-toggle aria-expanded="false" aria-haspopup="true">
+                    <img src="{{ current_user.image_path }}" alt="{{ current_user.username }}" width="32" height="32">
+                    <span>
+                        <span class="nav-account__name">{{ current_user.username }}</span>
+                        <span class="nav-account__role">{{ current_user.role.value }}</span>
+                    </span>
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+
+                <div class="dropdown__menu">
+                    <div class="border-b border-forest-950/10 px-3 py-2">
+                        <p class="text-sm font-bold text-forest-900">@{{ current_user.username }}</p>
+                        <span class="badge {{ 'badge--warning' if current_user.is_admin else 'badge--neutral' }} mt-1">
+                            {{ current_user.role.value | capitalize }}
+                        </span>
+                    </div>
+                    <a class="dropdown__item" href="{{ url_for('account_page') }}">
+                        <i class="bi bi-person-circle"></i> Profile &amp; settings
+                    </a>
+                    {#
+                    <button class="dropdown__item" type="button" id="themeToggle">
+                        <i class="bi bi-moon-stars"></i> Change theme
+                    </button>
+                    #}
+                    <div class="dropdown__divider"></div>
+                    <form action="{{ url_for('logout') }}" method="POST">
+                        <button type="submit" class="dropdown__item dropdown__item--danger">
+                            <i class="bi bi-box-arrow-right"></i> Sign out
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <a class="btn nav-signin btn--sun btn--sm" href="{{ url_for('login_page') }}">
+                Signin <i class="bi bi-arrow-right"></i>
+            </a>
+            {% endif %}
+        </div>
+
+        {% if current_user %}
+        <button type="button" class="menu-toggle menu-toggle--drawer" data-drawer-toggle aria-controls="sidebarMenu" aria-label="Open navigation">
+            <span></span><span></span><span></span>
+        </button>
+        {% endif %}
+
+        {% if not current_user %}
+        <button type="button" class="menu-toggle" data-menu-open aria-label="Open menu">
+            <span></span><span></span><span></span>
+        </button>
+        {% endif %}
+    </div>
+
+    {% if not current_user %}
+    <div class="mobile-menu" data-menu aria-hidden="true">
+        <div class="mobile-menu__top">
+            <a class="brand" href="{{ url_for('homepage') }}">
+                <span class="brand__word">Hogwarts<span>.</span></span>
+            </a>
+            <button type="button" class="mobile-menu__close" data-menu-close aria-label="Close menu">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <nav class="mobile-menu__links" aria-label="Mobile primary">
+            <a class="mobile-menu__link" href="{{ url_for('homepage') }}#about">About <i class="bi bi-arrow-up-right"></i></a>
+            <a class="mobile-menu__link" href="{{ url_for('homepage') }}#features">Features <i class="bi bi-arrow-up-right"></i></a>
+            <a class="mobile-menu__link" href="{{ url_for('homepage') }}#how-it-works">How it works <i class="bi bi-arrow-up-right"></i></a>
+            <a class="mobile-menu__link" href="{{ url_for('homepage') }}#faqs">FAQs <i class="bi bi-arrow-up-right"></i></a>
+            <a class="mobile-menu__link" href="{{ url_for('homepage') }}#contact">Contact <i class="bi bi-arrow-up-right"></i></a>
+        </nav>
+
+        <div class="mobile-menu__actions">
+            <a class="btn btn--sun btn--block" href="{{ url_for('login_page') }}">Sign in</a>
+        </div>
+
+        <div class="mobile-menu__contact">
+            <a href="mailto:hello@hogwarts.app"><i class="bi bi-envelope"></i> hello@hogwarts.app</a>
+            <a href="tel:+254700000000"><i class="bi bi-telephone"></i> +254 700 000 000</a>
+        </div>
+    </div>
+    {% endif %}
+</header>

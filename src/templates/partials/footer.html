@@ -1,0 +1,61 @@
+{% set year = today.year if today else 2026 %}
+
+{% if current_user %}
+    {#
+        If user is logged in, no footer
+    #}
+{% else %}
+    <footer class="site-footer {% if current_user %}site-footer--app{% endif %}">
+        <span class="footer__glow footer__glow--one" aria-hidden="true"></span>
+        <span class="footer__glow footer__glow--two" aria-hidden="true"></span>
+
+        <div class="container-hog">
+            <div class="footer__grid">
+                <div class="footer__brand">
+                    <a class="brand" href="{{ url_for('homepage') }}">
+                        <span class="brand__word">Hogwarts<span>.</span></span>
+                    </a>
+                    <p class="footer__blurb">
+                        A piggery management system built for the farm floor: clear records, honest numbers and a live
+                        view of whether the enterprise is actually making money.
+                    </p>
+                    <div class="footer__socials">
+                        <a class="footer__social" href="mailto:hello@hogwarts.app" aria-label="Email Hogwarts">
+                            <i class="bi bi-envelope-fill"></i>
+                        </a>
+                        <a class="footer__social" href="tel:+254700000000" aria-label="Call Hogwarts">
+                            <i class="bi bi-telephone-fill"></i>
+                        </a>
+                        <a class="footer__social" href="https://wa.me/254700000000" target="_blank" rel="noopener" aria-label="WhatsApp Hogwarts">
+                            <i class="bi bi-whatsapp"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <nav class="footer__column" aria-label="Explore">
+                    <p class="footer__heading">Explore</p>
+                    <a href="{{ url_for('homepage') }}#about">About us</a>
+                    <a href="{{ url_for('homepage') }}#features">Features</a>
+                    <a href="{{ url_for('homepage') }}#how-it-works">How it works</a>
+                    <a href="{{ url_for('homepage') }}#faqs">FAQs</a>
+                </nav>
+
+                <div class="footer__column">
+                    <p class="footer__heading">Talk to us</p>
+                    <a href="mailto:hello@hogwarts.app"><i class="bi bi-envelope"></i> hello@hogwarts.app</a>
+                    <a href="tel:+254700000000"><i class="bi bi-telephone"></i> +254 700 000 000</a>
+                    <p><i class="bi bi-geo-alt"></i> Nairobi, Kenya</p>
+                </div>
+
+            </div>
+
+            <div class="footer__bottom">
+                <p>&copy; {{ year }} Hogwarts Farm Management</p>
+                <p class="footer__made">
+                    <i class="bi bi-circle-fill"></i>
+                    Built by people who've mucked a pen or two
+                </p>
+            </div>
+        </div>
+    </footer>
+{% endif %}

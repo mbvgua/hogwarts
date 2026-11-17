@@ -12,14 +12,14 @@ Hogwarts is a web application for running a pig farm, whether the farm is across
 
 Access is role-scoped. Each farmer's animals and ledger are private to their own account: every query is filtered by the record owner, so one user cannot read, edit, or delete another user's data. An admin can see across all farms and manages accounts; a farmer records what actually happened in their own pens and gets on with the work. The dashboard rolls the numbers up into expenses versus revenue, net profit, and a month-by-month trend.
 
-The larger ambition is a fully connected farm — cameras that count pigs, sensors that watch the climate, and models that spot a sick animal before a human would. That vision is scoped and sequenced in [here](./docs/readme2.md).
+The larger ambition is a fully connected farm — cameras that count pigs, sensors that watch the climate, and models that spot a sick animal before a human would. That vision is scoped and sequenced in [here](./docs/project-overview.pdf).
 
 ## Tech Stack
 
 | Layer    | Choice                                                          |
 | -------- | --------------------------------------------------------------- |
 | Backend  | FastAPI                                                         |
-| Frontend | Jinja2 templates, Bootstrap, custom SCSS compiled with libsass  |
+| Frontend | Jinja2 templates, Tailwind CSS (CDN), SCSS compiled with Sass   |
 | Database | SQLAlchemy ORM over Postgres (SQLite by default for local work) |
 | Auth     | Signed session cookies, bcrypt password hashing, RBAC           |
 | Tests    | pytest                                                          |
@@ -77,12 +77,18 @@ The app is then at `http://127.0.0.1:8000`, the API docs at `/api/docs`, and a l
 
 ### Development tasks
 
-Recompile the stylesheets after editing SCSS. Compiled CSS is committed, so a fresh clone runs without this step.
+Tailwind utilities are loaded from the CDN in `src/templates/base.html`. The
+farm's reusable components, motion and page styles live in
+`src/static/scss/main.scss` and are compiled to `src/static/css/main.css` with
+the globally installed Dart Sass binary:
 
 ```bash
+pnpm add -g sass                    # once, if Sass is not already available
 python -m scripts.styling           # compile once
 python -m scripts.styling --watch   # recompile on change
 ```
+
+Compiled CSS is committed, so a fresh clone runs without this step.
 
 Generate a secure secret key for your app:
 

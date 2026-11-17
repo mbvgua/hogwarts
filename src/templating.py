@@ -23,7 +23,7 @@ templates = Jinja2Templates(directory=str(settings.templates_dir))
 # key under which queued flash messages are parked in the session cookie
 FLASH_SESSION_KEY = "_flashes"
 
-# categories map onto bootstrap's alert colours
+# categories map onto the compiled flash styles (success / danger / warning / info)
 FLASH_STYLES = {
     "success": "success",
     "error": "danger",
