@@ -975,7 +975,7 @@ h6 {
 
 .modal__title {
   font-family: "Fraunces", ui-serif, Georgia, serif;
-  font-size: 1.25rem;
+  font-size: 1.8rem;
   font-weight: 600;
 }
 
@@ -1263,7 +1263,7 @@ h6 {
     padding: 0.6rem;
   }
   .modal__title {
-    font-size: 1.1rem;
+    font-size: 1.5rem;
   }
   .modal__header {
     padding: 1rem 1.1rem;
