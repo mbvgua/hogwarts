@@ -42,14 +42,20 @@
   }
 }
 
-// Signed-in header: brand on the left, account menu on the right. The drawer
-// toggle is the third child in the DOM — the breakpoints below hide it on
-// desktop, so space-between cleanly separates brand ↔ account menu.
+// Signed-in header: brand on the left, account menu on the right. The shell
+// drops its centred max-width so both ends line up with the viewport rather
+// than an inner content column; the drawer toggle takes the right side below
+// 1024px.
 .nav-shell--auth {
-  justify-content: space-between;
+  // Drop the centred content width so the brand sits against the left edge of
+  // the viewport and the account menu against the right edge, not inset inside
+  // the same 1240px shell the page content uses.
+  justify-content: flex-start;
+  max-width: none;
+  padding-inline: clamp(0.75rem, 1.5vw, 1.5rem);
 
-  // Belt-and-braces: even if another child ever slips into the shell, the
-  // account menu stays pinned to the right edge rather than getting split.
+  // Pushes the account menu to the far right; below 1024px the drawer toggle
+  // carries the same auto margin and takes its place.
   .nav-actions--desktop {
     margin-inline-start: auto;
   }

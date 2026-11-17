@@ -120,7 +120,7 @@
 <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
     <div class="card p-5" data-reveal>
         <h2 class="mb-3 flex items-center gap-2 text-base font-extrabold text-forest-900">
-            <i class="bi bi-bar-chart text-barn-500"></i> Expenses by category
+            <i class="bi bi-bar-chart text-loss"></i> Expenses by category
         </h2>
         {% set non_zero_exp = expense_breakdown | selectattr('total', 'gt', 0) | list %}
         {% if non_zero_exp %}
@@ -195,7 +195,7 @@
 <div class="mt-6" data-tabs-scope>
     <div class="tabs tabs--line mb-4" data-tabs role="tablist" aria-label="Financial ledgers">
         <button type="button" class="tab is-active" role="tab" aria-selected="true" data-tab-target="#expenses-pane">
-            <i class="bi bi-arrow-down-right text-barn-500"></i> Expenses ({{ expenses | length }})
+            <i class="bi bi-arrow-down-right text-loss"></i> Expenses ({{ expenses | length }})
         </button>
         <button type="button" class="tab" role="tab" aria-selected="false" data-tab-target="#revenues-pane">
             <i class="bi bi-arrow-up-right text-profit"></i> Revenue ({{ revenues | length }})
@@ -512,13 +512,15 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // Expenses stay in the red family and revenue in the green family so a
+        // glance at either chart reads as "money out" or "money in".
         const expensesColors = [
-            '#c9623d', '#d9a02f', '#e47d96', '#417f5f', '#94b483',
-            '#8a3d27', '#97641f', '#b44361', '#274f41', '#8a9a90'
+            '#dc2626', '#ef4444', '#b91c1c', '#f87171', '#991b1b',
+            '#fca5a5', '#7f1d1d', '#e11d48', '#fb7185', '#be123c'
         ];
         const revenueColors = [
-            '#417f5f', '#73965f', '#e9b949', '#e47d96', '#274f41',
-            '#b87f24', '#b8cfaa', '#de7b56', '#8dbea0', '#8a9a90'
+            '#15803d', '#22c55e', '#166534', '#4ade80', '#14532d',
+            '#86efac', '#16a34a', '#34d399', '#6ee7b7', '#059669'
         ];
 
         const charts = [];

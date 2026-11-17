@@ -127,9 +127,9 @@
     </div>
 </div>
 
-<div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+<div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
     {# ------------------------------------------------------- monthly chart #}
-    <div class="card p-5 lg:col-span-7" data-reveal>
+    <div class="card p-5 xl:col-span-7" data-reveal>
         <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 class="flex items-center gap-2 text-base font-extrabold text-forest-900">
                 <i class="bi bi-bar-chart-line text-forest-500"></i> Last 12 months
@@ -140,9 +140,9 @@
     </div>
 
     {# ------------------------------------- expense category breakdown #}
-    <div class="card p-5 lg:col-span-5" data-reveal>
+    <div class="card p-5 xl:col-span-5" data-reveal>
         <h2 class="mb-4 flex items-center gap-2 text-base font-extrabold text-forest-900">
-            <i class="bi bi-pie-chart text-barn-500"></i> Where the money goes
+            <i class="bi bi-pie-chart text-loss"></i> Where the money goes
         </h2>
         {% set non_zero = expense_breakdown | selectattr('total', 'gt', 0) | list %}
         {% if non_zero %}

@@ -21,14 +21,14 @@
 
   &.is-profit {
     background:
-      radial-gradient(circle at 88% 12%, rgba($hay-300, 0.18), transparent 32%),
-      linear-gradient(120deg, $forest-700, $forest-900);
+      radial-gradient(circle at 88% 12%, rgba($profit-300, 0.35), transparent 38%),
+      linear-gradient(120deg, $profit-700, $profit-800);
   }
 
   &.is-loss {
     background:
-      radial-gradient(circle at 88% 12%, rgba($hay-300, 0.15), transparent 32%),
-      linear-gradient(120deg, $barn-600, $barn-800);
+      radial-gradient(circle at 88% 12%, rgba($loss-300, 0.3), transparent 38%),
+      linear-gradient(120deg, $loss-600, $loss-900);
   }
 
   &.is-even {
@@ -55,11 +55,11 @@
   }
 
   .split-revenue {
-    background: rgba($hay-300, 0.95);
+    background: rgba($profit-300, 0.95);
   }
 
   .split-expense {
-    background: rgba($barn-300, 0.95);
+    background: rgba($loss-400, 0.95);
   }
 }
 
@@ -104,11 +104,11 @@
   transition: height 0.25s $ease;
 
   &.revenue {
-    background: linear-gradient(180deg, $forest-400, $forest-600);
+    background: linear-gradient(180deg, $profit-400, $profit-600);
   }
 
   &.expense {
-    background: linear-gradient(180deg, $barn-300, $barn-500);
+    background: linear-gradient(180deg, $loss-400, $loss-600);
   }
 }
 
@@ -183,11 +183,11 @@
   border-radius: 3px;
 
   &.revenue {
-    background: $forest-500;
+    background: $profit-500;
   }
 
   &.expense {
-    background: $barn-500;
+    background: $loss-500;
   }
 }
 

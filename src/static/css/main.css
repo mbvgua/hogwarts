@@ -9,8 +9,8 @@
   --hog-ink: #0c211c;
   --hog-muted: #5f7168;
   --hog-border: rgba(22, 48, 42, 0.1);
-  --hog-profit: #2e7d5b;
-  --hog-loss: #b4453b;
+  --hog-profit: #15803d;
+  --hog-loss: #dc2626;
   --hog-font-display: Fraunces, ui-serif, Georgia, serif;
   --hog-font-sans: Plus Jakarta Sans, ui-sans-serif, system-ui, sans-serif;
   --hog-shadow-soft: 0 24px 60px -30px rgba(12, 33, 28, 0.45);
@@ -397,18 +397,18 @@ h6 {
 }
 
 .btn--danger {
-  background: linear-gradient(135deg, #c9623d, #8a3d27);
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
   color: #ffffff;
-  box-shadow: 0 16px 32px -18px rgba(138, 61, 39, 0.8);
+  box-shadow: 0 16px 32px -18px rgba(185, 28, 28, 0.8);
 }
 
 .btn--soft-danger {
-  border-color: rgba(180, 69, 59, 0.22);
-  background: #f9e6e2;
-  color: #b4453b;
+  border-color: rgba(220, 38, 38, 0.22);
+  background: #fee2e2;
+  color: #dc2626;
 }
 .btn--soft-danger:hover {
-  background: rgba(180, 69, 59, 0.14);
+  background: rgba(220, 38, 38, 0.14);
 }
 
 .btn--light {
@@ -495,8 +495,8 @@ h6 {
 .form-input.is-invalid,
 .form-select.is-invalid,
 .form-textarea.is-invalid {
-  border-color: rgba(180, 69, 59, 0.7);
-  box-shadow: 0 0 0 3px rgba(180, 69, 59, 0.1);
+  border-color: rgba(220, 38, 38, 0.7);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
 }
 
 .form-select {
@@ -530,7 +530,7 @@ h6 {
 
 .form-error {
   margin-top: 0.35rem;
-  color: #b4453b;
+  color: #dc2626;
   font-size: 0.74rem;
   font-weight: 700;
   line-height: 1.4;
@@ -627,13 +627,13 @@ h6 {
 }
 
 .badge--success {
-  background: #e4f2ea;
-  color: #1f6b4b;
+  background: #dcfce7;
+  color: #15803d;
 }
 
 .badge--danger {
-  background: #f9e6e2;
-  color: #8f2f27;
+  background: #fee2e2;
+  color: #b91c1c;
 }
 
 .badge--warning {
@@ -752,8 +752,8 @@ h6 {
 }
 
 .alert--danger {
-  border-left-color: #b4453b;
-  background: #f9e6e2;
+  border-left-color: #dc2626;
+  background: #fee2e2;
 }
 
 .empty-state {
@@ -782,12 +782,12 @@ h6 {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: #c9623d;
+  background: linear-gradient(90deg, #f87171, #dc2626);
   transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .progress__bar--revenue {
-  background: linear-gradient(90deg, #5f9c7a, #2f6550);
+  background: linear-gradient(90deg, #4ade80, #16a34a);
 }
 
 .tabs {
@@ -903,14 +903,14 @@ h6 {
 }
 
 .dropdown__item--danger {
-  color: #b4453b;
+  color: #dc2626;
 }
 .dropdown__item--danger i {
-  color: #b4453b;
+  color: #dc2626;
 }
 .dropdown__item--danger:hover {
-  background: #f9e6e2;
-  color: #b4453b;
+  background: #fee2e2;
+  color: #dc2626;
 }
 
 .dropdown__divider {
@@ -1036,10 +1036,10 @@ h6 {
   animation: flash-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .flash--success {
-  border-left-color: #2e7d5b;
+  border-left-color: #15803d;
 }
 .flash--danger {
-  border-left-color: #b4453b;
+  border-left-color: #dc2626;
 }
 .flash--warning {
   border-left-color: #d9a02f;
@@ -1065,13 +1065,13 @@ h6 {
 }
 
 .flash--success .flash__icon {
-  background: #e4f2ea;
-  color: #2e7d5b;
+  background: #dcfce7;
+  color: #15803d;
 }
 
 .flash--danger .flash__icon {
-  background: #f9e6e2;
-  color: #b4453b;
+  background: #fee2e2;
+  color: #dc2626;
 }
 
 .flash--warning .flash__icon {
@@ -1153,13 +1153,19 @@ h6 {
 }
 
 .kpi-card--success {
-  --kpi: #2e7d5b;
-  --kpi-soft: #e4f2ea;
+  --kpi: #15803d;
+  --kpi-soft: #dcfce7;
+}
+.kpi-card--success .kpi-value {
+  color: #15803d;
 }
 
 .kpi-card--danger {
-  --kpi: #b4453b;
-  --kpi-soft: #f9e6e2;
+  --kpi: #dc2626;
+  --kpi-soft: #fee2e2;
+}
+.kpi-card--danger .kpi-value {
+  color: #dc2626;
 }
 
 .kpi-card--secondary {
@@ -1316,7 +1322,9 @@ h6 {
 }
 
 .nav-shell--auth {
-  justify-content: space-between;
+  justify-content: flex-start;
+  max-width: none;
+  padding-inline: clamp(0.75rem, 1.5vw, 1.5rem);
 }
 .nav-shell--auth .nav-actions--desktop {
   margin-inline-start: auto;
@@ -1924,10 +1932,10 @@ h6 {
   pointer-events: none;
 }
 .profit-banner.is-profit {
-  background: radial-gradient(circle at 88% 12%, rgba(244, 212, 117, 0.18), transparent 32%), linear-gradient(120deg, #274f41, #16302a);
+  background: radial-gradient(circle at 88% 12%, rgba(134, 239, 172, 0.35), transparent 38%), linear-gradient(120deg, #15803d, #166534);
 }
 .profit-banner.is-loss {
-  background: radial-gradient(circle at 88% 12%, rgba(244, 212, 117, 0.15), transparent 32%), linear-gradient(120deg, #a94c2e, #713425);
+  background: radial-gradient(circle at 88% 12%, rgba(252, 165, 165, 0.3), transparent 38%), linear-gradient(120deg, #dc2626, #7f1d1d);
 }
 .profit-banner.is-even {
   background: linear-gradient(120deg, #1f3d33, #3f5148);
@@ -1950,10 +1958,10 @@ h6 {
   transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .profit-banner__split .split-revenue {
-  background: rgba(244, 212, 117, 0.95);
+  background: rgba(134, 239, 172, 0.95);
 }
 .profit-banner__split .split-expense {
-  background: rgba(236, 165, 136, 0.95);
+  background: rgba(248, 113, 113, 0.95);
 }
 
 .monthly-chart {
@@ -1996,10 +2004,10 @@ h6 {
   transition: height 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .month-bar.revenue {
-  background: linear-gradient(180deg, #5f9c7a, #2f6550);
+  background: linear-gradient(180deg, #4ade80, #16a34a);
 }
 .month-bar.expense {
-  background: linear-gradient(180deg, #eca588, #c9623d);
+  background: linear-gradient(180deg, #f87171, #dc2626);
 }
 
 .month-net {
@@ -2010,10 +2018,10 @@ h6 {
   white-space: nowrap;
 }
 .month-net.positive {
-  color: #2e7d5b;
+  color: #15803d;
 }
 .month-net.negative {
-  color: #b4453b;
+  color: #dc2626;
 }
 
 .month-label {
@@ -2064,10 +2072,10 @@ h6 {
   border-radius: 3px;
 }
 .legend-swatch.revenue {
-  background: #417f5f;
+  background: #22c55e;
 }
 .legend-swatch.expense {
-  background: #c9623d;
+  background: #ef4444;
 }
 
 .chart-container {
@@ -2367,7 +2375,7 @@ h6 {
   font-weight: 600;
 }
 .hero__mini-note i {
-  color: #2e7d5b;
+  color: #15803d;
 }
 
 .highlight {
@@ -3007,7 +3015,7 @@ h6 {
   transition: background-color 0.15s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .gallery__delete:hover, .gallery__delete:focus-visible {
-  background: #b4453b;
+  background: #dc2626;
   color: #ffffff;
 }
 .gallery__controls {
@@ -3106,9 +3114,9 @@ h6 {
 }
 
 .status-badge-active {
-  border: 1px solid rgba(46, 125, 91, 0.3);
-  background: #e4f2ea;
-  color: #1f6b4b;
+  border: 1px solid rgba(21, 128, 61, 0.3);
+  background: #dcfce7;
+  color: #15803d;
 }
 
 .status-badge-sold {
@@ -3130,7 +3138,7 @@ h6 {
 }
 
 .status-active {
-  color: #2e7d5b;
+  color: #15803d;
 }
 
 .status-sold {

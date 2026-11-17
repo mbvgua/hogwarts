@@ -104,9 +104,9 @@
 }
 
 .btn--danger {
-  background: linear-gradient(135deg, $barn-500, $barn-700);
+  background: linear-gradient(135deg, $loss-500, $loss-700);
   color: $white;
-  box-shadow: 0 16px 32px -18px rgba($barn-700, 0.8);
+  box-shadow: 0 16px 32px -18px rgba($loss-700, 0.8);
 }
 
 .btn--soft-danger {
@@ -346,12 +346,12 @@
 
 .badge--success {
   background: $profit-soft;
-  color: #1f6b4b;
+  color: $profit-700;
 }
 
 .badge--danger {
   background: $loss-soft;
-  color: #8f2f27;
+  color: $loss-700;
 }
 
 .badge--warning {
@@ -518,12 +518,12 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: $barn-500;
+  background: linear-gradient(90deg, $loss-400, $loss-600);
   transition: width 0.6s $ease;
 }
 
 .progress__bar--revenue {
-  background: linear-gradient(90deg, $forest-400, $forest-600);
+  background: linear-gradient(90deg, $profit-400, $profit-600);
 }
 
 // --------------------------------------------------------------------- tabs
@@ -927,11 +927,19 @@
 .kpi-card--success {
   --kpi: #{$profit};
   --kpi-soft: #{$profit-soft};
+
+  .kpi-value {
+    color: $profit;
+  }
 }
 
 .kpi-card--danger {
   --kpi: #{$loss};
   --kpi-soft: #{$loss-soft};
+
+  .kpi-value {
+    color: $loss;
+  }
 }
 
 .kpi-card--secondary {
@@ -1007,6 +1015,7 @@
 
 // ------------------------------------------------------------------ print
 @media print {
+
   .site-header,
   .app-sidebar,
   .site-footer,
@@ -1060,7 +1069,7 @@
     padding: 0.9rem 1.1rem;
   }
 
-  .modal__footer > form {
+  .modal__footer>form {
     display: flex;
     flex: 1 1 auto;
   }
@@ -1070,7 +1079,7 @@
     justify-content: center;
   }
 
-  .modal__footer > form .btn {
+  .modal__footer>form .btn {
     width: 100%;
   }
 }
