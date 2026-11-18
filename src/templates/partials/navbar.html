@@ -22,17 +22,18 @@
                     <img src="{{ current_user.image_path }}" alt="{{ current_user.username }}" width="32" height="32">
                     <span>
                         <span class="nav-account__name">{{ current_user.username }}</span>
-                        <span class="nav-account__role">{{ current_user.role.value }}</span>
                     </span>
                     <i class="bi bi-chevron-down"></i>
                 </button>
 
                 <div class="dropdown__menu">
                     <div class="border-b border-forest-950/10 px-3 py-2">
-                        <p class="text-sm font-bold text-forest-900">@{{ current_user.username }}</p>
-                        <span class="badge {{ 'badge--warning' if current_user.is_admin else 'badge--neutral' }} mt-1">
-                            {{ current_user.role.value | capitalize }}
-                        </span>
+                        <p class="text-lg font-bold text-forest-900">
+                            @{{ current_user.username }}
+                            <span class="badge {{ 'badge--warning' if current_user.is_admin else 'badge--neutral' }} mt-1">
+                                {{ current_user.role.value | capitalize }}
+                            </span>
+                        </p>
                     </div>
                     <a class="dropdown__item" href="{{ url_for('account_page') }}">
                         <i class="bi bi-person-circle"></i> Profile &amp; settings

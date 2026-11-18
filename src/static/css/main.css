@@ -1425,15 +1425,6 @@ h6 {
   font-size: 0.8rem;
   font-weight: 700;
 }
-.nav-account__role {
-  display: block;
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 0.58rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1.1;
-  text-transform: uppercase;
-}
 .nav-account i {
   color: rgba(255, 255, 255, 0.55);
   font-size: 0.7rem;
@@ -3168,6 +3159,82 @@ h6 {
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+.account-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+@media (min-width: 560px) {
+  .account-head {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 1.5rem;
+  }
+}
+
+.account-head__avatar {
+  flex: none;
+  width: clamp(5rem, 14vw, 6.5rem);
+  height: clamp(5rem, 14vw, 6.5rem);
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  background: #fbf6ec;
+  box-shadow: 0 24px 60px -30px rgba(12, 33, 28, 0.45);
+  object-fit: cover;
+}
+
+.account-head__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.account-head__identity {
+  min-width: 0;
+}
+.account-head__identity p {
+  overflow-wrap: anywhere;
+}
+
+.account-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.account-head__photo-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.account-head__photo-form label.btn {
+  cursor: pointer;
+}
+.account-head__photo-form:focus-within label.btn {
+  outline: 3px solid rgba(65, 127, 95, 0.45);
+  outline-offset: 3px;
+}
+
+.account-head__note {
+  margin-top: 0.6rem;
+}
+
+.account-password-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.account-password-form__full {
+  grid-column: 1/-1;
+}
+@media (min-width: 640px) and (max-width: 1023.98px), (min-width: 1280px) {
+  .account-password-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .auth-page {

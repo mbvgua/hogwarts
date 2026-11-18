@@ -1,0 +1,82 @@
+// ---------------------------------------------------------------- account page
+.account-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+
+  @media (min-width: 560px) {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 1.5rem;
+  }
+}
+
+.account-head__avatar {
+  flex: none;
+  width: clamp(5rem, 14vw, 6.5rem);
+  height: clamp(5rem, 14vw, 6.5rem);
+  border: 2px solid $white;
+  border-radius: 999px;
+  background: $cream-100;
+  box-shadow: $shadow-soft;
+  object-fit: cover;
+}
+
+.account-head__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.account-head__identity {
+  min-width: 0;
+
+  p {
+    overflow-wrap: anywhere;
+  }
+}
+
+.account-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.account-head__photo-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+
+  label.btn {
+    cursor: pointer;
+  }
+
+  &:focus-within label.btn {
+    outline: 3px solid rgba($forest-500, 0.45);
+    outline-offset: 3px;
+  }
+}
+
+.account-head__note {
+  margin-top: 0.6rem;
+}
+
+.account-password-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+
+  &__full {
+    grid-column: 1 / -1;
+  }
+
+  // Use two columns when the form has room: full-width cards on tablets and
+  // the wide side-by-side layout on large desktops. Between 1024px and 1279px
+  // the half-width card is too narrow for two inputs.
+  @media (min-width: 640px) and (max-width: 1023.98px),
+  (min-width: 1280px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
