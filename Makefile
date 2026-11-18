@@ -3,49 +3,58 @@
 
 # default target when you just run "make"
 .DEFAULT_GOAL: help
+PROJECT=Hogwarts Farm Management System Makefile
 
-help:
-	@echo "------------------------------------------------------------------"
-	@echo " Hogwarts Farm Management System Makefile                         "
-	@echo "------------------------------------------------------------------"
-	@echo "Usage: make [target]"
-	@echo ""
-	@echo "Targets:"
-	@echo "  help           : Show this help message."
-	@echo "  install        : Install dependecies in requirements.txt file."
-	@echo "  style          : Compile SCSS with Dart Sass in watch mode."
-	@echo "  seed           : Run seed database scripts."
-	@echo "  migrations     : Run database migrations with alembic."
-	@echo "  test           : Run the pytest test suite."
-	@echo "  dev            : Run app in development environment."
-	@echo "  prod           : Run app in production environment."
-	@echo "------------------------------------------------------------------"
+help: ## Show this help message
+	@command -v awk >/dev/null 2>&1 || { \
+		printf >&2 '%s\n' "awk not found. Install gawk: https://www.gnu.org/software/gawk/"; \
+		exit 1; \
+	}
+	@awk 'BEGIN { \
+			FS = ":.*##"; \
+			printf "$(PROJECT)\n"; \
+			printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"; \
+		} \
+		/^##@/ { \
+			line = $$0; \
+			sub(/^##@[ \t]*/, "", line); \
+			printf "\n\033[1m%s\033[0m\n", line; \
+			next; \
+		} \
+		/^[a-zA-Z0-9_%\/.$$()-]+:.*##/ { \
+			found = 1; \
+			desc = $$2; \
+			gsub(/^[ \t]+|[ \t]+$$/, "", desc); \
+			printf "  \033[36m%-24s\033[0m %s\n", $$1, desc; \
+		} \
+		END { if (!found) printf "  (no documented targets)\n"; }' \
+		$(MAKEFILE_LIST)
 
-install:
+install: ## Install project dependecies
 	@echo "Installing project dependecies..."
 	@pip install -r requirements.txt
 
-style:
+style: ## Compile SCSS with dart scss in watch mode
 	@echo "Compiling stylesheets with Dart Sass (install once: pnpm add -g sass)"
 	python -m scripts.styling --watch
 
-seed:
-	@echo "Running the application seed database script"
+seed: ## run seed database script
+	@echo "Seeding the application database..."
 	python -m scripts.seed --demo
 
-migrations: install
-	@echo "Running database migrations with alembic..."
+migrations: install ## run database migration with alembic
+	@echo "Running database migrations..."
 	alembic upgrade head
 
-test: install
+test: install ## run the pytest test suite
 	@echo "Running application test suit..."
 	pytest tests/ -v
 
-dev:
+dev: ## run application in development environment
 	@echo "Starting local development server with live reloads..."
 	@fastapi dev src/main.py
 
-prod:
+prod: ## run application in production environment
 	@echo "Starting production server..."
 	@fastapi run src/main.py
 

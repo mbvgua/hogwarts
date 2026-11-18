@@ -11,17 +11,43 @@
     </div>
 </div>
 
-{# ------------------------------------------------------------- profile head #}
+{# --------------------------------------------------------- profile header #}
 <div class="card p-5">
-    <div class="flex flex-wrap items-center gap-4">
-        <img id="profileImage" class="h-20 w-20 rounded-full border-2 border-white object-cover shadow-soft"
-             src="{{ current_user.image_path }}" alt="Profile picture" width="100" height="100">
-        <div>
-            <h2 id="displayUsername" class="text-xl font-semibold">{{ current_user.username }}</h2>
-            <p id="displayEmail" class="text-sm text-muted">{{ current_user.email }}</p>
-            <span class="badge {{ 'badge--warning' if current_user.is_admin else 'badge--neutral' }} mt-2">
-                {{ current_user.role.value | capitalize }}
-            </span>
+    <div class="account-head">
+        <img id="imagePreview" class="account-head__avatar"
+             src="{{ current_user.image_path }}" alt="Profile picture" width="120" height="120">
+        <div class="account-head__body">
+            <div class="account-head__identity">
+                <h2 class="text-3xl font-semibold"> {{ current_user.username }} </h2>
+                <p class="mt-1 text-sm text-muted">
+                    {{ current_user.email }}
+                    <span class="badge {{ 'badge--warning' if current_user.is_admin else 'badge--neutral' }} mt-2">
+                        {{ current_user.role.value | capitalize }}
+                    </span>
+                </p>
+            </div>
+
+            <div class="account-head__actions">
+                <form action="{{ url_for('upload_profile_picture', user_id=current_user.id) }}"
+                      method="POST" enctype="multipart/form-data" class="account-head__photo-form">
+                    <input id="pictureInput" type="file" name="file" accept="image/*" required class="sr-only">
+                    <label for="pictureInput" class="btn btn--ghost btn--sm">
+                        <i class="bi bi-camera"></i> Change photo
+                    </label>
+                    <button id="uploadPictureBtn" type="submit" class="btn btn--primary btn--sm">Upload</button>
+                </form>
+                {% if current_user.image_file %}
+                <form action="{{ url_for('delete_profile_picture', user_id=current_user.id) }}" method="POST">
+                    <button type="submit" class="btn btn--soft-danger btn--sm">
+                        <i class="bi bi-trash"></i> Remove
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+            <p class="form-help account-head__note">
+                JPG, PNG or WebP. Maximum file size: 5MB. A square photo works best.
+            </p>
         </div>
     </div>
 </div>
@@ -48,60 +74,32 @@
         </form>
     </div>
 
-    {# -------------------------------------------------------- profile picture #}
+    {# -------------------------------------------------------- change password #}
     <div class="card p-5">
-        <h2 class="text-base font-extrabold text-forest-900">Profile Picture</h2>
-        <div class="mt-4 flex flex-wrap items-start gap-4">
-            <img id="imagePreview" class="h-20 w-20 rounded-full border-2 border-white object-cover shadow-soft"
-                 src="{{ current_user.image_path }}" alt="Current profile picture" width="100" height="100">
-            <div class="min-w-0 flex-1">
-                <form action="{{ url_for('upload_profile_picture', user_id=current_user.id) }}" method="POST"
-                      enctype="multipart/form-data" class="flex flex-wrap items-start gap-2">
-                    <input id="pictureInput" type="file" class="form-input max-w-sm" name="file"
-                           accept="image/*" required>
-                    <button id="uploadPictureBtn" type="submit" class="btn btn--primary">Upload</button>
-                </form>
-                {% if current_user.image_file %}
-                <form action="{{ url_for('delete_profile_picture', user_id=current_user.id) }}" method="POST" class="mt-2">
-                    <button type="submit" class="btn btn--soft-danger btn--sm">
-                        <i class="bi bi-trash"></i> Remove picture
-                    </button>
-                </form>
-                {% endif %}
-                <p class="form-help mt-2">
-                    Maximum file size: 5MB.<br>
-                    Supported formats: JPEG, PNG, WebP.
-                </p>
+        <h2 class="text-base font-extrabold text-forest-900">Change Password</h2>
+        <form id="changePasswordForm" action="{{ url_for('change_password', user_id=current_user.id) }}"
+              method="POST" class="account-password-form mt-4">
+            <div class="account-password-form__full">
+                <label for="currentPassword" class="form-label">Current Password</label>
+                <input type="password" class="form-input" id="currentPassword" name="current_password" required
+                       autocomplete="current-password">
             </div>
-        </div>
+            <div>
+                <label for="newPassword" class="form-label">New Password</label>
+                <input type="password" class="form-input" id="newPassword" name="new_password" required
+                       minlength="8" autocomplete="new-password">
+                <p class="form-help">At least 8 characters.</p>
+            </div>
+            <div>
+                <label for="confirmNewPassword" class="form-label">Confirm New Password</label>
+                <input type="password" class="form-input" id="confirmNewPassword" name="confirm_new_password" required
+                       minlength="8" autocomplete="new-password">
+            </div>
+            <div class="account-password-form__full">
+                <button type="submit" class="btn btn--primary" id="changePasswordBtn">Change Password</button>
+            </div>
+        </form>
     </div>
-</div>
-
-{# ------------------------------------------------------------- passwords #}
-<div class="card mt-4 p-5">
-    <h2 class="text-base font-extrabold text-forest-900">Change Password</h2>
-    <form id="changePasswordForm" action="{{ url_for('change_password', user_id=current_user.id) }}"
-          method="POST" class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div>
-            <label for="currentPassword" class="form-label">Current Password</label>
-            <input type="password" class="form-input" id="currentPassword" name="current_password" required
-                   autocomplete="current-password">
-        </div>
-        <div>
-            <label for="newPassword" class="form-label">New Password</label>
-            <input type="password" class="form-input" id="newPassword" name="new_password" required
-                   minlength="8" autocomplete="new-password">
-            <p class="form-help">At least 8 characters.</p>
-        </div>
-        <div>
-            <label for="confirmNewPassword" class="form-label">Confirm New Password</label>
-            <input type="password" class="form-input" id="confirmNewPassword" name="confirm_new_password" required
-                   minlength="8" autocomplete="new-password">
-        </div>
-        <div class="sm:col-span-3">
-            <button type="submit" class="btn btn--primary" id="changePasswordBtn">Change Password</button>
-        </div>
-    </form>
 </div>
 
 {# ------------------------------------------------------------ danger zone #}
@@ -148,27 +146,23 @@
 
 {% block scripts %}
 <script>
-    // Image preview handler
+    // Preview the selected picture in the header avatar. Keep the current image
+    // in place when the picker is cancelled so the profile never goes blank.
     const pictureInput = document.getElementById('pictureInput');
     const imagePreview = document.getElementById('imagePreview');
-    const uploadBtn = document.getElementById('uploadPictureBtn');
 
-    if (pictureInput && imagePreview && uploadBtn) {
+    if (pictureInput && imagePreview) {
         pictureInput.addEventListener('change', (event) => {
             const file = event.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    imagePreview.src = e.target.result;
-                    imagePreview.hidden = false;
-                };
-                reader.readAsDataURL(file);
-
-                uploadBtn.disabled = false;
-            } else {
-                imagePreview.hidden = true;
-                uploadBtn.disabled = true;
+            if (!file) {
+                return;
             }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imagePreview.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
         });
     }
 </script>

@@ -43,7 +43,7 @@ source .venv/bin/activate
 **2. Install dependencies**
 
 ```bash
-pip install -r requirements.txt
+make install
 ```
 
 **3. Configure the environment**
@@ -59,7 +59,7 @@ Then edit `.env` and set needed environmental variables.
 Tables are created automatically on startup. To create the initial admin account, and optionally a year of demo data so the dashboard is not empty:
 
 ```bash
-alembic upgrade head
+make migrations
 python -m scripts.seed            # just the accounts
 python -m scripts.seed --demo     # accounts + sample animals and ledger entries
 python -m scripts.seed --reset    # drop existing tables first
@@ -70,7 +70,7 @@ The credentials come from `SEED_ADMIN_*` variables in `.env`, and the script pri
 **5. Run the application**
 
 ```bash
-make dev    # using preset makefile
+make dev                            # using preset makefile
 ```
 
 The app is then at `http://127.0.0.1:8000`, the API docs at `/api/docs`, and a liveness probe at `/health`.
@@ -99,5 +99,5 @@ python -c "import secrets; print(secrets.token_hex(32))"
 Run the test suite:
 
 ```bash
-pytest
+make test
 ```

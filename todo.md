@@ -19,4 +19,4 @@ class UpdateUser(BaseModel):
 - [ ] get the uptime monitor installed, simialr to github status! OSS: https://upptime.js.org/
 - [ ] Master AWS and its configuration. This will involve learning Terraform for Infrastructure configuartion and Ansible to automate server configuration. Though not essential, they make future development and troubleshooting much simpler.
 - [x] migrate from SQLite to ~MariaDB~Postgres
-- [ ] allow updating multiple images at the same time in Animal > Gallery
+- [x] allow updating multiple images at the same time in Animal > Gallery
