@@ -756,6 +756,38 @@ h6 {
   background: #fee2e2;
 }
 
+.danger-note {
+  padding: 0.95rem 1rem;
+  border: 1px solid rgba(220, 38, 38, 0.24);
+  border-radius: 0.9rem;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+.danger-note__title {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  color: #b91c1c;
+  font-weight: 800;
+}
+.danger-note__title i {
+  flex: none;
+  margin-top: 0.16rem;
+}
+.danger-note ul {
+  margin-top: 0.55rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+.danger-note li {
+  margin-top: 0.3rem;
+}
+.danger-note li::marker {
+  color: #dc2626;
+}
+
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -3237,6 +3269,172 @@ h6 {
   }
 }
 
+.history-feed {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.history-item {
+  --history-accent: #5f7168;
+  --history-soft: #f3eadb;
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr);
+  gap: 0.9rem;
+}
+.history-item::before {
+  content: "";
+  position: absolute;
+  top: 0.9rem;
+  bottom: -1.15rem;
+  left: 1.3rem;
+  width: 2px;
+  background: linear-gradient(rgba(22, 48, 42, 0.18), transparent);
+}
+.history-item:last-child::before {
+  display: none;
+}
+
+.history-item__icon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: var(--history-soft);
+  color: var(--history-accent);
+  font-size: 1.05rem;
+  box-shadow: 0 0 0 4px #fbf6ec;
+}
+
+.history-item__card {
+  min-width: 0;
+  padding: 0.95rem 1.1rem;
+  border: 1px solid rgba(22, 48, 42, 0.1);
+  border-left: 3px solid var(--history-accent);
+  border-radius: 0.9rem;
+  background: #ffffff;
+  box-shadow: 0 10px 30px -22px rgba(12, 33, 28, 0.45);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.history-item__card:hover {
+  transform: translateY(-1px);
+  border-color: rgba(22, 48, 42, 0.16);
+  box-shadow: 0 24px 60px -30px rgba(12, 33, 28, 0.45);
+}
+
+.history-item__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+}
+
+.history-item__category {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.52rem;
+  border-radius: 999px;
+  background: var(--history-soft);
+  color: var(--history-accent);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.history-item__title {
+  margin-top: 0.35rem;
+  color: #0c211c;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.history-item__time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #5f7168;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.history-item__time span {
+  color: #8a9a90;
+}
+
+.history-item__details {
+  margin-top: 0.45rem;
+  color: #5f7168;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.history-item__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  margin-top: 0.55rem;
+  color: #8a9a90;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.history-item__meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.history-item--success {
+  --history-accent: #15803d;
+  --history-soft: #dcfce7;
+}
+
+.history-item--info {
+  --history-accent: #28558f;
+  --history-soft: #e8f0fb;
+}
+
+.history-item--warning {
+  --history-accent: #97641f;
+  --history-soft: #fdf4d8;
+}
+
+.history-item--danger {
+  --history-accent: #b91c1c;
+  --history-soft: #fee2e2;
+}
+
+@media (max-width: 639.98px) {
+  .history-item {
+    grid-template-columns: 2.2rem minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+  .history-item::before {
+    left: 1.1rem;
+  }
+  .history-item__icon {
+    width: 2.2rem;
+    height: 2.2rem;
+    font-size: 0.92rem;
+  }
+  .history-item__card {
+    padding: 0.8rem 0.85rem;
+  }
+  .history-item__top {
+    display: block;
+  }
+  .history-item__time {
+    margin-top: 0.4rem;
+  }
+}
 .auth-page {
   min-height: 100vh;
   padding-block: clamp(2rem, 5vw, 4rem);

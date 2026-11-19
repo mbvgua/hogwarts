@@ -80,12 +80,11 @@
                                 {{ 'Deactivate' if u.is_active else 'Reactivate' }}
                             </button>
                         </form>
-                        <form action="{{ url_for('delete_user', user_id=u.id) }}" method="POST" class="inline"
-                              onsubmit='return confirm({{ ("Permanently delete " ~ u.username ~ "?") | tojson }});'>
-                            <button type="submit" class="btn btn--soft-danger btn--sm" title="Delete">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                        </form>
+                        <button type="button" class="btn btn--soft-danger btn--sm"
+                                title="Delete {{ u.username }}"
+                                data-modal-open="#deleteUserModal-{{ u.id }}">
+                            <i class="bi bi-trash"></i>
+                        </button>
                         {% else %}
                         <span class="text-xs text-muted">&mdash;</span>
                         {% endif %}
@@ -162,4 +161,57 @@
         </form>
     </div>
 </div>
+
+{# One confirmation modal per deletable account. Keeping them static mirrors the
+   other modals in the app and means the destructive form never relies on a
+   browser confirm() dialog. #}
+{% for u in users %}
+    {% if u.id != current_user.id %}
+    <div class="modal" id="deleteUserModal-{{ u.id }}" role="dialog" aria-modal="true"
+         aria-labelledby="deleteUserModalLabel-{{ u.id }}" aria-hidden="true">
+        <button type="button" class="modal__backdrop" data-modal-close aria-label="Close"></button>
+        <div class="modal__dialog">
+            <form action="{{ url_for('delete_user', user_id=u.id) }}" method="POST">
+                <div class="modal__header">
+                    <div>
+                        <h2 class="modal__title mt-2 text-loss" id="deleteUserModalLabel-{{ u.id }}">
+                            Delete {{ u.username }}?
+                        </h2>
+                    </div>
+                    <button type="button" class="modal__close" data-modal-close aria-label="Close">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+
+                <div class="modal__body">
+                    <p class="text-sm leading-relaxed text-muted">
+                        You are about to permanently delete the account
+                        <strong class="text-forest-900">{{ u.username }}</strong>.
+                    </p>
+
+                    <div class="danger-note mt-3">
+                        <p class="danger-note__title">
+                            <i class="bi bi-exclamation-octagon-fill"></i>
+                            This action is permanent and cannot be undone.
+                        </p>
+                        <ul>
+                            <li>The account owner will no longer be able to sign in.</li>
+                            <li>Their profile and personal details, including the email address, will be removed.</li>
+                            <li>Every animal, weight log, photo, expense and revenue owned by this account will be permanently deleted.</li>
+                            <li>History entries already recorded will remain, attributed to &ldquo;Deleted user&rdquo;.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="modal__footer">
+                    <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
+                    <button type="submit" class="btn btn--danger">
+                        <i class="bi bi-trash"></i> Delete User
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+{% endfor %}
 {% endblock %}

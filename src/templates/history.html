@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if title %}
+        {{ title }} &middot; Hogwarts Farm
+    {% else %}
+        Hogwarts Farm
+    {% endif %}
+{% endblock title %}
+
+{% block content %}
+<div class="page-head mb-6">
+    <div>
+        <span class="eyebrow"><i class="bi bi-clock-history"></i> Activity</span>
+        <h1 class="mt-2 text-3xl font-semibold sm:text-4xl">History</h1>
+        <p class="mt-1 text-muted">
+            {{ total }} {{ 'event' if total == 1 else 'events' }}
+            {{ 'matching this filter' if category_filter != 'all' else 'in the activity trail' }},
+            newest first.
+        </p>
+    </div>
+</div>
+
+{# ------------------------------------------------------------ the filters #}
+<div class="mb-5 flex flex-wrap gap-2">
+    <a href="?category=all"
+       class="status-pill {{ 'is-active' if category_filter == 'all' else '' }}">
+        All
+        <span class="status-pill__count">{{ all_count }}</span>
+    </a>
+
+    {% for category in categories %}
+    <a href="?category={{ category.value }}"
+       class="status-pill {{ 'is-active' if category_filter == category.value else '' }}">
+        <i class="bi {{ category.icon }}"></i>
+        {{ category.label }}
+        <span class="status-pill__count">{{ category.count }}</span>
+    </a>
+    {% endfor %}
+</div>
+
+{# -------------------------------------------------------------- the feed #}
+{% if logs %}
+<div class="history-feed">
+    {% for log in logs %}
+    <article class="history-item history-item--{{ log.tone }}">
+        <span class="history-item__icon" aria-hidden="true">
+            <i class="bi {{ log.icon }}"></i>
+        </span>
+
+        <div class="history-item__card">
+            <div class="history-item__top">
+                <div>
+                    <span class="history-item__category">{{ log.category_label }}</span>
+                    <h2 class="history-item__title">{{ log.summary }}</h2>
+                </div>
+
+                <time class="history-item__time" datetime="{{ log.created_at.isoformat() }}">
+                    <i class="bi bi-clock"></i>
+                    {{ log.created_at.strftime("%d %b %Y") }}
+                    <span>{{ log.created_at.strftime("%H:%M") }}</span>
+                </time>
+            </div>
+
+            {% if log.details %}
+            <p class="history-item__details">{{ log.details }}</p>
+            {% endif %}
+
+            <div class="history-item__meta">
+                <span>
+                    <i class="bi bi-person"></i>
+                    {{ log.actor_label }}
+                </span>
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+
+{% if pages > 1 %}
+<div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-forest-950/10 bg-white px-4 py-3">
+    <span class="text-xs font-semibold text-muted">Page {{ page }} of {{ pages }}</span>
+    <div class="flex gap-2">
+        <a class="btn btn--outline btn--sm {{ 'pointer-events-none opacity-40' if page <= 1 }}"
+           href="?category={{ category_filter }}&page={{ page - 1 }}">Previous</a>
+        <a class="btn btn--outline btn--sm {{ 'pointer-events-none opacity-40' if page >= pages }}"
+           href="?category={{ category_filter }}&page={{ page + 1 }}">Next</a>
+    </div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <i class="bi bi-clock-history"></i>
+        <p class="font-semibold text-forest-900">No history yet</p>
+        <p class="mt-1 max-w-md text-sm text-muted">
+            {% if category_filter != 'all' %}
+                Nothing has been recorded in this section yet. Try another filter.
+            {% else %}
+                Actions like adding animals, recording money and changing settings will appear here.
+            {% endif %}
+        </p>
+    </div>
+</div>
+{% endif %}
+{% endblock content %}

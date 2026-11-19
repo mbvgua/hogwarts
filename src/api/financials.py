@@ -20,9 +20,11 @@ from src.utils.forms import (
 )
 from src.utils.auth import require_user
 from src.schemas.animals import AnimalStatus
+from src.schemas.audit import AuditAction
 from src.schemas.financials import ExpenseCategory, RevenueSource
 from src.services import animal_service
 from src.services.access import data_owner_id
+from src.services.audit import record_event
 from src.templating import add_flash
 
 router = APIRouter(prefix="/api/financials", tags=["Financials"])
@@ -55,6 +57,18 @@ async def _resolve_animal(
         )
 
     return animal
+
+
+def _linked_animal(animal: Animal | None) -> str | None:
+    """the animal reference shown in a ledger entry's history details."""
+
+    if animal is None:
+        return None
+
+    if animal.name:
+        return f"Animal {animal.name} ({animal.tag_number})"
+
+    return f"Animal {animal.tag_number}"
 
 
 @router.post("/expense/add", response_class=RedirectResponse)
@@ -111,6 +125,27 @@ async def add_expense(
         animal_id=animal.id if animal else None,
     )
     db.add(expense)
+    await db.flush()
+
+    record_event(
+        db,
+        actor=user,
+        action=AuditAction.EXPENSE_ADDED,
+        owner_id=expense.owner_id,
+        summary=f"Recorded expense of {parsed_amount}",
+        details=" · ".join(
+            part
+            for part in (
+                parsed_category.value.replace("_", " ").title(),
+                str(entry_date),
+                _linked_animal(animal),
+            )
+            if part
+        ),
+        entity_type="expense",
+        entity_id=expense.id,
+        request=request,
+    )
     await db.commit()
 
     add_flash(request, "success", f"Expense of {parsed_amount} recorded.")
@@ -182,6 +217,28 @@ async def add_revenue(
         animal.status = AnimalStatus.SOLD
 
     db.add(revenue)
+    await db.flush()
+
+    record_event(
+        db,
+        actor=user,
+        action=AuditAction.REVENUE_ADDED,
+        owner_id=revenue.owner_id,
+        summary=f"Recorded revenue of {parsed_amount}",
+        details=" · ".join(
+            part
+            for part in (
+                parsed_source.value.replace("_", " ").title(),
+                str(entry_date),
+                _linked_animal(animal),
+                f"Buyer {revenue.buyer}" if revenue.buyer else None,
+            )
+            if part
+        ),
+        entity_type="revenue",
+        entity_id=revenue.id,
+        request=request,
+    )
     await db.commit()
 
     add_flash(request, "success", f"Revenue of {parsed_amount} recorded.")
@@ -209,7 +266,23 @@ async def delete_expense(
         add_flash(request, "warning", "That expense had already been removed.")
     else:
         amount = expense.amount
+        owner_id = expense.owner_id
+        category = expense.category
+        entry_date = expense.date
+
         await db.delete(expense)
+
+        record_event(
+            db,
+            actor=user,
+            action=AuditAction.EXPENSE_DELETED,
+            owner_id=owner_id,
+            summary=f"Deleted expense of {amount}",
+            details=f"{category.value.replace('_', ' ').title()} · {entry_date}",
+            entity_type="expense",
+            entity_id=expense_id,
+            request=request,
+        )
         await db.commit()
         add_flash(request, "success", f"Deleted expense of {amount}.")
 
@@ -236,7 +309,23 @@ async def delete_revenue(
         add_flash(request, "warning", "That revenue entry had already been removed.")
     else:
         amount = revenue.amount
+        owner_id = revenue.owner_id
+        source = revenue.source
+        entry_date = revenue.date
+
         await db.delete(revenue)
+
+        record_event(
+            db,
+            actor=user,
+            action=AuditAction.REVENUE_DELETED,
+            owner_id=owner_id,
+            summary=f"Deleted revenue of {amount}",
+            details=f"{source.value.replace('_', ' ').title()} · {entry_date}",
+            entity_type="revenue",
+            entity_id=revenue_id,
+            request=request,
+        )
         await db.commit()
         add_flash(request, "success", f"Deleted revenue of {amount}.")
 

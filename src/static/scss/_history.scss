@@ -1,0 +1,189 @@
+// -------------------------------------------------------------------- history
+// The colour-coded activity feed. A thin rail links the entries, while each
+// action's tone drives the icon, rail and category badge colours:
+//   success (green), info (blue), warning (amber), danger (red).
+
+.history-feed {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.history-item {
+  --history-accent: #{$muted};
+  --history-soft: #{$cream-200};
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr);
+  gap: 0.9rem;
+
+  // the rail is drawn per item so it stops cleanly at the last entry
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0.9rem;
+    bottom: -1.15rem;
+    left: 1.3rem;
+    width: 2px;
+    background: linear-gradient($border-strong, transparent);
+  }
+
+  &:last-child::before {
+    display: none;
+  }
+}
+
+.history-item__icon {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: var(--history-soft);
+  color: var(--history-accent);
+  font-size: 1.05rem;
+  // a ring in the page colour masks the rail behind the icon
+  box-shadow: 0 0 0 4px $cream-100;
+}
+
+.history-item__card {
+  min-width: 0;
+  padding: 0.95rem 1.1rem;
+  border: 1px solid $border;
+  border-left: 3px solid var(--history-accent);
+  border-radius: $radius-sm;
+  background: $white;
+  box-shadow: $shadow-sm;
+  transition:
+    transform 0.2s $ease,
+    border-color 0.2s $ease,
+    box-shadow 0.2s $ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    border-color: rgba($forest-900, 0.16);
+    box-shadow: $shadow-soft;
+  }
+}
+
+.history-item__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+}
+
+.history-item__category {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.52rem;
+  border-radius: $radius-pill;
+  background: var(--history-soft);
+  color: var(--history-accent);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.history-item__title {
+  margin-top: 0.35rem;
+  color: $forest-950;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.history-item__time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: $muted;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  span {
+    color: $muted-light;
+  }
+}
+
+.history-item__details {
+  margin-top: 0.45rem;
+  color: $muted;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.history-item__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  margin-top: 0.55rem;
+  color: $muted-light;
+  font-size: 0.72rem;
+  font-weight: 600;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+}
+
+// ------------------------------------------------------------------- tones
+.history-item--success {
+  --history-accent: #{$profit-700};
+  --history-soft: #{$profit-soft};
+}
+
+.history-item--info {
+  --history-accent: #28558f;
+  --history-soft: #e8f0fb;
+}
+
+.history-item--warning {
+  --history-accent: #{$hay-700};
+  --history-soft: #{$hay-100};
+}
+
+.history-item--danger {
+  --history-accent: #{$loss-700};
+  --history-soft: #{$loss-soft};
+}
+
+// --------------------------------------------------------------- small screens
+@media (max-width: 639.98px) {
+  .history-item {
+    grid-template-columns: 2.2rem minmax(0, 1fr);
+    gap: 0.65rem;
+
+    &::before {
+      left: 1.1rem;
+    }
+  }
+
+  .history-item__icon {
+    width: 2.2rem;
+    height: 2.2rem;
+    font-size: 0.92rem;
+  }
+
+  .history-item__card {
+    padding: 0.8rem 0.85rem;
+  }
+
+  .history-item__top {
+    display: block;
+  }
+
+  .history-item__time {
+    margin-top: 0.4rem;
+  }
+}
