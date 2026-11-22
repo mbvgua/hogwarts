@@ -397,7 +397,6 @@
 
             <div class="cta-band__inner grid grid-cols-1 items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
                 <div data-reveal>
-                    <span class="eyebrow eyebrow--light"><i class="bi bi-chat-heart"></i> Get in touch</span>
                     <h2 class="mt-4">Let's get your piggery records in order</h2>
                     <p class="mt-4">
                         Tell us the size of your herd and what challenges you face. We'll show you how Hogwarts
@@ -407,19 +406,19 @@
                     <ul class="cta-contact">
                         <li>
                             <i class="bi bi-envelope"></i>
-                            <a href="mailto:hello@hogwarts.app">hello@hogwarts.app</a>
+                            <a href="{{ contact.email_href }}">{{ contact.email }}</a>
                         </li>
                         <li>
                             <i class="bi bi-telephone"></i>
-                            <a href="tel:+254700000000">+254 700 000 000</a>
+                            <a href="{{ contact.phone_href }}">{{ contact.phone }}</a>
                         </li>
                         <li>
                             <i class="bi bi-whatsapp"></i>
-                            <a href="https://wa.me/254700000000" target="_blank" rel="noopener">WhatsApp us</a>
+                            <a href="{{ contact.whatsapp }}" target="_blank" rel="noopener">WhatsApp us</a>
                         </li>
                         <li>
                             <i class="bi bi-geo-alt"></i>
-                            <span>Nairobi, Kenya</span>
+                            <span>{{ contact.location }}</span>
                         </li>
                     </ul>
                 </div>

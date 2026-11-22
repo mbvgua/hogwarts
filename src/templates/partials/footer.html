@@ -20,13 +20,13 @@
                         view of whether the enterprise is actually making money.
                     </p>
                     <div class="footer__socials">
-                        <a class="footer__social" href="mailto:hello@hogwarts.app" aria-label="Email Hogwarts">
+                        <a class="footer__social" href="{{ contact.email_href }}" aria-label="Email Hogwarts">
                             <i class="bi bi-envelope-fill"></i>
                         </a>
-                        <a class="footer__social" href="tel:+254700000000" aria-label="Call Hogwarts">
+                        <a class="footer__social" href="{{ contact.phone_href }}" aria-label="Call Hogwarts">
                             <i class="bi bi-telephone-fill"></i>
                         </a>
-                        <a class="footer__social" href="https://wa.me/254700000000" target="_blank" rel="noopener" aria-label="WhatsApp Hogwarts">
+                        <a class="footer__social" href="{{ contact.whatsapp }}" target="_blank" rel="noopener" aria-label="WhatsApp Hogwarts">
                             <i class="bi bi-whatsapp"></i>
                         </a>
                     </div>
@@ -42,9 +42,9 @@
 
                 <div class="footer__column">
                     <p class="footer__heading">Talk to us</p>
-                    <a href="mailto:hello@hogwarts.app"><i class="bi bi-envelope"></i> hello@hogwarts.app</a>
-                    <a href="tel:+254700000000"><i class="bi bi-telephone"></i> +254 700 000 000</a>
-                    <p><i class="bi bi-geo-alt"></i> Nairobi, Kenya</p>
+                    <a href="{{ contact.email_href }}"><i class="bi bi-envelope"></i>{{ contact.email }}</a>
+                    <a href="{{ contact.phone_href }}"><i class="bi bi-telephone"></i>{{ contact.phone }}</a>
+                    <p><i class="bi bi-geo-alt"></i>{{ contact.location }}</p>
                 </div>
 
             </div>
