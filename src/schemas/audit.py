@@ -17,17 +17,10 @@ class AuditCategory(str, Enum):
     FINANCE = "finance"
     ACCOUNT = "account"
     ADMIN = "admin"
-    AUTH = "auth"
 
 
 class AuditAction(str, Enum):
     """the essential operations worth keeping a permanent record of."""
-
-    # --- sign in / out ---
-    LOGIN = "login"
-    LOGOUT = "logout"
-    LOGIN_FAILED = "login_failed"
-    LOGIN_BLOCKED = "login_blocked"
 
     # --- herd ---
     ANIMAL_CREATED = "animal_created"
@@ -62,10 +55,6 @@ class AuditAction(str, Enum):
 #: what each action touched. stored alongside the action so the feed can be
 #: filtered without re-deriving the mapping in SQL.
 ACTION_CATEGORY: dict[AuditAction, AuditCategory] = {
-    AuditAction.LOGIN: AuditCategory.AUTH,
-    AuditAction.LOGOUT: AuditCategory.AUTH,
-    AuditAction.LOGIN_FAILED: AuditCategory.AUTH,
-    AuditAction.LOGIN_BLOCKED: AuditCategory.AUTH,
     AuditAction.ANIMAL_CREATED: AuditCategory.ANIMAL,
     AuditAction.ANIMAL_UPDATED: AuditCategory.ANIMAL,
     AuditAction.ANIMAL_DELETED: AuditCategory.ANIMAL,
@@ -89,14 +78,10 @@ ACTION_CATEGORY: dict[AuditAction, AuditCategory] = {
     AuditAction.USER_DELETED: AuditCategory.ADMIN,
 }
 
-#: how an entry should read. the template turns this into the colour of the
-#: icon and rail: green for a completed change, blue for a neutral update,
+#: how an entry should read. the template turns this into the row accent and
+#: category colour: green for a completed change, blue for a neutral update,
 #: amber for something to notice and red for a destructive or failed action.
 ACTION_TONE: dict[AuditAction, str] = {
-    AuditAction.LOGIN: "success",
-    AuditAction.LOGOUT: "info",
-    AuditAction.LOGIN_FAILED: "danger",
-    AuditAction.LOGIN_BLOCKED: "danger",
     AuditAction.ANIMAL_CREATED: "success",
     AuditAction.ANIMAL_UPDATED: "info",
     AuditAction.ANIMAL_DELETED: "danger",
@@ -120,48 +105,17 @@ ACTION_TONE: dict[AuditAction, str] = {
     AuditAction.USER_DELETED: "danger",
 }
 
-#: bootstrap icons, chosen per action rather than per category so a weight log
-#: and an animal edit are distinguishable at a glance.
-ACTION_ICON: dict[AuditAction, str] = {
-    AuditAction.LOGIN: "bi-box-arrow-in-right",
-    AuditAction.LOGOUT: "bi-box-arrow-right",
-    AuditAction.LOGIN_FAILED: "bi-shield-exclamation",
-    AuditAction.LOGIN_BLOCKED: "bi-shield-lock",
-    AuditAction.ANIMAL_CREATED: "bi-plus-circle",
-    AuditAction.ANIMAL_UPDATED: "bi-pencil-square",
-    AuditAction.ANIMAL_DELETED: "bi-trash3",
-    AuditAction.WEIGHT_LOGGED: "bi-clipboard-plus",
-    AuditAction.WEIGHT_DELETED: "bi-clipboard-x",
-    AuditAction.ANIMAL_PHOTO_ADDED: "bi-image",
-    AuditAction.ANIMAL_PHOTO_REMOVED: "bi-file-earmark-x",
-    AuditAction.EXPENSE_ADDED: "bi-receipt",
-    AuditAction.EXPENSE_DELETED: "bi-receipt-cutoff",
-    AuditAction.REVENUE_ADDED: "bi-cash-coin",
-    AuditAction.REVENUE_DELETED: "bi-trash3",
-    AuditAction.PROFILE_UPDATED: "bi-person-gear",
-    AuditAction.PASSWORD_CHANGED: "bi-key",
-    AuditAction.PICTURE_UPDATED: "bi-camera",
-    AuditAction.PICTURE_REMOVED: "bi-person-x",
-    AuditAction.ACCOUNT_DELETED: "bi-person-dash",
-    AuditAction.USER_CREATED: "bi-person-plus",
-    AuditAction.USER_ROLE_CHANGED: "bi-person-badge",
-    AuditAction.USER_ACTIVATED: "bi-person-check",
-    AuditAction.USER_DEACTIVATED: "bi-person-dash",
-    AuditAction.USER_DELETED: "bi-person-x",
-}
-
 CATEGORY_LABELS: dict[AuditCategory, str] = {
     AuditCategory.ANIMAL: "Animals",
     AuditCategory.FINANCE: "Finance",
     AuditCategory.ACCOUNT: "Account",
     AuditCategory.ADMIN: "Users",
-    AuditCategory.AUTH: "Sign-in",
 }
 
+#: icons for the category filter pills on the History page.
 CATEGORY_ICONS: dict[AuditCategory, str] = {
     AuditCategory.ANIMAL: "bi-piggy-bank",
     AuditCategory.FINANCE: "bi-cash-coin",
     AuditCategory.ACCOUNT: "bi-person-gear",
     AuditCategory.ADMIN: "bi-people",
-    AuditCategory.AUTH: "bi-shield-lock",
 }

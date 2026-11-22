@@ -38,7 +38,7 @@ async def history_page(
     page: Annotated[int, Query(ge=1)] = 1,
 ):
     """
-    "/history" endpoint. renders the colour-coded activity feed.
+    "/history" endpoint. renders the structured activity log.
 
     the category filter is kept in the query string so a filtered view can be
     refreshed or bookmarked, the same way the animal inventory works.
@@ -57,8 +57,8 @@ async def history_page(
     if scope_id is not None:
         scope_filters.append(models.AuditLog.owner_id == scope_id)
 
-    # counts for the filter pills always describe the whole scope, not the
-    # currently selected category, so the numbers do not change as you browse.
+    # counts always describe the whole scope, not the currently selected
+    # category, so the numbers do not change as you browse.
     count_rows = await db.execute(
         select(models.AuditLog.category, func.count(models.AuditLog.id))
         .where(*scope_filters)

@@ -42,7 +42,6 @@ from src.database.config import Base
 from src.database.types import Money
 from src.schemas.animals import AnimalSex, AnimalStatus
 from src.schemas.audit import (
-    ACTION_ICON,
     ACTION_TONE,
     CATEGORY_LABELS,
     AuditAction,
@@ -366,7 +365,8 @@ class AuditLog(Base):
 
     the table is deliberately not an access log: public page views, searches and
     other read-only traffic stay out of it. entries are created for changes to
-    farm data, account settings and user management, plus sign-in events.
+    farm data, account settings and user management. sign-in and sign-out events
+    are intentionally not recorded.
 
     "actor_id" is the person who performed the action. "owner_id" is the farm
     whose data was touched, which is what farmers are filtered by. deleting an
@@ -413,10 +413,6 @@ class AuditLog(Base):
     )
 
     @property
-    def icon(self) -> str:
-        return ACTION_ICON.get(self.action, "bi-clock-history")
-
-    @property
     def tone(self) -> str:
         return ACTION_TONE.get(self.action, "info")
 
@@ -430,9 +426,6 @@ class AuditLog(Base):
 
         if self.actor is not None:
             return self.actor.username
-
-        if self.action in (AuditAction.LOGIN_FAILED, AuditAction.LOGIN_BLOCKED):
-            return "System"
 
         return "Deleted user"
 

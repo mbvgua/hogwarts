@@ -16,8 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.database.config import get_db
 from src.database import models
-from src.schemas.audit import AuditAction
-from src.services.audit import record_event
 from src.views.auth import _render_login
 from src.utils.auth import SESSION_USER_KEY, get_current_user
 from src.utils.passwords import verify_password
@@ -48,17 +46,6 @@ async def login(
     # NOTE: the same generic message is returned whether the username is unknown
     # or the password is wrong, so the form cannot be used to enumerate accounts.
     if user is None or not verify_password(password, user.hashed_password):
-        record_event(
-            db,
-            actor=None,
-            action=AuditAction.LOGIN_FAILED,
-            owner_id=user.id if user is not None else None,
-            summary=f"Failed sign-in for '{username.strip()}'",
-            details="Invalid username or password.",
-            request=request,
-        )
-        await db.commit()
-
         return _render_login(
             request,
             error="Oops! Looks like you entered and invalid username or password. Try again?",
@@ -66,16 +53,6 @@ async def login(
         )
 
     if not user.is_active:
-        record_event(
-            db,
-            actor=None,
-            action=AuditAction.LOGIN_BLOCKED,
-            owner_id=user.id,
-            summary=f"Blocked sign-in for deactivated account '{user.username}'",
-            request=request,
-        )
-        await db.commit()
-
         return _render_login(
             request,
             error="Oh no! Looks like this account has been deactivated. Contact an administrator.",
@@ -83,17 +60,6 @@ async def login(
         )
 
     request.session[SESSION_USER_KEY] = str(user.id)
-    record_event(
-        db,
-        actor=user,
-        action=AuditAction.LOGIN,
-        summary=f"Signed in as '{user.username}'",
-        entity_type="user",
-        entity_id=user.id,
-        request=request,
-    )
-    await db.commit()
-
     add_flash(request, "success", f"Welcome back, {user.username}.")
 
     return RedirectResponse(
@@ -105,21 +71,8 @@ async def login(
 @router.post("/logout", response_class=RedirectResponse)
 async def logout(
     request: Request,
-    db: DbSession,
     user: models.User | None = Depends(get_current_user),
 ):
-
-    if user is not None:
-        record_event(
-            db,
-            actor=user,
-            action=AuditAction.LOGOUT,
-            summary=f"Signed out as '{user.username}'",
-            entity_type="user",
-            entity_id=user.id,
-            request=request,
-        )
-        await db.commit()
 
     # clear session data, logging out user
     request.session.clear()
