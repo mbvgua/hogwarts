@@ -32,7 +32,7 @@ def _render_login(
 ) -> HTMLResponse:
     return templates.TemplateResponse(
         request,
-        "login.html",
+        "auth/login.html",
         {
             "title": "Login",
             "error": error,
@@ -70,7 +70,7 @@ async def account_page(
     """
     return templates.TemplateResponse(
         request,
-        "account.html",
+        "pages/account.html",
         {
             "title": "Account",
             "current_user": user,

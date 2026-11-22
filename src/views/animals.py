@@ -106,7 +106,7 @@ async def animals_page(
 
     return templates.TemplateResponse(
         request,
-        "animals.html",
+        "pages/animals.html",
         {
             "title": "Animals",
             "current_user": user,
@@ -186,7 +186,7 @@ async def animal_detail_page(
 
     return templates.TemplateResponse(
         request,
-        "animal_detail.html",
+        "pages/animal_detail.html",
         {
             "title": f"Animal Detail: {animal.id}",
             "current_user": user,

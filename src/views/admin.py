@@ -44,7 +44,7 @@ async def users_page(request: Request, db: DbSession, admin: CurrentAdmin):
 
     return templates.TemplateResponse(
         request,
-        "users.html",
+        "pages/users.html",
         {
             "title": "Users",
             "current_user": admin,

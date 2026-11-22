@@ -60,7 +60,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="Hogwarts",
+    title=settings.app_name,
     description="Farm management system",
     version="0.2.0",
     lifespan=lifespan,

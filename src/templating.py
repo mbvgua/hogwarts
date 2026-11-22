@@ -15,10 +15,18 @@ from fastapi.templating import Jinja2Templates
 
 from src.config import get_settings
 from src.database.types import money_str, to_decimal
+from src.utils.auth import get_current_user
 
 settings = get_settings()
-
 templates = Jinja2Templates(directory=str(settings.templates_dir))
+CONTACT = {
+    "phone": "0700 000 000",
+    "phone_href": "tel:+254700000000",
+    "whatsapp": "https://wa.me/2547000000",
+    "email": "mbvgua+hogwarts@gmail.com",
+    "hours_weekday": "Mon – Fri · 9:00am – 5:00pm",
+    "hours_weekend": "Sat & Sun · 9:00am – 12:00pm",
+}
 
 # key under which queued flash messages are parked in the session cookie
 FLASH_SESSION_KEY = "_flashes"
@@ -80,9 +88,16 @@ def signed_money(value: Any) -> str:
     return f"-{formatted}" if amount < 0 else f"+{formatted}"
 
 
+# make custom filters
 templates.env.filters["money"] = money_str
 templates.env.filters["percent"] = percent
 templates.env.filters["signed_money"] = signed_money
 templates.env.filters["humanize"] = humanize
 templates.env.globals["flash_style"] = flash_style
 templates.env.globals["active_statuses"] = ("active",)
+
+# make custom globals
+templates.env.globals.update(
+    site_name=settings.app_name,
+    contact=CONTACT,
+)

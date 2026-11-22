@@ -35,6 +35,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    app_name: str = "Hogwarts"
     database_url: str
     secret_key: SecretStr
     # doesnt work in Vercel, only local dev
