@@ -44,6 +44,11 @@
             <i class="bi bi-sliders2"></i>
             <span>Settings</span>
         </a>
+        <a href="{{ url_for('history_page') }}"
+           class="side-link {% if request.url.path.startswith('/history') %}is-active{% endif %}">
+            <i class="bi bi-clock-history"></i>
+            <span>History</span>
+        </a>
 
         {% if current_user.is_admin %}
         <a href="{{ url_for('users_page') }}"

@@ -10,6 +10,7 @@ Includes:
     * weight_logs   - periodic weight/growth tracking (MVP section 2.B)
     * expenses      - money out (MVP section 2.C)
     * revenues      - money in  (MVP section 2.C)
+    * audit_logs    - essential CRUD, account and admin actions (History page)
 
 all currency columns use the "Money" type so values are exact Decimals rather
 than floats. see src/database/types.py for why that matters.
@@ -40,6 +41,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.database.config import Base
 from src.database.types import Money
 from src.schemas.animals import AnimalSex, AnimalStatus
+from src.schemas.audit import (
+    ACTION_TONE,
+    CATEGORY_LABELS,
+    AuditAction,
+    AuditCategory,
+)
 from src.schemas.financials import ExpenseCategory, RevenueSource
 from src.schemas.users import UserRole
 from src.utils.images import get_image_url
@@ -350,3 +357,77 @@ class Revenue(Base):
 
     def __repr__(self) -> str:
         return f"Revenue(date={self.date!r}, source={self.source!r}, amount={self.amount!r})"
+
+
+class AuditLog(Base):
+    """
+    one essential operation in the app, written by src/services/audit.py.
+
+    the table is deliberately not an access log: public page views, searches and
+    other read-only traffic stay out of it. entries are created for changes to
+    farm data, account settings and user management. sign-in and sign-out events
+    are intentionally not recorded.
+
+    "actor_id" is the person who performed the action. "owner_id" is the farm
+    whose data was touched, which is what farmers are filtered by. deleting an
+    account sets both references to NULL so the trail survives the user.
+    """
+
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(
+        Integer, primary_key=True, index=True, autoincrement=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, nullable=False, index=True
+    )
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    action: Mapped[AuditAction] = mapped_column(
+        Enum(AuditAction, values_callable=_enum_values), nullable=False, index=True
+    )
+    category: Mapped[AuditCategory] = mapped_column(
+        Enum(AuditCategory, values_callable=_enum_values), nullable=False, index=True
+    )
+    summary: Mapped[str] = mapped_column(String(255), nullable=False)
+    details: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    entity_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    entity_id: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)
+
+    actor: Mapped[User | None] = relationship(foreign_keys=[actor_id])
+    owner: Mapped[User | None] = relationship(foreign_keys=[owner_id])
+
+    __table_args__ = (
+        Index("ix_audit_logs_owner_created", "owner_id", "created_at"),
+    )
+
+    @property
+    def tone(self) -> str:
+        return ACTION_TONE.get(self.action, "info")
+
+    @property
+    def category_label(self) -> str:
+        return CATEGORY_LABELS.get(self.category, self.category.value.title())
+
+    @property
+    def actor_label(self) -> str:
+        """who to show in the feed when the actor is absent or was deleted."""
+
+        if self.actor is not None:
+            return self.actor.username
+
+        return "Deleted user"
+
+    def __repr__(self) -> str:
+        return f"AuditLog(action={self.action!r}, summary={self.summary!r})"

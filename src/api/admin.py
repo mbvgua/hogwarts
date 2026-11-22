@@ -21,7 +21,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.database.config import get_db
 from src.database import models  # more explicit e.g models.User
 from src.utils.auth import require_admin
+from src.schemas.audit import AuditAction
 from src.schemas.users import UserRole
+from src.services.audit import record_event
 from src.templating import add_flash
 from src.utils.passwords import hash_password
 
@@ -126,6 +128,19 @@ async def register(
 
     await db.refresh(new_user)
 
+    record_event(
+        db,
+        actor=admin,
+        action=AuditAction.USER_CREATED,
+        owner_id=new_user.id,
+        summary=f"Created user '{new_user.username}'",
+        details=f"{new_user.role.value.upper()} · {new_user.email}",
+        entity_type="user",
+        entity_id=new_user.id,
+        request=request,
+    )
+    await db.commit()
+
     # Flash success toast and redirect back to the users management page
     add_flash(request, "success", f"User '{new_user.username}' created successfully.")
     return RedirectResponse(
@@ -181,7 +196,20 @@ async def change_role(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
+    old_role = target.role
     target.role = new_role
+
+    record_event(
+        db,
+        actor=admin,
+        action=AuditAction.USER_ROLE_CHANGED,
+        owner_id=target.id,
+        summary=f"Changed role for '{target.username}'",
+        details=f"{old_role.value.upper()} → {new_role.value.upper()}",
+        entity_type="user",
+        entity_id=target.id,
+        request=request,
+    )
     await db.commit()
 
     add_flash(
@@ -234,9 +262,28 @@ async def toggle_active(
         )
 
     target.is_active = not target.is_active
+    state = "reactivated" if target.is_active else "deactivated"
+
+    record_event(
+        db,
+        actor=admin,
+        action=(
+            AuditAction.USER_ACTIVATED
+            if target.is_active
+            else AuditAction.USER_DEACTIVATED
+        ),
+        owner_id=target.id,
+        summary=(
+            f"Activated account '{target.username}'"
+            if target.is_active
+            else f"Deactivated account '{target.username}'"
+        ),
+        entity_type="user",
+        entity_id=target.id,
+        request=request,
+    )
     await db.commit()
 
-    state = "reactivated" if target.is_active else "deactivated"
     add_flash(request, "success", f"{target.username} account is now {state}.")
 
     return RedirectResponse(
@@ -277,6 +324,20 @@ async def delete_user(
         )
 
     username = target.username
+    target_id = target.id
+
+    record_event(
+        db,
+        actor=admin,
+        action=AuditAction.USER_DELETED,
+        owner_id=target_id,
+        summary=f"Deleted account '{username}'",
+        entity_type="user",
+        entity_id=target_id,
+        request=request,
+    )
+    await db.commit()
+
     await db.delete(target)
     await db.commit()
 

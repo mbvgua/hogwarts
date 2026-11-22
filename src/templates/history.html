@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if title %}
+        {{ title }} &middot; Hogwarts Farm
+    {% else %}
+        Hogwarts Farm
+    {% endif %}
+{% endblock title %}
+
+{% block content %}
+<div class="page-head mb-6">
+    <div>
+        <span class="eyebrow"><i class="bi bi-clock-history"></i> Activity</span>
+        <h1 class="mt-2 text-3xl font-semibold sm:text-4xl">History</h1>
+        <p class="mt-1 text-muted">
+            {{ total }} {{ 'entry' if total == 1 else 'entries' }}
+            {%- if category_filter != 'all' %} matching this filter{% endif %},
+            newest first.
+        </p>
+    </div>
+</div>
+
+{# ------------------------------------------------------------ the filters #}
+<div class="mb-5 flex flex-wrap gap-2">
+    <a href="?category=all"
+       class="status-pill {{ 'is-active' if category_filter == 'all' else '' }}">
+        All
+        <span class="status-pill__count">{{ all_count }}</span>
+    </a>
+
+    {% for category in categories %}
+    <a href="?category={{ category.value }}"
+       class="status-pill {{ 'is-active' if category_filter == category.value else '' }}">
+        <i class="bi {{ category.icon }}"></i>
+        {{ category.label }}
+        <span class="status-pill__count">{{ category.count }}</span>
+    </a>
+    {% endfor %}
+</div>
+
+{# -------------------------------------------------------------- the log #}
+{% if logs %}
+<div class="history-log">
+    <div class="history-log__head" aria-hidden="true">
+        <span>Timestamp</span>
+        <span>Event</span>
+        <span>Actor</span>
+    </div>
+
+    <ol class="history-log__list">
+        {% for log in logs %}
+        <li class="history-row history-row--{{ log.tone }}">
+            <time class="history-row__time" datetime="{{ log.created_at.isoformat() }}">
+                <span class="history-row__date">{{ log.created_at.strftime("%d %b %Y") }}</span>
+                <span class="history-row__clock">{{ log.created_at.strftime("%H:%M") }}</span>
+            </time>
+
+            <div class="history-row__main">
+                <span class="history-row__category">{{ log.category_label }}</span>
+                <p class="history-row__summary">{{ log.summary }}</p>
+                {% if log.details %}
+                <p class="history-row__details">{{ log.details }}</p>
+                {% endif %}
+            </div>
+
+            <div class="history-row__actor">
+                <span class="history-row__actor-label">By</span>
+                {{ log.actor_label }}
+            </div>
+        </li>
+        {% endfor %}
+    </ol>
+</div>
+
+{% if pages > 1 %}
+<div class="history-pagination">
+    <span class="history-pagination__status">Page {{ page }} of {{ pages }}</span>
+    <div class="flex gap-2">
+        <a class="btn btn--outline btn--sm {{ 'pointer-events-none opacity-40' if page <= 1 }}"
+           href="?category={{ category_filter }}&page={{ page - 1 }}">Previous</a>
+        <a class="btn btn--outline btn--sm {{ 'pointer-events-none opacity-40' if page >= pages }}"
+           href="?category={{ category_filter }}&page={{ page + 1 }}">Next</a>
+    </div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="history-log">
+    <div class="empty-state">
+        <i class="bi bi-clock-history"></i>
+        <p class="font-semibold text-forest-900">No history yet</p>
+        <p class="mt-1 max-w-md text-sm text-muted">
+            {% if category_filter != 'all' %}
+                Nothing has been recorded in this section yet. Try another filter.
+            {% else %}
+                Actions like adding animals, recording money and changing settings will appear here.
+            {% endif %}
+        </p>
+    </div>
+</div>
+{% endif %}
+{% endblock content %}

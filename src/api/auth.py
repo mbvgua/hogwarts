@@ -70,7 +70,8 @@ async def login(
 
 @router.post("/logout", response_class=RedirectResponse)
 async def logout(
-    request: Request, user: models.User | None = Depends(get_current_user)
+    request: Request,
+    user: models.User | None = Depends(get_current_user),
 ):
 
     # clear session data, logging out user

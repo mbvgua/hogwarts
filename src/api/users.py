@@ -31,12 +31,14 @@ from sqlalchemy.exc import IntegrityError
 from botocore.exceptions import ClientError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.schemas.audit import AuditAction
 from src.schemas.users import UserUpdate
 from src.utils.images import _process_image, delete_image, upload_profile_image
 from src.utils.passwords import hash_password, verify_password
 from src.config import get_settings
 from src.database import models
 from src.database.config import get_db
+from src.services.audit import record_event
 from src.utils.auth import require_user
 from src.templating import add_flash
 
@@ -127,10 +129,27 @@ async def update_account(
         add_flash(request, "error", "Could not save: " + "; ".join(errors) + ".")
         return _back()
 
-    if new_username:
+    changes: list[str] = []
+
+    if new_username and new_username != user.username:
         user.username = new_username
-    if new_email:
+        changes.append(f"Username → {new_username}")
+    if new_email and new_email != user.email:
         user.email = new_email
+        changes.append(f"Email → {new_email}")
+
+    if changes:
+        record_event(
+            db,
+            actor=user,
+            action=AuditAction.PROFILE_UPDATED,
+            owner_id=user.id,
+            summary="Updated profile",
+            details=" · ".join(changes),
+            entity_type="user",
+            entity_id=user.id,
+            request=request,
+        )
 
     try:
         await db.commit()
@@ -179,6 +198,17 @@ async def change_password(
         return _back()
 
     user.hashed_password = hash_password(new_password)
+
+    record_event(
+        db,
+        actor=user,
+        action=AuditAction.PASSWORD_CHANGED,
+        owner_id=user.id,
+        summary="Changed account password",
+        entity_type="user",
+        entity_id=user.id,
+        request=request,
+    )
     await db.commit()
 
     add_flash(request, "success", "Your password has been changed.")
@@ -243,6 +273,17 @@ async def upload_profile_picture(
 
     old_filename = user.image_file
     user.image_file = new_filename
+
+    record_event(
+        db,
+        actor=user,
+        action=AuditAction.PICTURE_UPDATED,
+        owner_id=user.id,
+        summary="Updated profile picture",
+        entity_type="user",
+        entity_id=user.id,
+        request=request,
+    )
     await db.commit()
 
     if old_filename:
@@ -275,6 +316,17 @@ async def delete_profile_picture(
         return _back()
 
     user.image_file = None
+
+    record_event(
+        db,
+        actor=user,
+        action=AuditAction.PICTURE_REMOVED,
+        owner_id=user.id,
+        summary="Removed profile picture",
+        entity_type="user",
+        entity_id=user.id,
+        request=request,
+    )
     await db.commit()
     await delete_image(old_filename)
 
@@ -300,6 +352,18 @@ async def delete_account(
 
     old_filename = user.image_file
     username = user.username
+
+    record_event(
+        db,
+        actor=user,
+        action=AuditAction.ACCOUNT_DELETED,
+        owner_id=user.id,
+        summary=f"Deleted account '{username}'",
+        entity_type="user",
+        entity_id=user.id,
+        request=request,
+    )
+    await db.commit()
 
     await db.delete(user)
     await db.commit()

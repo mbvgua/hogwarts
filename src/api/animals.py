@@ -19,8 +19,10 @@ from src.database import models
 from src.utils.forms import clean_str, parse_optional_date
 from src.utils.auth import require_user
 from src.schemas.animals import AnimalSex, AnimalStatus
+from src.schemas.audit import AuditAction
 from src.services import animal_service
 from src.services.access import data_owner_id
+from src.services.audit import record_event
 from src.utils.images import (
     _process_image,
     delete_image,
@@ -50,6 +52,15 @@ def _parse_sex(raw: str | None) -> AnimalSex:
         return AnimalSex((raw or "").strip().lower())
     except ValueError:
         return AnimalSex.UNKNOWN
+
+
+def _animal_label(animal: models.Animal) -> str:
+    """how an animal is named in the history feed."""
+
+    if animal.name:
+        return f"{animal.name} ({animal.tag_number})"
+
+    return animal.tag_number
 
 
 @router.post("/add", response_class=RedirectResponse)
@@ -121,7 +132,7 @@ async def add_animal(
     db.add(animal)
 
     try:
-        await db.commit()
+        await db.flush()
     except IntegrityError:
         await db.rollback()
         add_flash(request, "error", f"Tag {tag} is already in use.")
@@ -129,6 +140,27 @@ async def add_animal(
             url="/animals/",
             status_code=303,
         )
+
+    record_event(
+        db,
+        actor=user,
+        action=AuditAction.ANIMAL_CREATED,
+        owner_id=animal.owner_id,
+        summary=f"Added animal {tag}",
+        details=" · ".join(
+            part
+            for part in (
+                animal.name,
+                animal.breed,
+                f"Pen {animal.pen}" if animal.pen else None,
+            )
+            if part
+        ),
+        entity_type="animal",
+        entity_id=animal.id,
+        request=request,
+    )
+    await db.commit()
 
     add_flash(request, "success", f"Animal '{name}' of tag: {tag} added to the herd.")
 
@@ -212,6 +244,26 @@ async def update_animal(
     animal.pen = clean_str(pen, 50)
     animal.status = _parse_status(status)
 
+    record_event(
+        db,
+        actor=user,
+        action=AuditAction.ANIMAL_UPDATED,
+        owner_id=animal.owner_id,
+        summary=f"Updated animal {tag}",
+        details=" · ".join(
+            part
+            for part in (
+                animal.breed,
+                f"Status: {animal.status.value}",
+                f"Pen {animal.pen}" if animal.pen else None,
+            )
+            if part
+        ),
+        entity_type="animal",
+        entity_id=animal.id,
+        request=request,
+    )
+
     try:
         await db.commit()
     except IntegrityError:
@@ -283,15 +335,33 @@ async def add_weight_log(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
-    db.add(
-        models.WeightLog(
-            animal_id=animal.id,
-            recorded_on=logged_on,
-            weight_kg=weight,
-            notes=clean_str(notes, 500),
-        )
+    log = models.WeightLog(
+        animal_id=animal.id,
+        recorded_on=logged_on,
+        weight_kg=weight,
+        notes=clean_str(notes, 500),
     )
+    db.add(log)
     await db.flush()
+
+    record_event(
+        db,
+        actor=user,
+        action=AuditAction.WEIGHT_LOGGED,
+        owner_id=animal.owner_id,
+        summary=f"Logged {weight} kg for {_animal_label(animal)}",
+        details=" · ".join(
+            part
+            for part in (
+                f"Recorded {log.recorded_on}" if log.recorded_on else None,
+                log.notes,
+            )
+            if part
+        ),
+        entity_type="animal",
+        entity_id=animal.id,
+        request=request,
+    )
 
     await animal_service.refresh_current_weight(db, animal)
     await db.commit()
@@ -328,9 +398,24 @@ async def delete_weight_log(
     if log is None or log.animal_id != animal.id:
         add_flash(request, "warning", "That weight entry had already been removed.")
     else:
+        weight = log.weight_kg
+        recorded_on = log.recorded_on
+
         await db.delete(log)
         await db.flush()
         await animal_service.refresh_current_weight(db, animal)
+
+        record_event(
+            db,
+            actor=user,
+            action=AuditAction.WEIGHT_DELETED,
+            owner_id=animal.owner_id,
+            summary=f"Deleted a {weight} kg weight entry for {_animal_label(animal)}",
+            details=f"Recorded {recorded_on}" if recorded_on else None,
+            entity_type="animal",
+            entity_id=animal.id,
+            request=request,
+        )
         await db.commit()
         add_flash(request, "success", "Weight entry deleted.")
 
@@ -396,8 +481,21 @@ async def delete_animal(
     image_files = list(image_rows.scalars())
     animal_name = animal.name
     tag_number = animal.tag_number
+    owner_id = animal.owner_id
 
     await db.delete(animal)
+
+    record_event(
+        db,
+        actor=user,
+        action=AuditAction.ANIMAL_DELETED,
+        owner_id=owner_id,
+        summary=f"Removed animal {tag_number}",
+        details=animal_name,
+        entity_type="animal",
+        entity_id=animal_id,
+        request=request,
+    )
     await db.commit()
 
     for filename in image_files:
@@ -492,7 +590,20 @@ async def upload_animal_image(
     finally:
         await file.close()
 
-    db.add(models.AnimalImage(animal_id=animal.id, image_file=filename))
+    image = models.AnimalImage(animal_id=animal.id, image_file=filename)
+    db.add(image)
+    await db.flush()
+
+    record_event(
+        db,
+        actor=user,
+        action=AuditAction.ANIMAL_PHOTO_ADDED,
+        owner_id=animal.owner_id,
+        summary=f"Added a photo to {_animal_label(animal)}",
+        entity_type="animal",
+        entity_id=animal.id,
+        request=request,
+    )
     await db.commit()
     add_flash(request, "success", "Animal image uploaded.")
 
@@ -522,6 +633,17 @@ async def delete_animal_image(
     else:
         filename = image.image_file
         await db.delete(image)
+
+        record_event(
+            db,
+            actor=user,
+            action=AuditAction.ANIMAL_PHOTO_REMOVED,
+            owner_id=animal.owner_id,
+            summary=f"Removed a photo from {_animal_label(animal)}",
+            entity_type="animal",
+            entity_id=animal.id,
+            request=request,
+        )
         await db.commit()
         await delete_image(filename)
         add_flash(request, "success", "Animal image deleted.")
