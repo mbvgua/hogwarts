@@ -44,26 +44,29 @@
             <i class="bi bi-sliders2"></i>
             <span>Settings</span>
         </a>
+
+        {% if current_user.is_admin %}
+            <a href="{{ url_for('users_page') }}"
+            class="side-link {% if request.url.path.startswith('/admin/users') %}is-active{% endif %}">
+                <i class="bi bi-people-fill"></i>
+                <span>Users</span>
+            </a>
+        {% endif %}
+
         <a href="{{ url_for('history_page') }}"
            class="side-link {% if request.url.path.startswith('/history') %}is-active{% endif %}">
             <i class="bi bi-clock-history"></i>
             <span>History</span>
         </a>
 
-        {% if current_user.is_admin %}
-        <a href="{{ url_for('users_page') }}"
-           class="side-link {% if request.url.path.startswith('/admin/users') %}is-active{% endif %}">
-            <i class="bi bi-people-fill"></i>
-            <span>Users</span>
-        </a>
-        {% endif %}
     </nav>
 
     <div class="app-sidebar__foot">
         <div class="app-sidebar__tip">
             <p class="flex items-start gap-2">
                 <i class="bi bi-lightbulb mt-0.5" style="color: var(--hog-hay)"></i>
-                <span>Weigh a few finishers every week. The trends tell you more than any single number.</span>
+                {% set tip = random_tip() %}
+                <span>{{ tip }}</span>
             </p>
         </div>
 

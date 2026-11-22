@@ -9,27 +9,20 @@ this module also registers the formatting filters and the flash message helper.
 """
 
 from typing import Any
+import random
 
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
 from src.config import get_settings
 from src.database.types import money_str, to_decimal
+from src.data import CONTACT, FLASH_STYLES, FARMING_TIPS
 
 settings = get_settings()
-
 templates = Jinja2Templates(directory=str(settings.templates_dir))
 
 # key under which queued flash messages are parked in the session cookie
 FLASH_SESSION_KEY = "_flashes"
-
-# categories map onto the compiled flash styles (success / danger / warning / info)
-FLASH_STYLES = {
-    "success": "success",
-    "error": "danger",
-    "warning": "warning",
-    "info": "info",
-}
 
 
 def add_flash(request: Request, category: str, message: str) -> None:
@@ -80,9 +73,25 @@ def signed_money(value: Any) -> str:
     return f"-{formatted}" if amount < 0 else f"+{formatted}"
 
 
+def random_tip() -> str:
+    """
+    return a random farming tip on every render. Not bullet proof since it
+    random, hence the tip might repeat itself severally
+    """
+    return random.choice(FARMING_TIPS)
+
+
+# make custom filters
 templates.env.filters["money"] = money_str
 templates.env.filters["percent"] = percent
 templates.env.filters["signed_money"] = signed_money
 templates.env.filters["humanize"] = humanize
 templates.env.globals["flash_style"] = flash_style
+templates.env.globals["random_tip"] = random_tip
 templates.env.globals["active_statuses"] = ("active",)
+
+# make custom globals
+templates.env.globals.update(
+    site_name=settings.app_name,
+    contact=CONTACT,
+)

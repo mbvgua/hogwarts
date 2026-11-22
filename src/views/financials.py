@@ -82,7 +82,7 @@ async def financials_page(
 
     return templates.TemplateResponse(
         request,
-        "financials.html",
+        "pages/financials.html",
         {
             "title": "Financials",
             "current_user": user,

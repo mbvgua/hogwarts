@@ -35,7 +35,7 @@ async def homepage(request: Request):
     """
     return templates.TemplateResponse(
         request,
-        "homepage.html",
+        "pages/homepage.html",
         {"title": "Homepage"},
     )
 
@@ -74,7 +74,7 @@ async def dashboard_page(request: Request, db: DbSession, user: CurrentUser):
 
     return templates.TemplateResponse(
         request,
-        "dashboard.html",
+        "pages/dashboard.html",
         {
             "title": "Dashboard",
             "current_user": user,

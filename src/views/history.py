@@ -105,7 +105,7 @@ async def history_page(
 
     return templates.TemplateResponse(
         request,
-        "history.html",
+        "pages/history.html",
         {
             "title": "History",
             "current_user": user,
