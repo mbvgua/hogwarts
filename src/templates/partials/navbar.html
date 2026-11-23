@@ -95,8 +95,8 @@
         </div>
 
         <div class="mobile-menu__contact">
-            <a href="mailto:hello@hogwarts.app"><i class="bi bi-envelope"></i> hello@hogwarts.app</a>
-            <a href="tel:+254700000000"><i class="bi bi-telephone"></i> +254 700 000 000</a>
+            <a href="{{ contact.email_href }}"><i class="bi bi-envelope"></i>{{ contact.email }}</a>
+            <a href="{{ contact.phone_href }}"><i class="bi bi-telephone"></i>{{ contact.phone }}</a>
         </div>
     </div>
     {% endif %}

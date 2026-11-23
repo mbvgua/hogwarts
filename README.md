@@ -90,6 +90,19 @@ python -m scripts.styling --watch   # recompile on change
 
 Compiled CSS is committed, so a fresh clone runs without this step.
 
+The repository uses a local `pre-commit` hook to regenerate the extensionless
+`CHANGELOG` from Git history. Enable it once per clone after installing the
+dependencies:
+
+```bash
+pre-commit install
+```
+
+The hook runs before each commit, rewrites `CHANGELOG`, and stages it with the
+rest of the change. The changelog is Markdown inside an extensionless file so
+the `/changelog` page can render it; `PRIVACY.md` is rendered by
+`/privacy-policy`.
+
 Generate a secure secret key for your app:
 
 ```python

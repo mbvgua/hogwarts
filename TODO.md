@@ -14,6 +14,7 @@ class UpdateUser(BaseModel):
 ```
 
 - [ ] in sidebar, add section for exporting reports topdf form!
+  - plus info & conatct sections
 - [ ] also add section for farrowing mother. keepinmg track of them and what not :) This might incorporate email reminders when due date is close... hence need for a task queue
 - [x] the app is shared? When I have 10 diff users and each logs in they all see the same thing. make it personalised for each individual users dude!! This is called data isolation!?
 - [ ] get the uptime monitor installed, simialr to github status! OSS: https://upptime.js.org/

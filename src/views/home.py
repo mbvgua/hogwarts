@@ -9,10 +9,11 @@ not exist, and rendered only two of the four metrics it computed.
 from datetime import date, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.config import BASE_DIR
 from src.database.config import get_db
 from src.database.models import User
 from src.utils.auth import require_user
@@ -21,6 +22,7 @@ from src.services import animal_service
 from src.services import finance_service as finance
 from src.services.access import data_owner_id
 from src.templating import templates
+from src.utils.render_markdown import render_markdown_to_html
 
 router = APIRouter(tags=["Home"])
 
@@ -103,5 +105,57 @@ async def dashboard_page(request: Request, db: DbSession, user: CurrentUser):
             # --- misc ---
             "today": today,
             "month": month,
+        },
+    )
+
+
+@router.get("/changelog", response_class=HTMLResponse)
+def changelog(request: Request):
+    """
+    "/changelog" endpoint.
+
+    renders the "CHANGELOG" file using proper html and css styling
+    """
+    changelog_file = BASE_DIR.parent / "CHANGELOG"
+
+    if not changelog_file.exists():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Changelog not found.",
+        )
+
+    content = render_markdown_to_html(changelog_file)
+
+    return templates.TemplateResponse(
+        request,
+        "pages/changelog.html",
+        {
+            "content": content,
+        },
+    )
+
+
+@router.get("/privacy-policy", response_class=HTMLResponse)
+def privacy_policy(request: Request):
+    """
+    "/privacy-policy" endpoint.
+
+    renders the privacy-policy page
+    """
+    privacy_policy_file = BASE_DIR.parent / "PRIVACY.md"
+
+    if not privacy_policy_file.exists():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Privacy policy not found.",
+        )
+
+    content = render_markdown_to_html(privacy_policy_file)
+
+    return templates.TemplateResponse(
+        request,
+        "pages/privacy_policy.html",
+        {
+            "content": content,
         },
     )

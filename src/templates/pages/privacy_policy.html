@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Privacy Policy &middot; Hogwarts Piggery{% endblock %}
+
+{% block content %}
+<section class="legal-page">
+    <div class="container-hog legal-page__inner">
+
+        <article class="prose privacy">
+            {{ content }}
+        </article>
+
+        <p class="legal-page__back">
+            <a href="{{ url_for('homepage') }}"><i class="bi bi-arrow-left"></i> Back to Hogwarts</a>
+        </p>
+    </div>
+</section>
+{% endblock content %}
