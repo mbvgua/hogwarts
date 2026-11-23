@@ -1,0 +1,18 @@
+# Regenerate the extensionless CHANGELOG from git history before each commit.
+#
+# One-time setup on a development machine:
+#   python -m pip install -r requirements.txt
+#   pre-commit install
+#
+# The hook writes CHANGELOG and stages it, so the refreshed file is included in
+# the commit being prepared. The commit currently being made is not in the log
+# yet; it appears in the changelog generated for the next commit.
+repos:
+  - repo: local
+    hooks:
+      - id: generate-changelog
+        name: regenerate CHANGELOG
+        entry: python scripts/generate_changelog.py --stage
+        language: system
+        pass_filenames: false
+        always_run: true

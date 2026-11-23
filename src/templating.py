@@ -81,16 +81,16 @@ def random_tip() -> str:
     return random.choice(FARMING_TIPS)
 
 
-# make custom filters
+# register custom filters
 templates.env.filters["money"] = money_str
 templates.env.filters["percent"] = percent
 templates.env.filters["signed_money"] = signed_money
 templates.env.filters["humanize"] = humanize
+
+# register custom globals
 templates.env.globals["flash_style"] = flash_style
 templates.env.globals["random_tip"] = random_tip
 templates.env.globals["active_statuses"] = ("active",)
-
-# make custom globals
 templates.env.globals.update(
     site_name=settings.app_name,
     contact=CONTACT,

@@ -145,13 +145,21 @@
   }
 }
 
-.footer__made {
+.footer__legal {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.35rem 1rem;
 
-  i {
-    color: $hay-400;
+  a {
+    color: rgba($white, 0.45);
+    font-size: 0.74rem;
+    font-weight: 600;
+    transition: color 0.25s $ease;
+
+    &:hover {
+      color: $white;
+    }
   }
 }
 

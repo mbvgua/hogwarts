@@ -1,0 +1,211 @@
+// --------------------------------------------------------------------- legal
+// Long-form public documents: the changelog and the privacy policy. A single
+// readable column on cream, with the Markdown rendered onto a white sheet.
+
+.legal-page {
+  padding-block: clamp(3rem, 7vw, 5.5rem);
+  background:
+    radial-gradient(circle at 10% 0%, rgba($hay-300, 0.22), transparent 30%),
+    radial-gradient(circle at 92% 8%, rgba($sage-200, 0.35), transparent 32%),
+    $cream-100;
+
+  &__inner {
+    max-width: 54rem;
+  }
+
+  &__head {
+    margin-bottom: 1.1rem;
+  }
+
+  &__back {
+    margin-top: 1.4rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: $forest-700;
+
+      &:hover {
+        color: $forest-950;
+      }
+    }
+  }
+}
+
+.prose {
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border: 1px solid $border;
+  border-radius: $radius-lg;
+  background: $white;
+  box-shadow: $shadow-sm;
+  color: $forest-900;
+  font-size: 0.95rem;
+  line-height: 1.8;
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: $forest-950;
+    font-family: $font-display;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  h1 {
+    margin-bottom: 0.85rem;
+    font-size: clamp(2.1rem, 4vw, 3rem);
+  }
+
+  h2 {
+    margin-top: 2.4rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid $border;
+    font-size: clamp(1.35rem, 2.5vw, 1.8rem);
+  }
+
+  h3 {
+    margin-top: 1.6rem;
+    font-family: $font-sans;
+    font-size: 1.02rem;
+    font-weight: 800;
+    letter-spacing: 0;
+  }
+
+  p {
+    margin-top: 0.9rem;
+    color: $muted;
+  }
+
+  strong {
+    color: $forest-950;
+  }
+
+  a {
+    color: $forest-700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:hover {
+      color: $forest-950;
+    }
+  }
+
+
+  ul,
+  ol {
+    margin-top: 0.85rem;
+    padding-left: 1.3rem;
+  }
+
+  li {
+    margin-top: 0.35rem;
+    color: $muted;
+  }
+
+  li::marker {
+    color: $forest-400;
+  }
+
+  hr {
+    margin-block: 2rem;
+    border: 0;
+    border-top: 1px solid $border;
+  }
+
+  blockquote {
+    margin-top: 1.2rem;
+    padding: 0.9rem 1rem;
+    border-left: 3px solid $hay-400;
+    border-radius: $radius-xs;
+    background: $hay-100;
+    color: $forest-800;
+  }
+
+  code {
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.3rem;
+    background: $cream-200;
+    color: $forest-900;
+    font-size: 0.85em;
+  }
+
+  pre {
+    margin-top: 1rem;
+    padding: 1rem;
+    overflow-x: auto;
+    border-radius: $radius-sm;
+    background: $forest-950;
+    color: $cream-100;
+
+    code {
+      padding: 0;
+      background: none;
+      color: inherit;
+    }
+  }
+
+  table {
+    width: 100%;
+    margin-top: 1rem;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  th,
+  td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid $border;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    background: $cream-100;
+    color: $forest-900;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+}
+
+// custom bullet list on either privacy policy/changelog
+.privacy {
+
+  ul,
+  ol {
+    list-style-type: decimal;
+  }
+}
+
+.changelog {
+
+  ul,
+  ol {
+    list-style-type: "- ";
+  }
+}
+
+
+@media (max-width: 639.98px) {
+  .prose {
+    border-radius: $radius-md;
+
+    h2 {
+      margin-top: 2rem;
+    }
+  }
+}

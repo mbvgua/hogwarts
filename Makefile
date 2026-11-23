@@ -1,5 +1,5 @@
 # not to be confused with real files
-.PHONY: help install style seed dev prod lint update-deps test
+.PHONY: help install style seed migrations test dev prod lint
 
 # default target when you just run "make"
 .DEFAULT_GOAL: help
@@ -32,7 +32,8 @@ help: ## Show this help message
 
 install: ## Install project dependecies
 	@echo "Installing project dependecies..."
-	@pip install -r requirements.txt
+	pip install -r requirements.txt
+	pre-commit install
 
 style: ## Compile SCSS with dart scss in watch mode
 	@echo "Compiling stylesheets with Dart Sass (install once: pnpm add -g sass)"

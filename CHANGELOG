@@ -1,0 +1,132 @@
+# Changelog
+
+Notable changes to Hogwarts Farm Management, straight from the Git history.
+
+[GitHub Releases](https://github.com/mbvgua/hogwarts/releases)
+
+## Unreleased
+
+#### <p> </p>
+
+#### Features
+
+- Randomize tips ([`748fcd2`](https://github.com/mbvgua/hogwarts/commit/748fcd25d45ca294cfc76b0ecf6edca58de3b1b5))
+- Modularize templates ([`9809e20`](https://github.com/mbvgua/hogwarts/commit/9809e20c80c6f293359e852db34006e7dbba3837))
+
+## [1.3.0](https://github.com/mbvgua/hogwarts/releases/tag/1.3.0)
+
+Nov 22, 2026
+
+#### <p> </p>
+
+#### Features
+
+- Add activity history and delete confirmations ([`4c9d3d1`](https://github.com/mbvgua/hogwarts/commit/4c9d3d116e285776d882f3612f063cb843ece506))
+- Unify account settings and document make targets ([`5ca53dc`](https://github.com/mbvgua/hogwarts/commit/5ca53dc5f9592309a667862e174da5dc5a01157e))
+
+#### <p> </p>
+
+#### Bug Fixes
+
+- **history:** Remove sign-in audit events and restyle log ([`d7046eb`](https://github.com/mbvgua/hogwarts/commit/d7046eb70b1f066c35535bd27e74660034e61740))
+
+#### <p> </p>
+
+#### Other Changes
+
+- Add pig images ([`6529076`](https://github.com/mbvgua/hogwarts/commit/6529076a28fb6132ad4f1cf092282997318cdd3d))
+- Improve responsiveness on main page ([`0027467`](https://github.com/mbvgua/hogwarts/commit/0027467f4e087ac272a926e001b317d756143c15))
+
+<i>Full changelog: [1.2.0...1.3.0](https://github.com/mbvgua/hogwarts/compare/1.2.0...1.3.0)</i>
+
+## [1.2.0](https://github.com/mbvgua/hogwarts/releases/tag/1.2.0)
+
+Nov 17, 2026
+
+#### <p> </p>
+
+#### Features
+
+- **ui:** Improve responsive layouts and profit/loss colors ([`d45ebc4`](https://github.com/mbvgua/hogwarts/commit/d45ebc43f8992b56d9ccd58124c3bb2d06161b44))
+- Move to tailwindCSS ([`f6b27aa`](https://github.com/mbvgua/hogwarts/commit/f6b27aa5b4408414ee8e8f97b25bcb79dc05118b))
+
+<i>Full changelog: [1.1.3...1.2.0](https://github.com/mbvgua/hogwarts/compare/1.1.3...1.2.0)</i>
+
+## [1.1.3](https://github.com/mbvgua/hogwarts/releases/tag/1.1.3)
+
+Nov 16, 2026
+
+#### <p> </p>
+
+#### Improvements
+
+- Move static/ & templates/ to src/ ([`0344313`](https://github.com/mbvgua/hogwarts/commit/03443139355f1c5a31cf3632e9e55bab00a456f4))
+
+#### <p> </p>
+
+#### Other Changes
+
+- Update project overview docs ([`f01cb49`](https://github.com/mbvgua/hogwarts/commit/f01cb4951c21c78a555cc370e54288eb86b484a9))
+
+<i>Full changelog: [1.0.3...1.1.3](https://github.com/mbvgua/hogwarts/compare/1.0.3...1.1.3)</i>
+
+## [1.0.3](https://github.com/mbvgua/hogwarts/releases/tag/1.0.3)
+
+Nov 5, 2026
+
+#### <p> </p>
+
+#### Bug Fixes
+
+- Fix mobile logging out ([`efc8fca`](https://github.com/mbvgua/hogwarts/commit/efc8fcae661d974a44e6d378daa4aacc37f6c18a))
+- Vercel deployment errors ([`4240608`](https://github.com/mbvgua/hogwarts/commit/424060862cad542cb1eb6051962551aec021ca7a))
+
+<i>Full changelog: [1.0.1...1.0.3](https://github.com/mbvgua/hogwarts/compare/1.0.1...1.0.3)</i>
+
+## [1.0.1](https://github.com/mbvgua/hogwarts/releases/tag/1.0.1)
+
+Nov 5, 2026
+
+#### <p> </p>
+
+#### Bug Fixes
+
+- Fix vercel discovery issue ([`60f8fdd`](https://github.com/mbvgua/hogwarts/commit/60f8fddf015581b743c16cdf4616ffc99e009126))
+
+<i>Full changelog: [1.0.0...1.0.1](https://github.com/mbvgua/hogwarts/compare/1.0.0...1.0.1)</i>
+
+## [1.0.0](https://github.com/mbvgua/hogwarts/releases/tag/1.0.0)
+
+Nov 5, 2026
+
+#### <p> </p>
+
+#### Features
+
+- Vercel deployment ([`496d45f`](https://github.com/mbvgua/hogwarts/commit/496d45f131b5f8d7c6957812561825a9401ac954))
+- **data-isolation:** Scope farm data to its owner ([`a4c0e1a`](https://github.com/mbvgua/hogwarts/commit/a4c0e1add625a581ce6c9ae9fe2c689771e9b515))
+- Move image storage to s3 and fix the admin add-user flow ([`92ddcc8`](https://github.com/mbvgua/hogwarts/commit/92ddcc8609e84b255d8c38e4df5db4b9f6a2dfcc))
+- Add a Makefile ([`83c6183`](https://github.com/mbvgua/hogwarts/commit/83c618313ff91bec64f006e280296299e00fa231))
+- Wire the account page to the api and tidy the route layer ([`4a6d743`](https://github.com/mbvgua/hogwarts/commit/4a6d7437c9c58f3d391214f921be633a04976e2a))
+- Wire up image uploads for profiles and animals ([`8729c1e`](https://github.com/mbvgua/hogwarts/commit/8729c1ee95378972e53496ef0a2f8a08c92d27d9))
+- Improve app UI/UX ([`160a84a`](https://github.com/mbvgua/hogwarts/commit/160a84ade53886d0fe6414e59a24146e06f3e532))
+- Rebuild farm management app around farm-level money tracking ([`9afd993`](https://github.com/mbvgua/hogwarts/commit/9afd9939de415b2bcdd6c0beed230ebb4fe57600))
+- Define how the project structure ([`275ec9d`](https://github.com/mbvgua/hogwarts/commit/275ec9d7eb4bdb50f718c0341f1e60b294430f7b))
+
+#### <p> </p>
+
+#### Improvements
+
+- Move from AWS to Neon ([`e8c612d`](https://github.com/mbvgua/hogwarts/commit/e8c612dd16eb46bd771062057e6ab2221c410dc0))
+- **async:** Migrate application to async sqlalchemy ([`783a425`](https://github.com/mbvgua/hogwarts/commit/783a4250b73dd4ee8c1d6d6231a3b5654a3717c0))
+- Edit the templates ([`bcfa1f3`](https://github.com/mbvgua/hogwarts/commit/bcfa1f33d38c4043dc25aa3f1fe59de12d0353b9))
+- Restructure views/api and expand UI/assets ([`d781771`](https://github.com/mbvgua/hogwarts/commit/d78177177ac3289659003514ccbd418dc26bb142))
+- Strcuture project how im used to ([`67ba824`](https://github.com/mbvgua/hogwarts/commit/67ba82482450ecd66571d076fc47b42ea6351f20))
+
+#### <p> </p>
+
+#### Other Changes
+
+- Update project README file ([`4a3f54f`](https://github.com/mbvgua/hogwarts/commit/4a3f54f4249cee9ad782f526674d64c2b029e3a2))
+- Make templates better formatted ([`2b22785`](https://github.com/mbvgua/hogwarts/commit/2b22785e7dd1b93fbb1089e163a9d53a120ccdba))
+- Initial commit ([`812c0b3`](https://github.com/mbvgua/hogwarts/commit/812c0b3e9a40c8fb06e49001b026c31c20bf5b67))
