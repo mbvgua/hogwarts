@@ -1,5 +1,5 @@
 # creates a new release for every tag within the app
-name: publish github release
+name: Publish GitHub releases
 
 on:
   push:
@@ -8,8 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: tag to release (use this to publish a release for an existing tag)
-        required: true
+        description: "One tag to publish; leave blank to backfill all tags without releases"
+        required: false
+        default: ""
         type: string
 
 permissions:
@@ -17,58 +18,48 @@ permissions:
 
 jobs:
   release:
-    # Manual runs must use the workflow on main. For tag pushes, the step below
-    # verifies that the tagged commit is also reachable from main.
-    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Check out main and fetch tag history
+      - name: Check out repository and tags
         uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
 
-      - name: Resolve release tag
-        id: tag
-        shell: bash
+      - name: Create releases for selected tags
         env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           INPUT_TAG: ${{ inputs.tag }}
-          EVENT_REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_TAG: ${{ github.ref_name }}
+        shell: bash
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
-            release_tag="$INPUT_TAG"
+          git fetch --force --tags origin
+
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            tags=("$EVENT_TAG")
+          elif [[ -n "$INPUT_TAG" ]]; then
+            tags=("$INPUT_TAG")
           else
-            release_tag="$EVENT_REF_NAME"
+            mapfile -t tags < <(git tag --list --sort=version:refname)
           fi
 
-          if [[ -z "$release_tag" ]]; then
-            echo "A tag is required." >&2
-            exit 1
-          fi
+          for tag in "${tags[@]}"; do
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "Release for $tag already exists; skipping."
+              continue
+            fi
 
-          git fetch origin "refs/tags/${release_tag}:refs/tags/${release_tag}"
-          tag_commit="$(git rev-parse "refs/tags/${release_tag}^{commit}")"
+            commit="$(git rev-parse "refs/tags/${tag}^{commit}")"
+            safe_tag="$(printf '%s' "$tag" | tr '/ ' '--')"
+            archive="hogwarts-${safe_tag}.tar.gz"
 
-          safe_tag="$(printf '%s' "$release_tag" | tr '/ ' '--')"
-          echo "name=$release_tag" >> "$GITHUB_OUTPUT"
-          echo "safe_name=$safe_tag" >> "$GITHUB_OUTPUT"
-          echo "commit=$tag_commit" >> "$GITHUB_OUTPUT"
+            git archive --format=tar --prefix="hogwarts-${safe_tag}/" "$commit" \
+              | gzip -n > "$archive"
 
-      - name: Build source archive
-        env:
-          TAG_COMMIT: ${{ steps.tag.outputs.commit }}
-          SAFE_TAG: ${{ steps.tag.outputs.safe_name }}
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          git archive --format=tar --prefix="hogwarts-${SAFE_TAG}/" "$TAG_COMMIT" | gzip -n > "dist/hogwarts-${SAFE_TAG}.tar.gz"
-
-      - name: Create GitHub release
-        uses: softprops/action-gh-release@v2
-        with:
-          token: ${{ secrets.RELEASE_TOKEN }}
-          tag_name: ${{ steps.tag.outputs.name }}
-          target_commitish: ${{ steps.tag.outputs.commit }}
-          generate_release_notes: true
-          files: dist/*.tar.gz
+            gh release create "$tag" "$archive" \
+              --title "$tag" \
+              --generate-notes \
+              --target "$commit"
+          done
