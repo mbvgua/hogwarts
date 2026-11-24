@@ -1,14 +1,17 @@
-# creates a new release for every tag within the app
+# Creates a GitHub release for every tag that does not already have one.
 name: Publish GitHub releases
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "**"
+
   workflow_dispatch:
     inputs:
       tag:
-        description: "One tag to publish; leave blank to backfill all tags without releases"
+        description: "One tag to publish; leave blank to process all tags"
         required: false
         default: ""
         type: string
@@ -16,9 +19,15 @@ on:
 permissions:
   contents: write
 
+# Prevent concurrent runs from trying to create the same release.
+concurrency:
+  group: publish-releases-${{ github.repository }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
+
     steps:
       - name: Check out repository and tags
         uses: actions/checkout@v4
@@ -26,40 +35,112 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Create releases for selected tags
+      - name: Create missing releases
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
           EVENT_NAME: ${{ github.event_name }}
-          EVENT_TAG: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+
+          # Make sure all remote tags are available locally.
           git fetch --force --tags origin
 
-          if [[ "$EVENT_NAME" == "push" ]]; then
-            tags=("$EVENT_TAG")
-          elif [[ -n "$INPUT_TAG" ]]; then
+          # Decide which tags to process.
+          if [[ "$EVENT_NAME" == "push" && "$REF_TYPE" == "tag" ]]; then
+            # A tag was pushed: process only that tag.
+            tags=("$REF_NAME")
+
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" && -n "$INPUT_TAG" ]]; then
+            # A specific tag was supplied manually.
             tags=("$INPUT_TAG")
+
           else
-            mapfile -t tags < <(git tag --list --sort=version:refname)
+            # A push to main or a manual run without a tag:
+            # process every tag in the repository.
+            mapfile -t tags < <(
+              git tag --list --sort=version:refname
+            )
           fi
 
+          if ((${#tags[@]} == 0)); then
+            echo "No tags found. Nothing to release."
+            exit 0
+          fi
+
+          created=0
+          skipped=0
+          failed=0
+
+          echo "Processing ${#tags[@]} tag(s)..."
+
           for tag in "${tags[@]}"; do
-            if gh release view "$tag" >/dev/null 2>&1; then
-              echo "Release for $tag already exists; skipping."
+            echo ""
+            echo "========================================"
+            echo "Processing: $tag"
+            echo "========================================"
+
+            # Resolve the tag to its commit.
+            if ! commit="$(
+              git rev-parse --verify --quiet "refs/tags/${tag}^{commit}"
+            )"; then
+              echo "::error::Could not resolve tag $tag to a commit."
+              failed=$((failed + 1))
               continue
             fi
 
-            commit="$(git rev-parse "refs/tags/${tag}^{commit}")"
-            safe_tag="$(printf '%s' "$tag" | tr '/ ' '--')"
+            # Skip tags that already have published releases.
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "Release for $tag already exists. Skipping."
+              skipped=$((skipped + 1))
+              continue
+            fi
+
+            # Create a safe archive filename.
+            safe_tag="${tag//\//-}"
             archive="hogwarts-${safe_tag}.tar.gz"
 
-            git archive --format=tar --prefix="hogwarts-${safe_tag}/" "$commit" \
-              | gzip -n > "$archive"
+            echo "Creating archive: $archive"
 
-            gh release create "$tag" "$archive" \
+            if ! git archive \
+              --format=tar \
+              --prefix="hogwarts-${safe_tag}/" \
+              "$commit" | gzip -n > "$archive"; then
+              echo "::error::Failed to create archive for $tag."
+              rm -f "$archive"
+              failed=$((failed + 1))
+              continue
+            fi
+
+            echo "Publishing GitHub release for $tag..."
+
+            if gh release create "$tag" "$archive" \
               --title "$tag" \
               --generate-notes \
-              --target "$commit"
+              --target "$commit" \
+              --verify-tag; then
+
+              echo "Successfully published $tag."
+              created=$((created + 1))
+            else
+              echo "::error::Failed to publish release for $tag."
+              failed=$((failed + 1))
+            fi
+
+            rm -f "$archive"
           done
+
+          echo ""
+          echo "========================================"
+          echo "RELEASE SUMMARY"
+          echo "========================================"
+          echo "Created: $created"
+          echo "Skipped: $skipped"
+          echo "Failed:  $failed"
+
+          if ((failed > 0)); then
+            exit 1
+          fi
