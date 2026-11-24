@@ -25,7 +25,7 @@ class Settings(BaseSettings):
         * secret_key: string - signs the session cookie
         * session_max_age: int - session lifetime in seconds
         * templates_dir / static_dir: paths used by the file serving mounts
-        * seed_admin_* : credentials used by scripts/seed.py on first run
+        * demo_* : the demo account created and reset by scripts/seed.py
     """
 
     model_config = SettingsConfigDict(
@@ -53,11 +53,12 @@ class Settings(BaseSettings):
     # --- images ---------------------------------------------------------------
     max_upload_size_bytes: int = 5 * 1024 * 1024  # 5MB
 
-    # --- first run seed credentials ------------------------------------------
-    # NOTE: only used by scripts/seed.py.
-    seed_admin_username: str
-    seed_admin_email: str
-    seed_admin_password: str
+    # --- demo account ---------------------------------------------------------
+    # NOTE: only used by scripts/seed.py. the demo account owns the sample farm
+    # records and is the only account --reset is allowed to delete.
+    demo_username: str
+    demo_email: str
+    demo_password: str
 
     # --- aws credentials -----------------------------------------------------
     aws_bucket_name: str

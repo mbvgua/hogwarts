@@ -109,10 +109,18 @@
         Once you delete your account, there is no going back. All your herds and financial records
         will also be deleted.
     </p>
-    <button type="button" class="btn btn--soft-danger mt-4" data-modal-open="#deleteAccountModal">
-        <i class="bi bi-trash"></i>
-        Delete Account
-    </button>
+    {% if current_user.username == "Demo" %}
+        <button type="button" class="btn btn--soft-danger mt-4" disabled aria-disabled="true">
+            <i class="bi bi-trash"></i>
+            Delete Account
+        </button>
+        <p class="text-muted small mt-1">Account deletion is disabled for demo accounts.</p>
+    {% else %}
+        <button type="button" class="btn btn--soft-danger mt-4" data-modal-open="#deleteAccountModal">
+            <i class="bi bi-trash"></i>
+            Delete Account
+        </button>
+    {% endif %}
 </div>
 
 {# ------------------------------------------------------------------ modals #}

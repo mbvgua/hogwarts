@@ -54,18 +54,18 @@ cp .env-example .env
 
 Then edit `.env` and set needed environmental variables.
 
-**4. Create the database, run migrations and first accounts**
+**4. Create the database, run migrations and the demo account**
 
-Tables are created automatically on startup. To create the initial admin account, and optionally a year of demo data so the dashboard is not empty:
+Tables are created automatically on startup. To create the demo account, and optionally a year of demo data so the dashboard is not empty:
 
 ```bash
 make migrations
-python -m scripts.seed            # just the accounts
-python -m scripts.seed --demo     # accounts + sample animals and ledger entries
-python -m scripts.seed --reset    # drop existing tables first
+python -m scripts.seed            # the demo account
+python -m scripts.seed --demo     # account + sample animals and ledger entries
+python -m scripts.seed --reset    # recreate only the demo account
 ```
 
-The credentials come from `SEED_ADMIN_*` variables in `.env`, and the script prints what it used. The defaults are development-only — change them before deploying anywhere real.
+The credentials come from `DEMO_*` variables in `.env`, and the script prints what it used. The demo account owns the sample farm data; `--reset` deletes that account and its records, then recreates it, without touching other accounts, other farms, or the tables.
 
 **5. Run the application**
 
@@ -91,12 +91,7 @@ python -m scripts.styling --watch   # recompile on change
 Compiled CSS is committed, so a fresh clone runs without this step.
 
 The repository uses a local `pre-commit` hook to regenerate the extensionless
-`CHANGELOG` from Git history. Enable it once per clone after installing the
-dependencies:
-
-```bash
-pre-commit install
-```
+`CHANGELOG` from Git history. Its enabled once you run `make dev`
 
 The hook runs before each commit, rewrites `CHANGELOG`, and stages it with the
 rest of the change. The changelog is Markdown inside an extensionless file so
