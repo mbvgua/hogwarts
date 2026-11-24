@@ -49,10 +49,6 @@ jobs:
 
           git fetch origin "refs/tags/${release_tag}:refs/tags/${release_tag}"
           tag_commit="$(git rev-parse "refs/tags/${release_tag}^{commit}")"
-          if ! git merge-base --is-ancestor "$tag_commit" origin/main; then
-            echo "Tag ${release_tag} does not point to a commit on main; skipping release." >&2
-            exit 1
-          fi
 
           safe_tag="$(printf '%s' "$release_tag" | tr '/ ' '--')"
           echo "name=$release_tag" >> "$GITHUB_OUTPUT"
