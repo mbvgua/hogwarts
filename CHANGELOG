@@ -4,6 +4,18 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 [GitHub Releases](https://github.com/mbvgua/hogwarts/releases)
 
+## [1.7.0](https://github.com/mbvgua/hogwarts/releases/tag/1.7.0)
+
+Nov 24, 2026
+
+#### <p> </p>
+
+#### Other Changes
+
+- **workflows:** Add github actions to docker ci/cd ([`370f51f`](https://github.com/mbvgua/hogwarts/commit/370f51f8e7dc8760e82bbc9e0de0b0239bcc700f))
+
+<i>Full changelog: [1.6.0...1.7.0](https://github.com/mbvgua/hogwarts/compare/1.6.0...1.7.0)</i>
+
 ## [1.6.0](https://github.com/mbvgua/hogwarts/releases/tag/1.6.0)
 
 Nov 24, 2026
