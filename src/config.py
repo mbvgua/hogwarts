@@ -67,9 +67,20 @@ class Settings(BaseSettings):
     aws_secret_access_key: SecretStr | None = None
     aws_endpoint_url_s3: SecretStr | None = None
 
+    # --- user contact details ------------------------------------------------
+    username: str
+    email: str
+    phone_number: str
+
     @property
     def is_sqlite(self) -> bool:
-        """whether we are talking to sqlite, which needs a few special cases."""
+        """
+        whether we are talking to sqlite, which needs a few special cases.
+
+        TODO:
+        If this is a local dev setup, use sqlite with:
+             DATABASE_URL="sqlite+aiosqlite:///./app.db"
+        """
         return self.database_url.startswith("sqlite")
 
 

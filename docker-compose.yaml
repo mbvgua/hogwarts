@@ -1,0 +1,15 @@
+# this defines the compose file needed to setup the project
+# since the app uses either a managed database/sqlite, no volumes have been used
+services:
+  webapp:
+    image: mbvgua/hogwarts
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hogwarts
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file: ".env"
+
+

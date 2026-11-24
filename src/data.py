@@ -5,13 +5,17 @@ one module makes the pages easy to edit
 
 from __future__ import annotations
 
+from src.config import get_settings
+
+settings = get_settings()
+
 # general contact info
 CONTACT = {
     "phone": "0700 000 000",
-    "phone_href": "tel:+254700000000",
-    "whatsapp": "https://wa.me/2547000000",
-    "email": "mbvgua+hogwarts@gmail.com",
-    "email_href": "mailto:mbvgua+hogwarts@gmail.com",
+    "phone_href": f"tel:{settings.phone_number}",
+    "whatsapp": f"https://wa.me/{settings.username}",
+    "email": f"{settings.email}",
+    "email_href": f"mailto:{settings.email}",
     "hours_weekday": "Mon – Fri · 9:00am – 5:00pm",
     "hours_weekend": "Sat & Sun · 9:00am – 12:00pm",
     "location": "Nairobi, Kenya",

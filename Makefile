@@ -1,18 +1,28 @@
-# not to be confused with real files
-.PHONY: help install style seed migrations test dev prod lint
+# default target to run if none is passed in
+.DEFAULT_GOAL := help
 
-# default target when you just run "make"
-.DEFAULT_GOAL: help
-PROJECT=Hogwarts Farm Management System Makefile
+# project name
+PROJECT := Hogwarts Farm Management System
+
+# Configurable tools (can be overridden from the command line).
+PYTHON  ?= python
+FASTAPI ?= fastapi
+COMPOSE ?= docker compose
+
+# Declare targets that do not represent actual files.
+.PHONY: help install hooks lint style seed migrations test dev prod \
+        docker-build docker-push docker-publish docker-run docker-logs \
+        docker-ps docker-down docker-clean
+
+
+# ============================================================================
+# Help
+# ============================================================================
 
 help: ## Show this help message
-	@command -v awk >/dev/null 2>&1 || { \
-		printf >&2 '%s\n' "awk not found. Install gawk: https://www.gnu.org/software/gawk/"; \
-		exit 1; \
-	}
 	@awk 'BEGIN { \
 			FS = ":.*##"; \
-			printf "$(PROJECT)\n"; \
+			printf "%s\n", "$(PROJECT)"; \
 			printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n"; \
 		} \
 		/^##@/ { \
@@ -21,41 +31,89 @@ help: ## Show this help message
 			printf "\n\033[1m%s\033[0m\n", line; \
 			next; \
 		} \
-		/^[a-zA-Z0-9_%\/.$$()-]+:.*##/ { \
-			found = 1; \
+		/^[a-zA-Z0-9_.-]+:.*##/ { \
+			target = $$1; \
 			desc = $$2; \
 			gsub(/^[ \t]+|[ \t]+$$/, "", desc); \
-			printf "  \033[36m%-24s\033[0m %s\n", $$1, desc; \
+			printf "  \033[36m%-24s\033[0m %s\n", target, desc; \
+			found = 1; \
 		} \
-		END { if (!found) printf "  (no documented targets)\n"; }' \
-		$(MAKEFILE_LIST)
+		END { \
+			if (!found) printf "  (no documented targets)\n"; \
+		}' $(MAKEFILE_LIST)
 
-install: ## Install project dependecies
-	@echo "Installing project dependecies..."
-	pip install -r requirements.txt
-	pre-commit install
 
-style: ## Compile SCSS with dart scss in watch mode
-	@echo "Compiling stylesheets with Dart Sass (install once: pnpm add -g sass)"
-	python -m scripts.styling --watch
+# ============================================================================
+##@ Setup and Dependencies
+# ============================================================================
 
-seed: ## run seed database script
-	@echo "Seeding the application database..."
-	python -m scripts.seed --demo
+hooks: ## Install Git pre-commit hooks
+	$(PYTHON) -m pre_commit install
 
-migrations: install ## run database migration with alembic
-	@echo "Running database migrations..."
-	alembic upgrade head
+install: ## Install project dependencies & git commit hooks
+	$(PYTHON) -m pre_commit install
+	$(PYTHON) -m pip install -r requirements.txt
 
-test: install ## run the pytest test suite
-	@echo "Running application test suit..."
-	pytest tests/ -v
+# ============================================================================
+##@ Development
+# ============================================================================
 
-dev: ## run application in development environment
-	@echo "Starting local development server with live reloads..."
-	@fastapi dev src/main.py
+dev: ## Start the development server with live reloading
+	$(FASTAPI) dev src/main.py
 
-prod: ## run application in production environment
-	@echo "Starting production server..."
-	@fastapi run src/main.py
+prod: ## Start the production-mode server
+	$(FASTAPI) run src/main.py
 
+style: ## Compile SCSS and watch for changes
+	$(PYTHON) -m scripts.styling --watch
+
+# ============================================================================
+##@ Database
+# ============================================================================
+
+revision: ## Generate a new Alembic migration (usage: make revision m="message")
+	$(PYTHON) -m alembic revision --autogenerate -m "$(m)"
+
+migrations: ## Apply pending database migrations
+	$(PYTHON) -m alembic upgrade head
+
+seed: ## Seed the database with demo data
+	$(PYTHON) -m scripts.seed --demo
+
+# ============================================================================
+##@ Quality Assurance
+# ============================================================================
+
+test: ## Run the application test suite
+	$(PYTHON) -m pytest tests/ -v
+
+lint: ## Run configured pre-commit checks against all files
+	pre-commit run --all-files
+
+# ============================================================================
+##@ Docker
+# ============================================================================
+
+docker-build: ## Build Docker images
+	$(COMPOSE) build
+
+docker-push: ## Push previously built images to their registries
+	$(COMPOSE) push
+
+docker-publish: ## Build and push images in one operation
+	$(COMPOSE) build --push
+
+docker-run: ## Build and start application containers
+	$(COMPOSE) up --build --detach
+
+docker-logs: ## Follow container logs (last 100 lines)
+	$(COMPOSE) logs --follow --tail=100
+
+docker-ps: ## List running containers
+	$(COMPOSE) ps
+
+docker-down: ## Stop and remove containers and networks
+	$(COMPOSE) down --remove-orphans
+
+docker-clean: ## Remove containers, networks and volumes (DELETES DATA!)
+	$(COMPOSE) down --volumes --remove-orphans

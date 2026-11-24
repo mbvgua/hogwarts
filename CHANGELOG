@@ -4,13 +4,36 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 [GitHub Releases](https://github.com/mbvgua/hogwarts/releases)
 
-## Unreleased
+## [1.6.0](https://github.com/mbvgua/hogwarts/releases/tag/1.6.0)
+
+Nov 24, 2026
+
+#### <p> </p>
+
+#### Other Changes
+
+- **docker:** Add healthcheck and runtime defaults ([`c1e8592`](https://github.com/mbvgua/hogwarts/commit/c1e8592500b83c97361c80591e37ccbd908bb9bb))
+- Containerize application ([`2361405`](https://github.com/mbvgua/hogwarts/commit/236140520290d49758e72ad8c937679658e9c56e))
+
+<i>Full changelog: [1.5.0...1.6.0](https://github.com/mbvgua/hogwarts/compare/1.5.0...1.6.0)</i>
+
+## [1.5.0](https://github.com/mbvgua/hogwarts/releases/tag/1.5.0)
+
+Nov 24, 2026
+
+#### <p> </p>
+
+#### Features
+
+- **seed:** Seed a demo account and scope reset to it ([`2b0b17c`](https://github.com/mbvgua/hogwarts/commit/2b0b17c97319cebc1cc52fbab3094041d7b8f625))
 
 #### <p> </p>
 
 #### Bug Fixes
 
 - Remove profile in navbar ([`2b1d6e7`](https://github.com/mbvgua/hogwarts/commit/2b1d6e70c07a0260c18082caa877ebe7abe384a2))
+
+<i>Full changelog: [1.4.0...1.5.0](https://github.com/mbvgua/hogwarts/compare/1.4.0...1.5.0)</i>
 
 ## [1.4.0](https://github.com/mbvgua/hogwarts/releases/tag/1.4.0)
 

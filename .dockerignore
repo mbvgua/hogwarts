@@ -1,0 +1,55 @@
+# general
+.git/
+tests/
+docs/
+docs/*.pdf
+.github/
+README.md
+Makefile
+
+# ignore all the databases
+instance/
+*.db_sqlite3
+
+# the dev sqlite database and any throwaway test databases
+*.db
+*.sqlite
+*.sqlite3
+
+# python bytecode caches
+**/__pycache__/
+**/*.py[cod]
+
+# my secrets
+.env
+.env.*
+!.env.example
+!.env-example
+
+# ignore my virtual environment
+.venv/
+venv/
+env/
+
+# test and coverage artefacts
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# ignore all the logs
+logs/**/*.log
+logs/**/*.json
+
+# ignore media dir
+media/
+
+# terraform
+infra/
+infra/terraform.tfvars
+infra/*.tfstate
+infra/*.tfstate.*
+infra/.terraform/
+infra/.terraform.lock.hcl
+crash.log
