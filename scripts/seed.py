@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """
-create the first accounts and, optionally, a year of demo financial data.
+create the demo account and, optionally, a year of demo financial data.
 
 usage:
-    python -m scripts.seed              # just the users
-    python -m scripts.seed --demo       # users + sample animals/ledger
-    python -m scripts.seed --reset      # wipe the existing tables first
+    python -m scripts.seed              # the demo account
+    python -m scripts.seed --demo       # account + demo animals/ledger
+    python -m scripts.seed --reset      # recreate only the demo account
 
-credentials come from settings (SEED_ADMIN_USERNAME / SEED_ADMIN_PASSWORD and
-friends, overridable in .env) so they can be changed without touching code.
-the password you get out of this is printed once at the end - it is never
-logged, and it is only ever stored as a bcrypt hash.
+credentials come from settings (DEMO_* in .env) so they can be changed
+without touching code. the password you get out of this is printed once at the
+end - it is never logged, and it is only ever stored as a bcrypt hash.
 
 running this twice is safe: existing accounts are left alone unless --reset.
+--reset is deliberately scoped to the demo account: it deletes that user and
+the farm records it owns, then recreates it. the admin account and every other
+farm are untouched, and tables are never dropped.
 """
 
 import argparse
@@ -64,6 +66,28 @@ async def ensure_user(
     db.add(user)
     await db.flush()
     return user, True
+
+
+async def reset_demo_account(db: AsyncSession, username: str) -> bool:
+    """
+    delete the demo account and the farm records it owns.
+
+    this is deliberately narrower than dropping tables, which is too risky on a
+    production database. returns True when a demo account was found.
+    """
+
+    demo = (
+        await db.execute(select(User).where(User.username == username))
+    ).scalar_one_or_none()
+
+    if demo is None:
+        return False
+
+    # the User relationships cascade to animals, expenses and revenues, and
+    # each animal cascades to its weight logs and images in turn.
+    await db.delete(demo)
+    await db.flush()
+    return True
 
 
 async def seed_demo_data(db: AsyncSession, owner: User) -> None:
@@ -196,6 +220,7 @@ async def seed_demo_data(db: AsyncSession, owner: User) -> None:
         (ExpenseCategory.MAINTENANCE, "95.00", "Pen repairs and servicing"),
     ]
 
+    expenses_added = 0
     for months_ago in range(11, -1, -1):
         month_date = today.replace(day=1) - timedelta(days=months_ago * 30)
         month_date = month_date.replace(day=min(15, month_date.day))
@@ -210,6 +235,7 @@ async def seed_demo_data(db: AsyncSession, owner: User) -> None:
                     description=note,
                 )
             )
+            expenses_added += 1
 
     # a handful of sales
     sales = [
@@ -248,6 +274,7 @@ async def seed_demo_data(db: AsyncSession, owner: User) -> None:
         (300, RevenueSource.CARCASS, "38000.00", "Local butcher", None, "Sow carcass"),
     ]
 
+    revenues_added = 0
     for days_ago, source, amount, buyer, animal, note in sales:
         db.add(
             Revenue(
@@ -260,10 +287,12 @@ async def seed_demo_data(db: AsyncSession, owner: User) -> None:
                 animal_id=animal.id if animal else None,
             )
         )
+        revenues_added += 1
 
     await db.flush()
     print(
-        f"  added {len(animals)} animals, 3 weighings each, 55 expenses, 5 revenue entries"
+        f"  added {len(animals)} animals, 3 weighings each, "
+        f"{expenses_added} expenses, {revenues_added} revenue entries"
     )
 
 
@@ -273,18 +302,15 @@ async def main() -> int:
         "--demo", action="store_true", help="also add sample animals and ledger data"
     )
     parser.add_argument(
-        "--reset", action="store_true", help="drop existing tables first"
+        "--reset",
+        action="store_true",
+        help="delete and recreate only the demo account before seeding",
     )
     args = parser.parse_args()
 
     settings = get_settings()
 
     print(f"database: {settings.database_url}")
-
-    if args.reset:
-        print("  dropping all tables")
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.drop_all)
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -294,58 +320,70 @@ async def main() -> int:
 
     try:
         async with AsyncSessionLocal() as db:
-            admin, made = await ensure_user(
-                db,
-                settings.seed_admin_username,
-                settings.seed_admin_email,
-                settings.seed_admin_password,
-                UserRole.ADMIN,
-            )
-            # farmer, made_farmer = await ensure_user(
-            #     db,
-            #     settings.seed_farmer_username,
-            #     settings.seed_farmer_email,
-            #     settings.seed_farmer_password,
-            #     UserRole.FARMER,
-            # )
+            if args.reset:
+                if await reset_demo_account(db, settings.demo_username):
+                    print(
+                        f"  deleted demo account {settings.demo_username!r} "
+                        "and the records it owned"
+                    )
+                else:
+                    print(
+                        f"  no demo account {settings.demo_username!r} to delete"
+                    )
 
-            if made:
-                created.append(
-                    (admin.username, settings.seed_admin_password, admin.role)
-                )
-            # if made_farmer:
-            #     created.append(
-            #         (farmer.username, settings.seed_farmer_password, farmer.role)
-            #     )
+            demo, made_demo = await ensure_user(
+                db,
+                settings.demo_username,
+                settings.demo_email,
+                settings.demo_password,
+                UserRole.FARMER,
+            )
+
+            if made_demo:
+                created.append((demo.username, settings.demo_password, demo.role))
 
             if args.demo:
-                await seed_demo_data(db, admin)
+                await seed_demo_data(db, demo)
 
             await db.commit()
 
+            # scope the summary to the demo account: on a production database
+            # the whole table is not something this script should load.
             counts = {
-                "users": (await db.execute(select(User))).scalars().all(),
-                "animals": (await db.execute(select(Animal))).scalars().all(),
-                "expenses": (await db.execute(select(Expense))).scalars().all(),
-                "revenues": (await db.execute(select(Revenue))).scalars().all(),
+                "animals": (
+                    await db.execute(
+                        select(Animal).where(Animal.owner_id == demo.id)
+                    )
+                ).scalars().all(),
+                "expenses": (
+                    await db.execute(
+                        select(Expense).where(Expense.owner_id == demo.id)
+                    )
+                ).scalars().all(),
+                "revenues": (
+                    await db.execute(
+                        select(Revenue).where(Revenue.owner_id == demo.id)
+                    )
+                ).scalars().all(),
             }
     finally:
         await engine.dispose()
 
     print()
+    print("demo account data:")
     for label, rows in counts.items():
         print(f"  {label:<9} {len(rows)}")
     print()
 
     if created:
-        print("accounts created:")
+        print("account created:")
         for username, password, role in created:
             print(f"  {username:<10} {password:<14} ({role.value})")
         print()
-        print("NOTE: these are the default development passwords.")
-        print("      change them before deploying anywhere real.")
+        print("NOTE: the demo credentials are meant to be public.")
+        print("      do not reuse this password for a real account.")
     else:
-        print("no new accounts created (they already existed)")
+        print("no new account created (it already existed)")
 
     return 0
 

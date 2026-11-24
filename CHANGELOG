@@ -4,6 +4,14 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 [GitHub Releases](https://github.com/mbvgua/hogwarts/releases)
 
+## Unreleased
+
+#### <p> </p>
+
+#### Bug Fixes
+
+- Remove profile in navbar ([`2b1d6e7`](https://github.com/mbvgua/hogwarts/commit/2b1d6e70c07a0260c18082caa877ebe7abe384a2))
+
 ## [1.4.0](https://github.com/mbvgua/hogwarts/releases/tag/1.4.0)
 
 Nov 23, 2026

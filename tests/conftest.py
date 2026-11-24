@@ -23,7 +23,6 @@ import pytest
 _TMP_DB = Path(tempfile.gettempdir()) / "hogwarts_test.db"
 os.environ["DATABASE_URL"] = f"sqlite:///{_TMP_DB}"
 os.environ["SECRET_KEY"] = "test-secret-key-not-for-production"
-os.environ.pop("SEED_ADMIN_PASSWORD", None)
 
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import create_engine  # noqa: E402
