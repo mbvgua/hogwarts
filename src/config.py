@@ -69,7 +69,13 @@ class Settings(BaseSettings):
 
     @property
     def is_sqlite(self) -> bool:
-        """whether we are talking to sqlite, which needs a few special cases."""
+        """
+        whether we are talking to sqlite, which needs a few special cases.
+
+        TODO:
+        If this is a local dev setup, use sqlite with:
+             DATABASE_URL="sqlite+aiosqlite:///./app.db"
+        """
         return self.database_url.startswith("sqlite")
 
 

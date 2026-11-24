@@ -59,3 +59,11 @@ prod: ## run application in production environment
 	@echo "Starting production server..."
 	@fastapi run src/main.py
 
+docker-build: ## build docker image
+	@echo "Building docker image..."
+	docker build . -t hogwarts
+
+docker-push: ## push docker image
+	@echo "Pushing docker image..."
+	docker push mbvgua/hogwarts
+
