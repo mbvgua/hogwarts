@@ -1,13 +1,24 @@
+# general
+.git/
+tests/
+docs/
+docs/*.pdf
+.github/
+README.md
+Makefile
+
 # ignore all the databases
 instance/
 *.db_sqlite3
+
 # the dev sqlite database and any throwaway test databases
 *.db
 *.sqlite
 *.sqlite3
+
 # python bytecode caches
-*__pycache__/
-*.py[cod]
+**/__pycache__/
+**/*.py[cod]
 
 # my secrets
 .env
