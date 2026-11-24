@@ -67,6 +67,11 @@ class Settings(BaseSettings):
     aws_secret_access_key: SecretStr | None = None
     aws_endpoint_url_s3: SecretStr | None = None
 
+    # --- user contact details ------------------------------------------------
+    username: str
+    email: str
+    phone_number: str
+
     @property
     def is_sqlite(self) -> bool:
         """

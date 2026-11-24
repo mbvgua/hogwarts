@@ -1,17 +1,14 @@
 FROM python:3.14-slim
 
+# dont write .pyc files and logs stream into `docker logs` and not into an idle buffer
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 # expose the server port
 EXPOSE 8000
 
 # best practise location for workdir
 WORKDIR /usr/src/app
-
-# unbuffered output means logs and tracebacks appear in `docker logs` as they
-# happen instead of sitting in a buffer until the process exits; skipping .pyc
-# files keeps the image smaller and avoids writing caches into code directories
-# once the container runs as the unprivileged appuser
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
 
 # copy project files early for caching
 COPY requirements.txt ./
