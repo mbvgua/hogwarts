@@ -67,6 +67,7 @@ jobs:
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
+          token: ${{ secrets.RELEASE_TOKEN }}
           tag_name: ${{ steps.tag.outputs.name }}
           target_commitish: ${{ steps.tag.outputs.commit }}
           generate_release_notes: true
