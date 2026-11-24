@@ -16,7 +16,7 @@
         {% endif %}
 
         <div class="nav-actions nav-actions--desktop">
-            {% if current_user %}
+            {#
             <div class="dropdown" data-dropdown>
                 <button type="button" class="nav-account" data-dropdown-toggle aria-expanded="false" aria-haspopup="true">
                     <img src="{{ current_user.image_path }}" alt="{{ current_user.username }}" width="32" height="32">
@@ -38,11 +38,11 @@
                     <a class="dropdown__item" href="{{ url_for('account_page') }}">
                         <i class="bi bi-person-circle"></i> Profile &amp; settings
                     </a>
-                    {#
+
                     <button class="dropdown__item" type="button" id="themeToggle">
                         <i class="bi bi-moon-stars"></i> Change theme
                     </button>
-                    #}
+
                     <div class="dropdown__divider"></div>
                     <form action="{{ url_for('logout') }}" method="POST">
                         <button type="submit" class="dropdown__item dropdown__item--danger">
@@ -51,10 +51,11 @@
                     </form>
                 </div>
             </div>
-            {% else %}
-            <a class="btn nav-signin btn--sun btn--sm" href="{{ url_for('login_page') }}">
-                Signin <i class="bi bi-arrow-right"></i>
-            </a>
+            #}
+            {% if not current_user %}
+                <a class="btn nav-signin btn--sun btn--sm" href="{{ url_for('login_page') }}">
+                    Signin <i class="bi bi-arrow-right"></i>
+                </a>
             {% endif %}
         </div>
 

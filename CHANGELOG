@@ -4,14 +4,19 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 [GitHub Releases](https://github.com/mbvgua/hogwarts/releases)
 
-## Unreleased
+## [1.4.0](https://github.com/mbvgua/hogwarts/releases/tag/1.4.0)
+
+Nov 23, 2026
 
 #### <p> </p>
 
 #### Features
 
+- **legal:** Add changelog and privacy policy pages ([`419c4ba`](https://github.com/mbvgua/hogwarts/commit/419c4ba4bb0a21a1ea88483ad05c12f77d7f8c2c))
 - Randomize tips ([`748fcd2`](https://github.com/mbvgua/hogwarts/commit/748fcd25d45ca294cfc76b0ecf6edca58de3b1b5))
 - Modularize templates ([`9809e20`](https://github.com/mbvgua/hogwarts/commit/9809e20c80c6f293359e852db34006e7dbba3837))
+
+<i>Full changelog: [1.3.0...1.4.0](https://github.com/mbvgua/hogwarts/compare/1.3.0...1.4.0)</i>
 
 ## [1.3.0](https://github.com/mbvgua/hogwarts/releases/tag/1.3.0)
 
