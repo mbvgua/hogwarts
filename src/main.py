@@ -62,9 +62,10 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title=settings.app_name,
     description="Farm management system",
-    version="0.2.0",
+    version="1.7.0",
     lifespan=lifespan,
-    redoc_url=None,
+    docs_url=None if settings.is_production else "/docs",
+    redoc_url=None if settings.is_production else "/redoc",
 )
 
 # NOTE on ordering: starlette treats the LAST registered middleware as the
@@ -111,7 +112,7 @@ app.add_middleware(
     session_cookie=settings.session_cookie_name,
     max_age=settings.session_max_age,
     same_site="lax",
-    https_only=settings.session_https_only,
+    https_only=settings.session_https_only if settings.is_production else False,
 )
 
 

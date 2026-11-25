@@ -1,5 +1,5 @@
-# Creates a GitHub release for every tag that does not already have one.
-name: Publish GitHub releases
+# creates a github release for every tag that does not already have one.
+name: publish github releases on each tag
 
 on:
   push:

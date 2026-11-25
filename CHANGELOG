@@ -10,7 +10,15 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 #### Bug Fixes
 
+- **workflow:** Fix ci/cd workflow issue ([`683011c`](https://github.com/mbvgua/hogwarts/commit/683011caef20adb01de2ad48501ccf98c3677279))
 - Fix ci/cd release issue ([`87ff5f4`](https://github.com/mbvgua/hogwarts/commit/87ff5f47a90064d77a6ba8e7bf1d9a1877ddd818))
+
+#### <p> </p>
+
+#### Other Changes
+
+- Automate GitHub releases for all repository tags ([`c301d0a`](https://github.com/mbvgua/hogwarts/commit/c301d0a77ef8e0001da354cc1cc724d1602930c2))
+- Update publish-release.yaml ([`87e6ae2`](https://github.com/mbvgua/hogwarts/commit/87e6ae287d9e8f31bcf0f497be89ea6dbd1b813c))
 
 ## [1.7.0](https://github.com/mbvgua/hogwarts/releases/tag/1.7.0)
 
