@@ -1,108 +1,161 @@
 # Hogwarts
 
-Ever wondered how you'd conduct surveillance farming? Look no further. Hogwarts is a farm management system for pig production, built around the two questions a smallholder has to answer every day: **what is in the pens**, and **did this month make money**.
+A role-scoped pig farm management system for tracking animals, weights, transactions, and farm profitability.
 
 - [Introduction](#introduction)
-- [Tech Stack](#tech-stack)
-- [Setup](#setup)
+- [Architecture](#architecture)
+- [Getting Started](#getting-started)
+- [Development Tasks](#development-tasks)
+- [Testing](#testing)
 
 ## Introduction
 
-Hogwarts is a web application for running a pig farm, whether the farm is across the road or a thousand kilometres away. Every animal is tracked by ear tag from acquisition through sale or culling, with periodic weight logs so a growth stall is noticed weeks before it becomes a loss. Every shilling in and every shilling out is recorded against a category and date, which turns "I think we did well this month" into a number you can act on.
+Hogwarts helps smallholder farmers manage pig production and understand farm performance.
 
-Access is role-scoped. Each farmer's animals and ledger are private to their own account: every query is filtered by the record owner, so one user cannot read, edit, or delete another user's data. An admin can see across all farms and manages accounts; a farmer records what actually happened in their own pens and gets on with the work. The dashboard rolls the numbers up into expenses versus revenue, net profit, and a month-by-month trend.
+Every animal is tracked by ear tag from acquisition through sale or culling. Periodic weight records make growth issues easier to identify early. Income and expenses are recorded by category and date, providing a clear view of monthly profitability.
 
-The larger ambition is a fully connected farm — cameras that count pigs, sensors that watch the climate, and models that spot a sick animal before a human would. That vision is scoped and sequenced in [here](./docs/project-overview.pdf).
+The application also separates access between users:
 
-## Tech Stack
+- Farmers can view and manage only their own animals and financial records.
+- Administrators can view farms across the system and manage accounts.
+- Dashboard summaries show revenue, expenses, net profit, and month-by-month trends.
 
-| Layer    | Choice                                                          |
-| -------- | --------------------------------------------------------------- |
-| Backend  | FastAPI                                                         |
-| Frontend | Jinja2 templates, Tailwind CSS (CDN), SCSS compiled with Sass   |
-| Database | SQLAlchemy ORM over Postgres (SQLite by default for local work) |
-| Auth     | Signed session cookies, bcrypt password hashing, RBAC           |
-| Tests    | pytest                                                          |
+The longer-term vision for a fully connected farm is described in [project-overview.pdf](./docs/project-overview.pdf).
 
-## Setup
+## Architecture
+
+Hogwarts uses a Model-View-Template architecture:
+
+| Layer            | Technology                                           |
+| ---------------- | ---------------------------------------------------- |
+| Frontend         | Jinja2, Tailwind CSS, SCSS                           |
+| Backend          | FastAPI                                              |
+| Database         | SQLAlchemy ORM over PostgreSQL(SQLite for local dev) |
+| Authentication   | Signed session cookies, bcrypt                       |
+| Authorisation    | Role-based access control                            |
+| Containerisation | Docker and Docker Compose                            |
+| CI/CD            | GitHub Actions                                       |
+| Testing          | pytest                                               |
+
+Farm data is scoped to the account that owns it. Database queries filter by record owner, preventing farmers from viewing or modifying another farmer's data.
+
+## Getting Started
 
 > [!NOTE]
 >
-> Requires Python 3.11 or newer.
-> Postgres is optional — the app runs on SQLite out of the box.
+> Requires: Python 3.13 or newer, Git, PostgreSQL is optional; SQLite is used by default
+>
+> Optional tools: Docker & PNPM when editing styles
 
-**1. Clone and create a virtual environment**
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/mbvgua/hogwarts.git
 cd hogwarts
+```
+
+### 2. Create a virtual environment
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-**2. Install dependencies**
+### 3. Install dependencies
 
 ```bash
 make install
 ```
 
-**3. Configure the environment**
+### 4. Configure the environment
 
 ```bash
 cp .env-example .env
 ```
 
-Then edit `.env` and set needed environmental variables.
+Update `.env` with the required application and database settings.
 
-**4. Create the database, run migrations and the demo account**
+Generate a secure application secret:
 
-Tables are created automatically on startup. To create the demo account, and optionally a year of demo data so the dashboard is not empty:
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Set the generated value as the application secret key in `.env`.
+
+### 5. Initialise the database
+
+Database tables are created automatically when the application starts.
+
+For migrations and demo data, run:
 
 ```bash
 make migrations
-python -m scripts.seed            # the demo account
-python -m scripts.seed --demo     # account + sample animals and ledger entries
-python -m scripts.seed --reset    # recreate only the demo account
+python -m scripts.seed
 ```
 
-The credentials come from `DEMO_*` variables in `.env`, and the script prints what it used. The demo account owns the sample farm data; `--reset` deletes that account and its records, then recreates it, without touching other accounts, other farms, or the tables.
-
-**5. Run the application**
+Optional commands:
 
 ```bash
-make dev                            # using preset makefile
+python -m scripts.seed --demo
 ```
 
-The app is then at `http://127.0.0.1:8000`, the API docs at `/api/docs`, and a liveness probe at `/health`.
+Creates the demo account and one year of sample animals and ledger entries.
 
-### Development tasks
+```bash
+python -m scripts.seed --reset
+```
 
-Tailwind utilities are loaded from the CDN in `src/templates/base.html`. The
-farm's reusable components, motion and page styles live in
-`src/static/scss/main.scss` and are compiled to `src/static/css/main.css` with
-the globally installed Dart Sass binary:
+Recreates only the demo account and its records. Other accounts, farms, and database tables are preserved.
+
+Demo credentials are read from the `DEMO_*` variables in `.env`. The seed script prints the credentials it uses.
+
+### 6. Run the application
+
+```bash
+make dev
+```
+
+The application will be available at:
+
+- Application: http://127.0.0.1:8000
+- API documentation: http://127.0.0.1:8000/docs
+- Health check: http://127.0.0.1:8000/health
+
+### Docker
+
+Start the application with Docker:
+
+```bash
+make docker-run
+```
+
+## Development Tasks
+
+### Styling
+
+Tailwind is loaded from the CDN by `src/templates/base.html`. Reusable components, motion styles, and page styles are maintained in `src/static/scss/main.scss` and are compiled to `src/static/css/main.css` with the globally installed Dart Sass binary. Install Sass once if it is not already available:
 
 ```bash
 pnpm add -g sass                    # once, if Sass is not already available
 python -m scripts.styling           # compile once
-python -m scripts.styling --watch   # recompile on change
+python -m scripts.styling --watch   # recompile on changes to files
 ```
 
-Compiled CSS is committed, so a fresh clone runs without this step.
+Compiled CSS is committed, so a fresh clone does not require a style build step.
 
-The repository uses a local `pre-commit` hook to regenerate the extensionless
-`CHANGELOG` from Git history. Its enabled once you run `make dev`
+### Changelog
 
-The hook runs before each commit, rewrites `CHANGELOG`, and stages it with the
-rest of the change. The changelog is Markdown inside an extensionless file so
-the `/changelog` page can render it; `PRIVACY.md` is rendered by
-`/privacy-policy`.
+The repository uses a local pre-commit hook to regenerate `CHANGELOG` from Git history. The hook is enabled when `make dev` is run.
 
-Generate a secure secret key for your app:
+Before each commit, the hook:
 
-```python
-python -c "import secrets; print(secrets.token_hex(32))"
-```
+1. Rewrites `CHANGELOG`
+2. Adds the updated file to the commit
+
+`CHANGELOG` is an extensionless Markdown file rendered at `/changelog`. `PRIVACY.md` is rendered at `/privacy-policy`.
+
+## Testing
 
 Run the test suite:
 

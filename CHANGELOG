@@ -8,9 +8,24 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 #### <p> </p>
 
+#### Features
+
+- **home:** Redirect signed-in visitors to the dashboard ([`0c081c6`](https://github.com/mbvgua/hogwarts/commit/0c081c6efe9c295462bb302abbbe824c039d696e))
+- **config:** Choose the database from the environment ([`7228b3c`](https://github.com/mbvgua/hogwarts/commit/7228b3ce6dcd864de1249e742be6d468350e16cd))
+
+#### <p> </p>
+
 #### Bug Fixes
 
+- **workflow:** Fix ci/cd workflow issue ([`683011c`](https://github.com/mbvgua/hogwarts/commit/683011caef20adb01de2ad48501ccf98c3677279))
 - Fix ci/cd release issue ([`87ff5f4`](https://github.com/mbvgua/hogwarts/commit/87ff5f47a90064d77a6ba8e7bf1d9a1877ddd818))
+
+#### <p> </p>
+
+#### Other Changes
+
+- Automate GitHub releases for all repository tags ([`c301d0a`](https://github.com/mbvgua/hogwarts/commit/c301d0a77ef8e0001da354cc1cc724d1602930c2))
+- Update publish-release.yaml ([`87e6ae2`](https://github.com/mbvgua/hogwarts/commit/87e6ae287d9e8f31bcf0f497be89ea6dbd1b813c))
 
 ## [1.7.0](https://github.com/mbvgua/hogwarts/releases/tag/1.7.0)
 

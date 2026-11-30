@@ -35,16 +35,20 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # --- misc app settings ---------------------------------------------------
     app_name: str = "Hogwarts"
-    database_url: str
-    secret_key: SecretStr
-    # doesnt work in Vercel, only local dev
-    # secret_key: SecretStr = SecretStr(secrets.token_hex(32))
+    environment: str
+
+    # --- database ------------------------------------------------------------
+    production_database_url: str
 
     # --- session handling -----------------------------------------------------
     session_cookie_name: str = "hogwarts_session"
     session_max_age: int = 60 * 60 * 8  # 8 hours
     session_https_only: bool  # set True behind TLS in production, False in local dev
+    secret_key: SecretStr
+    # doesnt work in Vercel, only local dev
+    # secret_key: SecretStr = SecretStr(secrets.token_hex(32))
 
     # --- filesystem -----------------------------------------------------------
     static_dir: Path = BASE_DIR / "static"
@@ -53,6 +57,13 @@ class Settings(BaseSettings):
     # --- images ---------------------------------------------------------------
     max_upload_size_bytes: int = 5 * 1024 * 1024  # 5MB
 
+    # --- aws credentials(now for neondb) --------------------------------------
+    aws_bucket_name: str
+    aws_region: str
+    aws_access_key_id: SecretStr | None = None
+    aws_secret_access_key: SecretStr | None = None
+    aws_endpoint_url_s3: SecretStr | None = None
+
     # --- demo account ---------------------------------------------------------
     # NOTE: only used by scripts/seed.py. the demo account owns the sample farm
     # records and is the only account --reset is allowed to delete.
@@ -60,28 +71,39 @@ class Settings(BaseSettings):
     demo_email: str
     demo_password: str
 
-    # --- aws credentials -----------------------------------------------------
-    aws_bucket_name: str
-    aws_region: str
-    aws_access_key_id: SecretStr | None = None
-    aws_secret_access_key: SecretStr | None = None
-    aws_endpoint_url_s3: SecretStr | None = None
-
     # --- user contact details ------------------------------------------------
     username: str
     email: str
     phone_number: str
 
+    # --- contact form email (SMTP) -------------------------------------------
+    # supply these in .env to enable the contact form; an empty SMTP_HOST makes
+    # the endpoint report that sending is unavailable.
+    smtp_host: str
+    smtp_port: int = 587
+    smtp_username: str
+    smtp_password: SecretStr
+    smtp_from_email: str
+    smtp_use_tls: bool = True
+
+    @property
+    def database_url(self) -> str:
+        """Return the database URL appropriate for the environment."""
+        if self.is_production:
+            return self.production_database_url
+
+        return "sqlite+aiosqlite:///./hogwarts.db"
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment.lower() == "production"
+
     @property
     def is_sqlite(self) -> bool:
         """
         whether we are talking to sqlite, which needs a few special cases.
-
-        TODO:
-        If this is a local dev setup, use sqlite with:
-             DATABASE_URL="sqlite+aiosqlite:///./app.db"
         """
-        return self.database_url.startswith("sqlite")
+        return not self.is_production
 
 
 @lru_cache()
