@@ -1,0 +1,126 @@
+{#
+    branded email for a homepage contact-form submission.
+
+    email clients strip <style> blocks and ignore modern layout, so this is a
+    table-based document with inline styles and web-safe fallbacks. It follows
+    the site palette: cream paper, woodland green, hay gold and barn clay.
+#}
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="color-scheme" content="light only">
+    <title>New enquiry from {{ name }}</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f3eadb; color:#0c211c; font-family:'Plus Jakarta Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif; -webkit-font-smoothing:antialiased;">
+
+    {# inbox preview, hidden inside the message body #}
+    <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent;">
+        {{ name }} ({{ email }}) sent an enquiry through the {{ site_name }} website.
+    </div>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f3eadb;">
+        <tr>
+            <td align="center" style="padding:32px 16px;">
+
+                <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:600px;">
+
+                    {# ---------------------------------------------------- header #}
+                    <tr>
+                        <td style="background-color:#16302a; background-image:linear-gradient(135deg, #0c211c 0%, #274f41 62%, #2f6550 100%); border-radius:20px 20px 0 0; padding:34px 36px 30px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                <tr>
+                                    <td valign="middle">
+                                        <span style="display:inline-block; width:42px; height:42px; line-height:42px; border-radius:12px; background-color:#e9b949; color:#16302a; font-family:Georgia, 'Times New Roman', serif; font-size:24px; font-weight:700; text-align:center; vertical-align:middle;">H</span>
+                                        <span style="display:inline-block; margin-left:12px; vertical-align:middle;">
+                                            <span style="display:block; color:#fdfaf4; font-family:Georgia, 'Times New Roman', serif; font-size:22px; font-weight:600; letter-spacing:0.2px;">{{ site_name }}</span>
+                                            <span style="display:block; color:#b7d8c4; font-size:11px; font-weight:600; letter-spacing:1.6px; text-transform:uppercase;">Farm management</span>
+                                        </span>
+                                    </td>
+                                    <td align="right" valign="middle">
+                                        <span style="display:inline-block; padding:7px 13px; border:1px solid #417f5f; border-radius:999px; color:#d9ebe0; font-size:11px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase;">New enquiry</span>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <h1 style="margin:26px 0 8px; color:#fdfaf4; font-family:Georgia, 'Times New Roman', serif; font-size:27px; line-height:1.25; font-weight:600;">
+                                Someone would like to talk pigs.
+                            </h1>
+                            <p style="margin:0; color:#b7d8c4; font-size:14px; line-height:1.6;">
+                                A visitor sent the message below through the contact form on your website.
+                            </p>
+                        </td>
+                    </tr>
+
+                    {# ------------------------------------------------------ body #}
+                    <tr>
+                        <td style="background-color:#fdfaf4; border-left:1px solid #e9dcc7; border-right:1px solid #e9dcc7; padding:32px 36px 12px;">
+
+                            {# sender details #}
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#fbf6ec; border:1px solid #e9dcc7; border-radius:14px;">
+                                <tr>
+                                    <td style="padding:18px 20px 18px;" width="50%">
+                                        <span style="display:block; color:#73965f; font-size:10px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; padding-bottom:4px;">From</span>
+                                        <span style="display:block; color:#16302a; font-size:15px; font-weight:700; line-height:1.4;">{{ name }}</span>
+                                    </td>
+                                    <td style="padding:18px 20px 18px;" width="50%">
+                                        <span style="display:block; color:#73965f; font-size:10px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; padding-bottom:4px;">Email</span>
+                                        <a href="mailto:{{ email }}" style="display:block; color:#2f6550; font-size:14px; font-weight:600; line-height:1.4; text-decoration:none; word-break:break-all;">{{ email }}</a>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            {# the actual message #}
+                            <h2 style="margin:28px 0 10px; color:#16302a; font-family:Georgia, 'Times New Roman', serif; font-size:18px; font-weight:600;">
+                                Their message
+                            </h2>
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff; border:1px solid #e9dcc7; border-left:4px solid #417f5f; border-radius:12px;">
+                                <tr>
+                                    <td style="padding:20px 22px;">
+                                        <p style="margin:0; color:#274f41; font-size:15px; line-height:1.7; white-space:pre-line;">{{ message }}</p>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            {# reply button #}
+                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 8px;">
+                                <tr>
+                                    <td align="center" style="background-color:#2f6550; border-radius:10px;">
+                                        <a href="mailto:{{ email }}?subject=Re%3A%20Your%20enquiry%20to%20{{ site_name | urlencode }}"
+                                           style="display:inline-block; padding:13px 24px; color:#fdfaf4; font-size:14px; font-weight:700; text-decoration:none; letter-spacing:0.2px;">
+                                            Reply to {{ name }} &nbsp;&rarr;
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    {# ---------------------------------------------------- footer #}
+                    <tr>
+                        <td style="background-color:#16302a; border-radius:0 0 20px 20px; padding:24px 36px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                <tr>
+                                    <td style="padding-bottom:12px;">
+                                        <span style="color:#fdfaf4; font-family:Georgia, 'Times New Roman', serif; font-size:15px; font-weight:600;">{{ site_name }}</span>
+                                        <span style="color:#73965f; font-size:12px;"> &middot; built by farmers for farmers </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding-top:14px; border-top:1px solid #274f41; color:#73965f; font-size:11px; line-height:1.6;">
+                                        This message was sent from the contact form on your website. You are receiving it because this address is set as the site's contact recipient.
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                </table>
+
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

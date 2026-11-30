@@ -10,6 +10,7 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 #### Features
 
+- **home:** Redirect signed-in visitors to the dashboard ([`0c081c6`](https://github.com/mbvgua/hogwarts/commit/0c081c6efe9c295462bb302abbbe824c039d696e))
 - **config:** Choose the database from the environment ([`7228b3c`](https://github.com/mbvgua/hogwarts/commit/7228b3ce6dcd864de1249e742be6d468350e16cd))
 
 #### <p> </p>

@@ -1,0 +1,21 @@
+NEW ENQUIRY FROM {{ name }}
+{% set rule = "=" * 46 %}
+{{ rule }}
+
+{{ name }} sent a message through the {{ site_name }} website contact form.
+
+From:  {{ name }}
+Email: {{ email }}
+
+Their message
+-------------
+{{ message }}
+
+Reply directly to this email to answer {{ name }}.
+
+{{ rule }}
+{{ site_name }} - piggery records that add up
+{{ site_email }} | {{ site_phone }}
+
+You are receiving this because this address is set as the site's contact
+recipient.

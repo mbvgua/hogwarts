@@ -23,7 +23,6 @@
     <div class="container-hog">
         <div class="hero__grid">
             <div class="hero__copy">
-                <span class="eyebrow"><i class="bi bi-stars"></i> Piggery records, minus the paperwork</span>
                 <h1 class="hero__title">
                     Know what your herd is
                     <span class="highlight highlight--underline">actually worth.</span>
@@ -424,19 +423,22 @@
                 </div>
 
                 <div class="cta-card" data-reveal>
-                    <form action="#" method="post">
+                    <form action="{{ url_for('contact_form') }}" method="post">
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
                                 <label for="cta-name" class="form-label">Name</label>
-                                <input type="text" class="form-input" id="cta-name" name="name" required>
+                                <input type="text" class="form-input" id="cta-name" name="name"
+                                       autocomplete="name" minlength="2" maxlength="80" required>
                             </div>
                             <div>
                                 <label for="cta-email" class="form-label">Email</label>
-                                <input type="email" class="form-input" id="cta-email" name="email" required>
+                                <input type="email" class="form-input" id="cta-email" name="email"
+                                       autocomplete="email" maxlength="254" required>
                             </div>
                             <div class="sm:col-span-2">
                                 <label for="cta-message" class="form-label">How can we help?</label>
                                 <textarea class="form-textarea" id="cta-message" name="message" rows="3"
+                                          minlength="10" maxlength="5000" required
                                           placeholder="I manage 20 sows and want to track feed costs better…"></textarea>
                             </div>
                             <div class="sm:col-span-2">

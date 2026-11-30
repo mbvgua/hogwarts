@@ -3,7 +3,7 @@
 - [x] migrate from SQLite to ~MariaDB~Postgres
 - [x] allow updating multiple images at the same time in Animal > Gallery
 - [x] perform data isolation: as is the app is shared. When I have 10 diff users and each logs in they all see the same thing. make it personalised for each individual users
-- [ ] make the contact form work. I should be able to receive emails sent from the website, and see whom they came from
+- [x] make the contact form work. I should be able to receive emails sent from the website, and see whom they came from
 - [ ] utilise a task Queue(maybe Celery), which ensures unsent emails dont get lost in the nether
 - [ ] use schemas within the app to get various user data from the forms in the templates like so:
 

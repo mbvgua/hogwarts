@@ -57,7 +57,7 @@ class Settings(BaseSettings):
     # --- images ---------------------------------------------------------------
     max_upload_size_bytes: int = 5 * 1024 * 1024  # 5MB
 
-    # --- aws credentials -----------------------------------------------------
+    # --- aws credentials(now for neondb) --------------------------------------
     aws_bucket_name: str
     aws_region: str
     aws_access_key_id: SecretStr | None = None
@@ -75,6 +75,16 @@ class Settings(BaseSettings):
     username: str
     email: str
     phone_number: str
+
+    # --- contact form email (SMTP) -------------------------------------------
+    # supply these in .env to enable the contact form; an empty SMTP_HOST makes
+    # the endpoint report that sending is unavailable.
+    smtp_host: str
+    smtp_port: int = 587
+    smtp_username: str
+    smtp_password: SecretStr
+    smtp_from_email: str
+    smtp_use_tls: bool = True
 
     @property
     def database_url(self) -> str:

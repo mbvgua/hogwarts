@@ -37,6 +37,7 @@ from src.api import (
     users as users_api,
     animals as animals_api,
     financials as financials_api,
+    home as home_api,
 )
 from src.templating import FLASH_SESSION_KEY, templates
 from src.utils.auth import resolve_session_user
@@ -62,7 +63,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title=settings.app_name,
     description="Farm management system",
-    version="1.7.0",
+    version="1.8.0",
     lifespan=lifespan,
     docs_url=None if settings.is_production else "/docs",
     redoc_url=None if settings.is_production else "/redoc",
@@ -131,6 +132,7 @@ app.include_router(admin_api.router)
 app.include_router(users_api.router)
 app.include_router(animals_api.router)
 app.include_router(financials_api.router)
+app.include_router(home_api.router)
 
 app.include_router(auth.router)
 app.include_router(admin.router)
