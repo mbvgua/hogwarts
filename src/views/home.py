@@ -10,13 +10,14 @@ from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import BASE_DIR
+from src.database import models
 from src.database.config import get_db
 from src.database.models import User
-from src.utils.auth import require_user
+from src.utils.auth import get_current_user, require_user
 from src.schemas.animals import AnimalStatus
 from src.services import animal_service
 from src.services import finance_service as finance
@@ -31,10 +32,21 @@ CurrentUser = Annotated[User, Depends(require_user)]
 
 
 @router.get("/", response_class=HTMLResponse)
-async def homepage(request: Request):
+async def homepage(
+    request: Request,
+    user: models.User | None = Depends(get_current_user),
+):
     """
     "/" endpoint. renders the public homepage.
     """
+
+    # already signed in? no reason to go to the homepage, go to dashboard
+    if user is not None:
+        return RedirectResponse(
+            url="/dashboard",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
     return templates.TemplateResponse(
         request,
         "pages/homepage.html",

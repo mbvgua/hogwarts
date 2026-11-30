@@ -8,6 +8,12 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 #### <p> </p>
 
+#### Features
+
+- **config:** Choose the database from the environment ([`7228b3c`](https://github.com/mbvgua/hogwarts/commit/7228b3ce6dcd864de1249e742be6d468350e16cd))
+
+#### <p> </p>
+
 #### Bug Fixes
 
 - **workflow:** Fix ci/cd workflow issue ([`683011c`](https://github.com/mbvgua/hogwarts/commit/683011caef20adb01de2ad48501ccf98c3677279))
