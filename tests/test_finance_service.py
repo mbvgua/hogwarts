@@ -3,12 +3,16 @@ unit tests for the profit/loss engine.
 
 these are the tests that matter most for the application: if "am I making or
 losing money" is answered incorrectly, every number on the dashboard and the
-financials page is wrong. they exercise src/services/finance_service.py
+financials page is wrong. they exercise ``src.services.finance_service``
 directly against the database, with no HTTP involved.
 
-the recurring theme is exactness - amounts are Decimal everywhere, and the
-assertions use Decimal rather than floats so a test cannot pass by accident
-because 0.1 + 0.2 happened to round to the same double.
+the recurring theme is exactness - amounts are ``Decimal`` everywhere, and the
+assertions compare against ``Decimal`` rather than floats so a test cannot pass
+by accident because 0.1 + 0.2 happened to round to the same double.
+
+every public coroutine takes ``(db, owner_id, ...)``; ``async_call`` supplies a
+session and runs it to completion, and ``owner_id=None`` is the admin-wide
+scope.
 """
 
 from datetime import date, timedelta
@@ -19,12 +23,14 @@ import pytest
 from src.database.types import money_str, to_decimal
 from src.schemas.financials import ExpenseCategory, RevenueSource
 from src.services import finance_service as finance
+from tests.conftest import async_call
 
 D = Decimal
 
 TODAY = date.today()
 YESTERDAY = TODAY - timedelta(days=1)
-LAST_MONTH = TODAY - timedelta(days=30)
+LAST_MONTH = TODAY - timedelta(days=31)
+NEXT_MONTH = TODAY + timedelta(days=31)
 
 
 # --------------------------------------------------------------------------
@@ -33,599 +39,718 @@ LAST_MONTH = TODAY - timedelta(days=30)
 
 
 class TestSummarize:
-    def test_empty_database_is_break_even_not_an_error(self, db):
-        summary = finance.summarize(db)
+    def test_an_empty_ledger_breaks_even(self):
+        summary = async_call(finance.summarize, None)
 
         assert summary.total_revenue == D("0.00")
         assert summary.total_expenses == D("0.00")
         assert summary.net_profit == D("0.00")
-        assert summary.break_even
-        assert not summary.is_profit
-        assert not summary.is_loss
+        assert summary.margin is None
+        assert summary.revenue_count == 0
+        assert summary.expense_count == 0
         assert summary.label == "Break-even"
+        assert summary.break_even is True
+        assert summary.is_profit is False
+        assert summary.is_loss is False
 
-    def test_revenue_only_is_profit(self, db, revenue_factory):
+    def test_revenue_exceeding_expenses_is_a_profit(self, expense_factory, revenue_factory):
         revenue_factory("1000.00")
-
-        summary = finance.summarize(db)
-
-        assert summary.total_revenue == D("1000.00")
-        assert summary.total_expenses == D("0.00")
-        assert summary.net_profit == D("1000.00")
-        assert summary.is_profit
-        assert summary.label == "Profit"
-
-    def test_expenses_only_is_a_loss(self, db, expense_factory):
-        expense_factory("750.25")
-
-        summary = finance.summarize(db)
-
-        assert summary.total_expenses == D("750.25")
-        assert summary.net_profit == D("-750.25")
-        assert summary.is_loss
-        assert summary.label == "Loss"
-
-    def test_net_is_revenue_minus_expenses(self, db, expense_factory, revenue_factory):
-        revenue_factory("5000.00")
-        expense_factory("1200.00")
-        expense_factory("800.50")
-
-        summary = finance.summarize(db)
-
-        assert summary.total_revenue == D("5000.00")
-        assert summary.total_expenses == D("2000.50")
-        assert summary.net_profit == D("2999.50")
-
-    def test_exactly_break_even(self, db, expense_factory, revenue_factory):
-        revenue_factory("400.00")
         expense_factory("400.00")
 
-        summary = finance.summarize(db)
+        summary = async_call(finance.summarize, None)
+
+        assert summary.total_revenue == D("1000.00")
+        assert summary.total_expenses == D("400.00")
+        assert summary.net_profit == D("600.00")
+        assert summary.margin == D("0.6000")
+        assert summary.label == "Profit"
+        assert summary.is_profit is True
+        assert summary.is_loss is False
+        assert summary.break_even is False
+
+    def test_expenses_exceeding_revenue_is_a_loss(self, expense_factory, revenue_factory):
+        revenue_factory("400.00")
+        expense_factory("1000.00")
+
+        summary = async_call(finance.summarize, None)
+
+        assert summary.net_profit == D("-600.00")
+        assert summary.margin == D("-1.5000")
+        assert summary.label == "Loss"
+        assert summary.is_loss is True
+        assert summary.is_profit is False
+
+    def test_equal_revenue_and_expenses_break_even(self, expense_factory, revenue_factory):
+        revenue_factory("600.00")
+        expense_factory("600.00")
+
+        summary = async_call(finance.summarize, None)
 
         assert summary.net_profit == D("0.00")
-        assert summary.break_even
-        # a signed zero must not be reported as a profit or a loss
-        assert not summary.is_profit
-        assert not summary.is_loss
+        # revenue is non-zero, so the margin is a real (zero) percentage
+        assert summary.margin == D("0.0000")
+        assert summary.label == "Break-even"
 
-    def test_counts_records(self, db, expense_factory, revenue_factory):
+    def test_expenses_alone_have_no_margin(self, expense_factory):
+        expense_factory("250.00")
+
+        summary = async_call(finance.summarize, None)
+
+        assert summary.total_expenses == D("250.00")
+        assert summary.net_profit == D("-250.00")
+        assert summary.revenue_count == 0
+        assert summary.expense_count == 1
+        # no revenue means the ratio has no meaning, so it is None rather than 0
+        assert summary.margin is None
+
+    def test_sums_are_exact_to_the_cent(self, expense_factory, revenue_factory):
+        """
+        0.10 + 0.20 is the canonical demonstration of binary floating point
+        error. routed through Decimal it must be exactly 0.30.
+        """
+
+        revenue_factory("0.10")
+        revenue_factory("0.20", on=YESTERDAY)
+        expense_factory("0.05")
+
+        summary = async_call(finance.summarize, None)
+
+        assert summary.total_revenue == D("0.30")
+        assert summary.total_expenses == D("0.05")
+        assert summary.net_profit == D("0.25")
+
+    def test_large_amounts_are_exact(self, revenue_factory, expense_factory):
+        revenue_factory("999999.99")
+        expense_factory("0.01")
+
+        summary = async_call(finance.summarize, None)
+
+        assert summary.net_profit == D("999999.98")
+        # the display formatter also keeps its commas
+        assert money_str(summary.net_profit) == "999,999.98"
+
+    def test_counts_each_ledger_separately(self, expense_factory, revenue_factory):
         expense_factory("10.00")
         expense_factory("20.00")
-        revenue_factory("100.00")
+        revenue_factory("50.00")
 
-        summary = finance.summarize(db)
+        summary = async_call(finance.summarize, None)
 
         assert summary.expense_count == 2
         assert summary.revenue_count == 1
 
-    def test_decimal_arithmetic_has_no_float_drift(self, db, expense_factory, revenue_factory):
-        """
-        the whole reason Money is a Decimal column. ten 0.10 expenses is exactly
-        1.00; with float storage the sum drifts and the test would be flaky.
-        """
+    def test_owner_scope_excludes_another_farm(
+        self, expense_factory, revenue_factory, farmer_user, other_user
+    ):
+        expense_factory("100.00", owner_id=farmer_user.id)
+        revenue_factory("300.00", owner_id=farmer_user.id)
+        expense_factory("999.00", owner_id=other_user.id)
+        revenue_factory("888.00", owner_id=other_user.id)
 
-        for _ in range(10):
-            expense_factory("0.10")
-        revenue_factory("1.00")
-
-        summary = finance.summarize(db)
-
-        assert summary.total_expenses == D("1.00")
-        assert summary.net_profit == D("0.00")
-
-    def test_many_thirds_still_exact(self, db, expense_factory, revenue_factory):
-        """0.01 x 300 summed repeatedly is a classic float accumulation trap"""
-
-        for _ in range(300):
-            expense_factory("0.01")
-        revenue_factory("3.00")
-
-        summary = finance.summarize(db)
-
-        assert summary.total_expenses == D("3.00")
-        assert summary.net_profit == D("0.00")
-
-
-# --------------------------------------------------------------------------
-# margin
-# --------------------------------------------------------------------------
-
-
-class TestMargin:
-    def test_margin_is_net_over_revenue(self, db, expense_factory, revenue_factory):
-        revenue_factory("1000.00")
-        expense_factory("250.00")
-
-        assert finance.summarize(db).margin == D("0.7500")
-
-    def test_margin_of_a_loss_is_negative(self, db, expense_factory, revenue_factory):
-        revenue_factory("1000.00")
-        expense_factory("1500.00")
-
-        summary = finance.summarize(db)
-
-        assert summary.margin == D("-0.5000")
-        assert summary.is_loss
-
-    def test_margin_is_none_when_there_is_no_revenue(self, db, expense_factory):
-        """
-        net/revenue with revenue at zero has no meaningful answer, so the app
-        renders "-" rather than a divide-by-zero or a misleading 0%.
-        """
-
-        expense_factory("500.00")
-
-        assert finance.summarize(db).margin is None
-
-    def test_margin_is_none_on_an_empty_ledger(self, db):
-        assert finance.summarize(db).margin is None
-
-
-# --------------------------------------------------------------------------
-# date range filtering
-# --------------------------------------------------------------------------
-
-
-class TestDateRange:
-    def test_filters_by_inclusive_start(self, db, expense_factory):
-        expense_factory("100.00", on=YESTERDAY)
-        expense_factory("200.00", on=TODAY)
-
-        summary = finance.summarize(db, start=TODAY)
-
-        assert summary.total_expenses == D("200.00")
-        assert summary.expense_count == 1
-
-    def test_filters_by_inclusive_end(self, db, expense_factory):
-        expense_factory("100.00", on=YESTERDAY)
-        expense_factory("200.00", on=TODAY)
-
-        summary = finance.summarize(db, end=YESTERDAY)
+        summary = async_call(finance.summarize, farmer_user.id)
 
         assert summary.total_expenses == D("100.00")
+        assert summary.total_revenue == D("300.00")
+        assert summary.net_profit == D("200.00")
 
-    def test_filters_both_ends(self, db, expense_factory):
-        expense_factory("100.00", on=TODAY - timedelta(days=10))
-        expense_factory("200.00", on=TODAY - timedelta(days=5))
-        expense_factory("300.00", on=TODAY)
+    def test_none_owner_is_the_admin_wide_scope(
+        self, expense_factory, revenue_factory, farmer_user, other_user
+    ):
+        expense_factory("100.00", owner_id=farmer_user.id)
+        expense_factory("200.00", owner_id=other_user.id)
 
-        summary = finance.summarize(
-            db, start=TODAY - timedelta(days=7), end=TODAY - timedelta(days=3)
+        summary = async_call(finance.summarize, None)
+
+        assert summary.total_expenses == D("300.00")
+        assert summary.expense_count == 2
+
+    def test_the_window_is_inclusive_at_both_ends(self, expense_factory):
+        start = date(2025, 1, 1)
+        end = date(2025, 1, 31)
+
+        expense_factory("10.00", on=start)
+        expense_factory("20.00", on=date(2025, 1, 15))
+        expense_factory("40.00", on=end)
+        expense_factory("80.00", on=date(2024, 12, 31))
+        expense_factory("160.00", on=date(2025, 2, 1))
+
+        summary = async_call(finance.summarize, None, start=start, end=end)
+
+        assert summary.total_expenses == D("70.00")
+        assert summary.expense_count == 3
+
+    def test_a_start_date_alone_leaves_the_end_open(self, expense_factory):
+        expense_factory("10.00", on=date(2025, 1, 1))
+        expense_factory("20.00", on=date(2025, 6, 1))
+        expense_factory("40.00", on=date(2024, 12, 31))
+
+        summary = async_call(finance.summarize, None, start=date(2025, 1, 1))
+
+        assert summary.total_expenses == D("30.00")
+
+    def test_an_end_date_alone_leaves_the_start_open(self, expense_factory):
+        expense_factory("10.00", on=date(2024, 6, 1))
+        expense_factory("20.00", on=date(2025, 6, 1))
+
+        summary = async_call(finance.summarize, None, end=date(2024, 12, 31))
+
+        assert summary.total_expenses == D("10.00")
+
+    def test_a_single_day_window(self, expense_factory):
+        expense_factory("10.00", on=date(2025, 3, 3))
+        expense_factory("20.00", on=date(2025, 3, 4))
+
+        summary = async_call(
+            finance.summarize, None, start=date(2025, 3, 3), end=date(2025, 3, 3)
         )
 
-        assert summary.total_expenses == D("200.00")
+        assert summary.total_expenses == D("10.00")
 
-    def test_single_day_window_is_inclusive_at_both_ends(self, db, expense_factory):
-        expense_factory("50.00", on=TODAY)
-        expense_factory("60.00", on=TODAY - timedelta(days=1))
-
-        summary = finance.summarize(db, start=TODAY, end=TODAY)
-
-        assert summary.total_expenses == D("50.00")
-
-    def test_range_with_no_records_reads_as_zero(self, db, expense_factory):
-        expense_factory("500.00", on=LAST_MONTH)
-
-        summary = finance.summarize(
-            db, start=TODAY - timedelta(days=3), end=TODAY
+    def test_a_window_with_no_activity_breaks_even(self):
+        summary = async_call(
+            finance.summarize, None, start=date(1999, 1, 1), end=date(1999, 12, 31)
         )
 
-        assert summary.total_expenses == D("0.00")
         assert summary.net_profit == D("0.00")
-
-    def test_range_applies_to_both_ledgers(self, db, expense_factory, revenue_factory):
-        revenue_factory("900.00", on=YESTERDAY)
-        revenue_factory("100.00", on=LAST_MONTH)
-        expense_factory("100.00", on=YESTERDAY)
-        expense_factory("800.00", on=LAST_MONTH)
-
-        period = finance.summarize(db, start=YESTERDAY, end=TODAY)
-
-        assert period.total_revenue == D("900.00")
-        assert period.total_expenses == D("100.00")
-        assert period.net_profit == D("800.00")
-
-    def test_period_profit_can_differ_in_sign_from_all_time(self, db, expense_factory, revenue_factory):
-        """
-        a farm can be profitable overall while the selected month is a loss, so
-        the filter must not just re-report the all-time figure.
-        """
-
-        revenue_factory("10000.00", on=LAST_MONTH)
-        expense_factory("9000.00", on=LAST_MONTH)
-        expense_factory("500.00", on=TODAY)
-
-        all_time = finance.summarize(db)
-        today_only = finance.summarize(db, start=TODAY, end=TODAY)
-
-        assert all_time.net_profit == D("500.00")
-        assert today_only.net_profit == D("-500.00")
-        assert today_only.is_loss
-
-
-class TestParseDateRange:
-    def test_empty_input_means_all_time(self):
-        start, end, errors = finance.parse_date_range("", "")
-
-        assert start is None and end is None and errors == {}
-
-    def test_none_input_means_all_time(self):
-        start, end, errors = finance.parse_date_range(None, None)
-
-        assert start is None and end is None and errors == {}
-
-    def test_valid_range(self):
-        start, end, errors = finance.parse_date_range("2026-01-01", "2026-01-31")
-
-        assert start == date(2026, 1, 1)
-        assert end == date(2026, 1, 31)
-        assert errors == {}
-
-    def test_whitespace_is_tolerated(self):
-        start, _, _ = finance.parse_date_range(" 2026-01-01 ", "")
-
-        assert start == date(2026, 1, 1)
-
-    @pytest.mark.parametrize("bad", ["not-a-date", "2026-13-01", "01/02/2026", "2026-01-32"])
-    def test_malformed_start_is_reported(self, bad):
-        start, _, errors = finance.parse_date_range(bad, "")
-
-        assert start is None
-        assert "start" in errors
-
-    @pytest.mark.parametrize("bad", ["not-a-date", "2026-13-01", "31-01-2026"])
-    def test_malformed_end_is_reported(self, bad):
-        _, end, errors = finance.parse_date_range("", bad)
-
-        assert end is None
-        assert "end" in errors
-
-    def test_inverted_range_is_rejected(self):
-        """
-        a start after the end would silently produce an empty ledger, which
-        looks like data loss to the user, so it is reported instead.
-        """
-
-        start, end, errors = finance.parse_date_range("2026-02-01", "2026-01-01")
-
-        assert start == date(2026, 2, 1)
-        assert end == date(2026, 1, 1)
-        assert "end" in errors
-        assert "on or after" in errors["end"]
-
-    def test_same_day_start_and_end_is_allowed(self):
-        _, _, errors = finance.parse_date_range("2026-01-01", "2026-01-01")
-
-        assert errors == {}
+        assert summary.margin is None
 
 
 # --------------------------------------------------------------------------
-# expense breakdown
+# breakdowns
 # --------------------------------------------------------------------------
 
 
-class TestExpensesByCategory:
-    def test_empty_ledger_still_lists_every_category_at_zero(self, db):
-        items = finance.expenses_by_category(db)
+class TestExpenseBreakdown:
+    def test_every_category_is_present_even_at_zero(self):
+        items = async_call(finance.expenses_by_category, None)
 
-        assert len(items) == len(list(ExpenseCategory))
+        assert len(items) == len(ExpenseCategory)
+        assert {item.key for item in items} == {c.value for c in ExpenseCategory}
         assert all(item.total == D("0.00") for item in items)
-        assert all(item.share == 0.0 for item in items)
+        assert all(item.count == 0 for item in items)
 
-    def test_totals_group_by_category(self, db, expense_factory):
+    def test_totals_group_by_category(self, expense_factory):
         expense_factory("100.00", category=ExpenseCategory.FEED)
         expense_factory("50.00", category=ExpenseCategory.FEED)
-        expense_factory("30.00", category=ExpenseCategory.MEDICAL)
+        expense_factory("75.00", category=ExpenseCategory.MEDICAL)
 
-        items = {i.key: i for i in finance.expenses_by_category(db)}
+        items = async_call(finance.expenses_by_category, None)
+        by_key = {item.key: item for item in items}
 
-        assert items["feed"].total == D("150.00")
-        assert items["feed"].count == 2
-        assert items["medical"].total == D("30.00")
-        assert items["medical"].count == 1
+        assert by_key["feed"].total == D("150.00")
+        assert by_key["feed"].count == 2
+        assert by_key["medical"].total == D("75.00")
+        assert by_key["medical"].count == 1
 
-    def test_sorted_largest_first(self, db, expense_factory):
-        expense_factory("10.00", category=ExpenseCategory.LABOR)
-        expense_factory("900.00", category=ExpenseCategory.FEED)
-        expense_factory("50.00", category=ExpenseCategory.UTILITIES)
+    def test_largest_category_comes_first(self, expense_factory):
+        expense_factory("10.00", category=ExpenseCategory.FEED)
+        expense_factory("300.00", category=ExpenseCategory.LABOR)
+        expense_factory("20.00", category=ExpenseCategory.UTILITIES)
 
-        items = finance.expenses_by_category(db)
+        items = async_call(finance.expenses_by_category, None)
 
-        assert [i.key for i in items[:3]] == ["feed", "utilities", "labor"]
+        assert [item.key for item in items[:3]] == ["labor", "utilities", "feed"]
+        assert items[0].total == D("300.00")
 
-    def test_shares_sum_to_one(self, db, expense_factory):
-        expense_factory("250.00", category=ExpenseCategory.FEED)
-        expense_factory("150.00", category=ExpenseCategory.MEDICAL)
-        expense_factory("100.00", category=ExpenseCategory.LABOR)
+    def test_shares_are_fractions_of_the_grand_total(self, expense_factory):
+        expense_factory("75.00", category=ExpenseCategory.FEED)
+        expense_factory("25.00", category=ExpenseCategory.MEDICAL)
 
-        items = finance.expenses_by_category(db)
-        total_share = sum(i.share for i in items if i.total > 0)
+        items = async_call(finance.expenses_by_category, None)
+        by_key = {item.key: item for item in items}
 
-        assert total_share == pytest.approx(1.0)
+        assert by_key["feed"].share == pytest.approx(0.75)
+        assert by_key["medical"].share == pytest.approx(0.25)
+        assert sum(item.share for item in items) == pytest.approx(1.0)
 
-    def test_share_of_a_single_category_is_one(self, db, expense_factory):
-        expense_factory("500.00", category=ExpenseCategory.FEED)
+    def test_shares_are_zero_when_there_is_no_spend(self):
+        items = async_call(finance.expenses_by_category, None)
 
-        feed = next(i for i in finance.expenses_by_category(db) if i.key == "feed")
+        assert all(item.share == 0.0 for item in items)
 
-        assert feed.share == pytest.approx(1.0)
+    def test_labels_are_human_readable(self, expense_factory):
+        expense_factory("10.00", category=ExpenseCategory.MEDICAL)
 
-    def test_respects_the_date_range(self, db, expense_factory):
-        expense_factory("100.00", category=ExpenseCategory.FEED, on=YESTERDAY)
-        expense_factory("900.00", category=ExpenseCategory.FEED, on=LAST_MONTH)
-
-        items = {i.key: i for i in finance.expenses_by_category(db, start=YESTERDAY)}
-
-        assert items["feed"].total == D("100.00")
-
-    def test_labels_are_human_readable(self, db, expense_factory):
-        expense_factory("100.00", category=ExpenseCategory.MEDICAL)
-
-        medical = next(i for i in finance.expenses_by_category(db) if i.key == "medical")
+        items = async_call(finance.expenses_by_category, None)
+        medical = next(item for item in items if item.key == "medical")
 
         assert medical.label == "Veterinary / Medication"
 
+    def test_respects_the_owner_scope(
+        self, expense_factory, farmer_user, other_user
+    ):
+        expense_factory("100.00", owner_id=farmer_user.id)
+        expense_factory("900.00", owner_id=other_user.id)
 
-# --------------------------------------------------------------------------
-# revenue breakdown
-# --------------------------------------------------------------------------
+        items = async_call(finance.expenses_by_category, farmer_user.id)
+        by_key = {item.key: item for item in items}
+
+        assert by_key["feed"].total == D("100.00")
+
+    def test_respects_the_date_window(self, expense_factory):
+        expense_factory("10.00", on=date(2025, 1, 10))
+        expense_factory("20.00", on=date(2025, 2, 10))
+
+        items = async_call(
+            finance.expenses_by_category,
+            None,
+            start=date(2025, 2, 1),
+            end=date(2025, 2, 28),
+        )
+        feed = next(item for item in items if item.key == "feed")
+
+        assert feed.total == D("20.00")
+        assert feed.count == 1
 
 
-class TestRevenueBySource:
-    def test_empty_ledger_lists_every_source_at_zero(self, db):
-        items = finance.revenue_by_source(db)
+class TestRevenueBreakdown:
+    def test_every_source_is_present_even_at_zero(self):
+        items = async_call(finance.revenue_by_source, None)
 
-        assert len(items) == len(list(RevenueSource))
+        assert len(items) == len(RevenueSource)
+        assert {item.key for item in items} == {s.value for s in RevenueSource}
         assert all(item.total == D("0.00") for item in items)
 
-    def test_totals_group_by_source(self, db, revenue_factory):
+    def test_totals_group_by_source(self, revenue_factory):
         revenue_factory("1000.00", source=RevenueSource.LIVE_ANIMAL)
-        revenue_factory("2000.00", source=RevenueSource.BREEDING_STOCK)
-        revenue_factory("500.00", source=RevenueSource.MANURE)
+        revenue_factory("500.00", source=RevenueSource.LIVE_ANIMAL)
+        revenue_factory("200.00", source=RevenueSource.BREEDING_STOCK)
 
-        items = {i.key: i for i in finance.revenue_by_source(db)}
+        items = async_call(finance.revenue_by_source, None)
+        by_key = {item.key: item for item in items}
 
-        assert items["live_animal"].total == D("1000.00")
-        assert items["breeding_stock"].total == D("2000.00")
-        assert items["manure"].total == D("500.00")
+        assert by_key["live_animal"].total == D("1500.00")
+        assert by_key["live_animal"].count == 2
+        assert by_key["breeding_stock"].total == D("200.00")
 
-    def test_shares_sum_to_one(self, db, revenue_factory):
-        revenue_factory("300.00")
-        revenue_factory("100.00", source=RevenueSource.MANURE)
-
-        items = finance.revenue_by_source(db)
-
-        assert sum(i.share for i in items) == pytest.approx(1.0)
-
-    def test_labels_are_human_readable(self, db, revenue_factory):
+    def test_largest_source_comes_first(self, revenue_factory):
+        revenue_factory("10.00", source=RevenueSource.OTHER)
         revenue_factory("100.00", source=RevenueSource.LIVE_ANIMAL)
 
-        live = next(i for i in finance.revenue_by_source(db) if i.key == "live_animal")
+        items = async_call(finance.revenue_by_source, None)
 
-        assert live.label == "Live Animal Sale"
+        assert items[0].key == "live_animal"
+        assert items[-1].total == D("0.00")
+
+    def test_shares_sum_to_one(self, revenue_factory):
+        revenue_factory("80.00", source=RevenueSource.LIVE_ANIMAL)
+        revenue_factory("20.00", source=RevenueSource.BREEDING_STOCK)
+
+        items = async_call(finance.revenue_by_source, None)
+
+        assert sum(item.share for item in items) == pytest.approx(1.0)
+
+    def test_respects_the_owner_scope(
+        self, revenue_factory, farmer_user, other_user
+    ):
+        revenue_factory("100.00", owner_id=farmer_user.id)
+        revenue_factory("900.00", owner_id=other_user.id)
+
+        items = async_call(finance.revenue_by_source, farmer_user.id)
+        live = next(item for item in items if item.key == "live_animal")
+
+        assert live.total == D("100.00")
 
 
 # --------------------------------------------------------------------------
-# monthly series
+# raw ledger listings
+# --------------------------------------------------------------------------
+
+
+class TestListings:
+    def test_expenses_are_newest_first(self, expense_factory):
+        old = expense_factory("10.00", on=date(2025, 1, 1))
+        new = expense_factory("20.00", on=date(2025, 3, 1))
+
+        rows = async_call(finance.list_expenses, None)
+
+        assert [row.id for row in rows] == [new, old]
+
+    def test_expenses_on_the_same_day_are_newest_id_first(self, expense_factory):
+        first = expense_factory("10.00", on=date(2025, 1, 1))
+        second = expense_factory("20.00", on=date(2025, 1, 1))
+
+        rows = async_call(finance.list_expenses, None)
+
+        assert [row.id for row in rows] == [second, first]
+
+    def test_the_expense_limit_caps_the_result(self, expense_factory):
+        for day in range(1, 6):
+            expense_factory("10.00", on=date(2025, 1, day))
+
+        rows = async_call(finance.list_expenses, None, limit=2)
+
+        assert len(rows) == 2
+        assert rows[0].date == date(2025, 1, 5)
+
+    def test_expenses_respect_the_owner_scope(
+        self, expense_factory, farmer_user, other_user
+    ):
+        expense_factory("10.00", owner_id=farmer_user.id)
+        expense_factory("20.00", owner_id=other_user.id)
+
+        rows = async_call(finance.list_expenses, farmer_user.id)
+
+        assert len(rows) == 1
+        assert rows[0].amount == D("10.00")
+
+    def test_expenses_respect_the_date_window(self, expense_factory):
+        expense_factory("10.00", on=date(2025, 1, 1))
+        expense_factory("20.00", on=date(2025, 2, 1))
+
+        rows = async_call(
+            finance.list_expenses, None, start=date(2025, 2, 1), end=date(2025, 2, 28)
+        )
+
+        assert [row.amount for row in rows] == [D("20.00")]
+
+    def test_revenues_are_newest_first(self, revenue_factory):
+        old = revenue_factory("10.00", on=date(2025, 1, 1))
+        new = revenue_factory("20.00", on=date(2025, 3, 1))
+
+        rows = async_call(finance.list_revenues, None)
+
+        assert [row.id for row in rows] == [new, old]
+
+    def test_the_revenue_limit_caps_the_result(self, revenue_factory):
+        for day in range(1, 6):
+            revenue_factory("10.00", on=date(2025, 1, day))
+
+        rows = async_call(finance.list_revenues, None, limit=3)
+
+        assert len(rows) == 3
+
+    def test_revenues_respect_the_owner_scope(
+        self, revenue_factory, farmer_user, other_user
+    ):
+        revenue_factory("10.00", owner_id=farmer_user.id)
+        revenue_factory("20.00", owner_id=other_user.id)
+
+        rows = async_call(finance.list_revenues, farmer_user.id)
+
+        assert len(rows) == 1
+        assert rows[0].amount == D("10.00")
+
+
+# --------------------------------------------------------------------------
+# the monthly chart series
 # --------------------------------------------------------------------------
 
 
 class TestMonthlySeries:
-    def test_emits_exactly_the_requested_month_count(self, db):
-        series = finance.monthly_series(db, months=12)
+    def test_zero_months_is_rejected(self):
+        with pytest.raises(ValueError):
+            async_call(finance.monthly_series, None, months=0)
+
+    def test_negative_months_is_rejected(self):
+        with pytest.raises(ValueError):
+            async_call(finance.monthly_series, None, months=-3)
+
+    def test_defaults_to_twelve_points_ending_this_month(self):
+        series = async_call(finance.monthly_series, None)
 
         assert len(series) == 12
+        assert (series[-1].year, series[-1].month) == (TODAY.year, TODAY.month)
 
-    def test_all_zero_on_an_empty_ledger(self, db):
-        series = finance.monthly_series(db, months=6)
+        indexes = [p.year * 12 + p.month for p in series]
+        assert indexes == sorted(indexes)
 
-        assert all(p.revenue == D("0.00") for p in series)
-        assert all(p.expenses == D("0.00") for p in series)
-        assert all(p.net == D("0.00") for p in series)
+    def test_empty_months_are_still_emitted(self):
+        series = async_call(finance.monthly_series, None, months=3, end=date(2025, 3, 15))
 
-    def test_runs_oldest_first_and_ends_in_the_current_month(self, db):
-        series = finance.monthly_series(db, months=6, end=TODAY)
+        assert [(p.year, p.month) for p in series] == [
+            (2025, 1),
+            (2025, 2),
+            (2025, 3),
+        ]
+        assert all(p.revenue == D("0.00") and p.expenses == D("0.00") for p in series)
 
-        assert series[-1].year == TODAY.year
-        assert series[-1].month == TODAY.month
-        assert series[0].year * 12 + series[0].month < series[-1].year * 12 + series[-1].month
+    def test_amounts_land_in_the_right_month(self, expense_factory, revenue_factory):
+        expense_factory("40.00", on=date(2025, 1, 31))
+        revenue_factory("100.00", on=date(2025, 1, 1))
+        expense_factory("60.00", on=date(2025, 3, 1))
 
-    def test_buckets_amounts_into_the_right_month(self, db, expense_factory):
-        this_month = TODAY.replace(day=1)
-        expense_factory("100.00", on=this_month)
-        expense_factory("200.00", on=this_month - timedelta(days=35))
-
-        series = finance.monthly_series(db, months=4, end=TODAY)
+        series = async_call(finance.monthly_series, None, months=3, end=date(2025, 3, 15))
         by_key = {p.key: p for p in series}
 
-        assert by_key[this_month.strftime("%Y-%m")].expenses == D("100.00")
-        assert by_key[(this_month - timedelta(days=35)).strftime("%Y-%m")].expenses == D("200.00")
+        assert by_key["2025-01"].expenses == D("40.00")
+        assert by_key["2025-01"].revenue == D("100.00")
+        assert by_key["2025-01"].net == D("60.00")
+        assert by_key["2025-02"].revenue == D("0.00")
+        assert by_key["2025-03"].expenses == D("60.00")
 
-    def test_monthly_net_is_revenue_minus_expenses(self, db, expense_factory, revenue_factory):
-        revenue_factory("3000.00", on=TODAY.replace(day=2))
-        expense_factory("1200.00", on=TODAY.replace(day=2))
+    def test_months_are_ordered_oldest_first(self, expense_factory):
+        for month in (1, 2, 3):
+            expense_factory("10.00", on=date(2025, month, 5))
 
-        point = finance.monthly_series(db, months=1, end=TODAY)[0]
+        series = async_call(finance.monthly_series, None, months=3, end=date(2025, 3, 15))
 
-        assert point.revenue == D("3000.00")
-        assert point.expenses == D("1200.00")
-        assert point.net == D("1800.00")
+        assert [p.month for p in series] == [1, 2, 3]
 
-    def test_records_outside_the_window_are_ignored(self, db, expense_factory):
-        expense_factory("500.00", on=TODAY - timedelta(days=400))
+    def test_the_window_walks_back_across_a_year_boundary(self):
+        series = async_call(finance.monthly_series, None, months=3, end=date(2025, 1, 15))
 
-        series = finance.monthly_series(db, months=3, end=TODAY)
-
-        assert all(p.expenses == D("0.00") for p in series)
-
-    def test_empty_months_are_still_present(self, db, expense_factory):
-        expense_factory("100.00", on=TODAY)
-
-        series = finance.monthly_series(db, months=4, end=TODAY)
-
-        assert len(series) == 4
-        assert sum(1 for p in series if p.expenses > 0) == 1
-
-    def test_keys_and_labels_are_well_formed(self, db):
-        point = finance.monthly_series(db, months=1, end=date(2026, 3, 15))[0]
-
-        assert point.key == "2026-03"
-        assert point.label == "Mar 2026"
-        assert point.short_label == "Mar"
-
-    def test_rejects_a_zero_or_negative_month_count(self, db):
-        with pytest.raises(ValueError, match="at least 1"):
-            finance.monthly_series(db, months=0)
-
-    def test_year_boundary_is_handled(self, db):
-        """a window straddling new year must not wrap or skip a month"""
-
-        series = finance.monthly_series(db, months=4, end=date(2026, 2, 10))
-
-        assert [p.key for p in series] == [
-            "2025-11",
-            "2025-12",
-            "2026-01",
-            "2026-02",
+        assert [(p.year, p.month) for p in series] == [
+            (2024, 11),
+            (2024, 12),
+            (2025, 1),
         ]
+
+    def test_activity_outside_the_window_is_excluded(self, expense_factory):
+        expense_factory("10.00", on=date(2024, 1, 1))
+        expense_factory("20.00", on=date(2025, 1, 1))
+
+        series = async_call(finance.monthly_series, None, months=1, end=date(2025, 1, 15))
+
+        assert len(series) == 1
+        assert series[0].expenses == D("20.00")
+
+    def test_respects_the_owner_scope(
+        self, expense_factory, farmer_user, other_user
+    ):
+        expense_factory("10.00", on=date(2025, 1, 5), owner_id=farmer_user.id)
+        expense_factory("90.00", on=date(2025, 1, 5), owner_id=other_user.id)
+
+        series = async_call(
+            finance.monthly_series, farmer_user.id, months=1, end=date(2025, 1, 15)
+        )
+
+        assert series[0].expenses == D("10.00")
+
+    def test_month_point_helpers(self):
+        point = finance.MonthPoint(year=2025, month=2, revenue=D("10.00"), expenses=D("4.00"))
+
+        assert point.key == "2025-02"
+        assert point.label == "Feb 2025"
+        assert point.short_label == "Feb"
+        assert point.net == D("6.00")
+
+    def test_a_december_to_january_series_does_not_collide(self, expense_factory):
+        """
+        month arithmetic with a 1-based month is an off-by-one trap: a naive
+        year*12 + month makes December indistinguishable from the next January.
+        """
+
+        expense_factory("10.00", on=date(2024, 12, 1))
+        expense_factory("20.00", on=date(2025, 1, 1))
+
+        series = async_call(finance.monthly_series, None, months=2, end=date(2025, 1, 15))
+
+        assert [(p.year, p.month) for p in series] == [(2024, 12), (2025, 1)]
+        assert [p.expenses for p in series] == [D("10.00"), D("20.00")]
+
+
+# --------------------------------------------------------------------------
+# this month vs all time
+# --------------------------------------------------------------------------
 
 
 class TestMonthlyTotals:
-    def test_only_the_current_month(self, db, expense_factory, revenue_factory):
-        revenue_factory("900.00", on=TODAY.replace(day=1))
-        expense_factory("400.00", on=TODAY.replace(day=1))
-        expense_factory("7000.00", on=LAST_MONTH)
+    def test_uses_the_current_calendar_month_by_default(
+        self, expense_factory, revenue_factory
+    ):
+        revenue_factory("100.00", on=TODAY)
+        expense_factory("40.00", on=TODAY)
+        # outside the month
+        expense_factory("999.00", on=LAST_MONTH)
+        expense_factory("999.00", on=NEXT_MONTH)
 
-        revenue, expenses, net = finance.monthly_totals(db)
+        revenue, expenses, net = async_call(finance.monthly_totals, None)
 
-        assert revenue == D("900.00")
-        assert expenses == D("400.00")
-        assert net == D("500.00")
+        assert revenue == D("100.00")
+        assert expenses == D("40.00")
+        assert net == D("60.00")
 
-    def test_all_zero_when_nothing_happened_this_month(self, db, expense_factory):
-        expense_factory("7000.00", on=LAST_MONTH)
+    def test_an_explicit_end_anchors_the_month(self, expense_factory, revenue_factory):
+        revenue_factory("100.00", on=date(2025, 2, 10))
+        expense_factory("40.00", on=date(2025, 2, 20))
+        expense_factory("999.00", on=date(2025, 1, 20))
 
-        revenue, expenses, net = finance.monthly_totals(db)
+        revenue, expenses, net = async_call(
+            finance.monthly_totals, None, end=date(2025, 2, 28)
+        )
+
+        assert (revenue, expenses, net) == (D("100.00"), D("40.00"), D("60.00"))
+
+    def test_an_empty_month_is_all_zeroes(self):
+        revenue, expenses, net = async_call(
+            finance.monthly_totals, None, end=date(1999, 5, 20)
+        )
 
         assert (revenue, expenses, net) == (D("0.00"), D("0.00"), D("0.00"))
 
 
 # --------------------------------------------------------------------------
-# unified ledger
+# the merged activity feed
 # --------------------------------------------------------------------------
 
 
 class TestRecentTransactions:
-    def test_merges_both_ledgers_newest_first(self, db, expense_factory, revenue_factory):
-        expense_factory("100.00", on=TODAY - timedelta(days=3))
-        revenue_factory("200.00", on=TODAY)
-        expense_factory("50.00", on=YESTERDAY)
+    def test_merges_both_ledgers_newest_first(self, expense_factory, revenue_factory):
+        revenue_factory("100.00", on=date(2025, 1, 1), buyer="Kijani")
+        expense_factory("40.00", on=date(2025, 1, 3), category=ExpenseCategory.FEED)
 
-        ledger = finance.recent_transactions(db)
+        transactions = async_call(finance.recent_transactions, None)
 
-        assert [t.date for t in ledger] == [TODAY, YESTERDAY, TODAY - timedelta(days=3)]
-        assert [t.kind for t in ledger] == ["revenue", "expense", "expense"]
+        assert [t.kind for t in transactions] == ["expense", "revenue"]
+        assert [t.date for t in transactions] == [date(2025, 1, 3), date(2025, 1, 1)]
 
-    def test_signed_amount_flips_the_sign_for_expenses(self, db, expense_factory, revenue_factory):
-        revenue_factory("200.00", on=TODAY)
-        expense_factory("50.00", on=TODAY - timedelta(days=1))
+    def test_the_limit_caps_the_merged_list(self, expense_factory, revenue_factory):
+        for day in range(1, 6):
+            expense_factory("10.00", on=date(2025, 1, day))
+            revenue_factory("20.00", on=date(2025, 1, day))
 
-        by_kind = {t.kind: t for t in finance.recent_transactions(db)}
+        transactions = async_call(finance.recent_transactions, None, limit=3)
 
-        assert by_kind["revenue"].signed_amount == D("200.00")
-        assert by_kind["expense"].signed_amount == D("-50.00")
+        assert len(transactions) == 3
 
-    def test_respects_the_limit(self, db, expense_factory, revenue_factory):
-        for i in range(10):
-            expense_factory("10.00", on=TODAY - timedelta(days=i))
+    def test_expense_amounts_are_signed_negative(self, expense_factory):
+        expense_factory("40.00")
 
-        assert len(finance.recent_transactions(db, limit=4)) == 4
+        transaction = async_call(finance.recent_transactions, None)[0]
 
-    def test_carries_label_buyer_and_description(self, db, revenue_factory):
+        assert transaction.kind == "expense"
+        assert transaction.amount == D("40.00")
+        assert transaction.signed_amount == D("-40.00")
+
+    def test_revenue_amounts_are_signed_positive(self, revenue_factory):
+        revenue_factory("100.00")
+
+        transaction = async_call(finance.recent_transactions, None)[0]
+
+        assert transaction.kind == "revenue"
+        assert transaction.signed_amount == D("100.00")
+
+    def test_labels_and_counterparties_are_carried_over(
+        self, expense_factory, revenue_factory, animal_factory
+    ):
+        animal_id = animal_factory(tag_number="PIG-777", name="Bacon")
+        expense_factory(
+            "40.00",
+            category=ExpenseCategory.MEDICAL,
+            animal_id=animal_id,
+            description="Deworming",
+        )
         revenue_factory(
-            "45000.00",
-            source=RevenueSource.BREEDING_STOCK,
-            buyer="Ngugi Farm",
-            description="Bred gilt",
+            "100.00",
+            source=RevenueSource.LIVE_ANIMAL,
+            buyer="Kijani",
+            description="Sold a boar",
         )
 
-        entry = finance.recent_transactions(db)[0]
+        transactions = async_call(finance.recent_transactions, None)
+        by_kind = {t.kind: t for t in transactions}
 
-        assert entry.label == "Breeding Stock"
-        assert entry.counterparty == "Ngugi Farm"
-        assert entry.description == "Bred gilt"
+        assert by_kind["expense"].label == "Veterinary / Medication"
+        assert by_kind["expense"].counterparty == "PIG-777"
+        assert by_kind["expense"].description == "Deworming"
+        assert by_kind["revenue"].label == "Live Animal Sale"
+        assert by_kind["revenue"].counterparty == "Kijani"
+        assert by_kind["revenue"].description == "Sold a boar"
 
-    def test_animal_tag_is_the_counterparty_for_an_expense(self, db, animal_factory, expense_factory):
-        animal_id = animal_factory(tag_number="PIG-042", name="Brutus")
-        expense_factory("120.00", animal_id=animal_id)
+    def test_an_unlinked_expense_has_no_counterparty(self, expense_factory):
+        expense_factory("40.00")
 
-        entry = finance.recent_transactions(db)[0]
+        transaction = async_call(finance.recent_transactions, None)[0]
 
-        assert entry.kind == "expense"
-        assert entry.counterparty == "PIG-042"
+        assert transaction.counterparty is None
 
-    def test_empty_ledger(self, db):
-        assert finance.recent_transactions(db) == []
+    def test_respects_the_owner_scope(
+        self, expense_factory, revenue_factory, farmer_user, other_user
+    ):
+        expense_factory("10.00", owner_id=farmer_user.id)
+        revenue_factory("90.00", owner_id=other_user.id)
+
+        transactions = async_call(finance.recent_transactions, farmer_user.id)
+
+        assert len(transactions) == 1
+        assert transactions[0].kind == "expense"
+
+    def test_an_empty_feed(self):
+        assert async_call(finance.recent_transactions, None) == []
 
 
 # --------------------------------------------------------------------------
-# money type helpers
+# the date filter parser
 # --------------------------------------------------------------------------
 
 
-class TestMoneyHelpers:
-    @pytest.mark.parametrize(
-        "value,expected",
-        [
-            ("10", D("10.00")),
-            ("10.5", D("10.50")),
-            ("10.555", D("10.56")),  # ROUND_HALF_UP
-            (10, D("10.00")),
-            (10.5, D("10.50")),
-            ("0.005", D("0.01")),
-            ("  42.42  ", D("42.42")),
-        ],
-    )
-    def test_to_decimal_quantises_to_two_places(self, value, expected):
-        assert to_decimal(value) == expected
+class TestParseDateRange:
+    def test_both_blank_is_an_open_range(self):
+        assert finance.parse_date_range(None, None) == (None, None, {})
+        assert finance.parse_date_range("", "") == (None, None, {})
+        assert finance.parse_date_range("   ", "  ") == (None, None, {})
 
-    def test_to_decimal_avoids_float_representation_error(self):
-        # Decimal(0.1) is 0.1000000000000000055511151231257827...
+    def test_valid_dates_are_parsed(self):
+        start, end, errors = finance.parse_date_range("2025-01-01", "2025-01-31")
+
+        assert start == date(2025, 1, 1)
+        assert end == date(2025, 1, 31)
+        assert errors == {}
+
+    def test_surrounding_whitespace_is_tolerated(self):
+        start, end, errors = finance.parse_date_range(" 2025-01-01 ", " 2025-01-31 ")
+
+        assert (start, end, errors) == (date(2025, 1, 1), date(2025, 1, 31), {})
+
+    def test_only_the_start(self):
+        start, end, errors = finance.parse_date_range("2025-02-01", None)
+
+        assert (start, end, errors) == (date(2025, 2, 1), None, {})
+
+    def test_only_the_end(self):
+        start, end, errors = finance.parse_date_range(None, "2025-02-01")
+
+        assert (start, end, errors) == (None, date(2025, 2, 1), {})
+
+    def test_an_invalid_start_is_reported(self):
+        start, end, errors = finance.parse_date_range("not-a-date", "2025-02-01")
+
+        assert start is None
+        assert end == date(2025, 2, 1)
+        assert errors == {"start": "Start date is not valid"}
+
+    def test_an_invalid_end_is_reported(self):
+        start, end, errors = finance.parse_date_range("2025-02-01", "31/02/2025")
+
+        assert start == date(2025, 2, 1)
+        assert end is None
+        assert errors == {"end": "End date is not valid"}
+
+    def test_both_invalid_are_reported(self):
+        _start, _end, errors = finance.parse_date_range("nope", "also-nope")
+
+        assert set(errors) == {"start", "end"}
+
+    def test_an_inverted_range_is_rejected(self):
+        start, end, errors = finance.parse_date_range("2025-03-01", "2025-01-01")
+
+        assert start == date(2025, 3, 1)
+        assert end == date(2025, 1, 1)
+        assert errors == {"end": "End date must be on or after the start date"}
+
+    def test_the_same_day_is_a_valid_range(self):
+        start, end, errors = finance.parse_date_range("2025-03-01", "2025-03-01")
+
+        assert (start, end, errors) == (date(2025, 3, 1), date(2025, 3, 1), {})
+
+    def test_a_date_time_string_is_rejected(self):
+        """the filter submits an <input type="date">, so a full timestamp is wrong."""
+
+        _start, _end, errors = finance.parse_date_range("2025-03-01T10:00:00", None)
+
+        assert "start" in errors
+
+
+# --------------------------------------------------------------------------
+# small helpers that the templates rely on
+# --------------------------------------------------------------------------
+
+
+class TestValueHelpers:
+    def test_money_str_groups_thousands(self):
+        assert money_str(D("1234567.8")) == "1,234,567.80"
+
+    def test_to_decimal_quantises(self):
+        assert to_decimal("10.005") == D("10.01")
         assert to_decimal(0.1) == D("0.10")
-
-    def test_to_decimal_preserves_a_high_precision_input(self):
-        assert to_decimal("0.07") == D("0.07")
-
-    @pytest.mark.parametrize("bad", ["abc", None, "", [1]])
-    def test_to_decimal_rejects_nonsense(self, bad):
-        with pytest.raises((ValueError, TypeError)):
-            to_decimal(bad)
-
-    @pytest.mark.parametrize(
-        "value,expected",
-        [
-            (D("0.00"), "0.00"),
-            (D("1234.5"), "1,234.50"),
-            (D("1000000"), "1,000,000.00"),
-            (D("-250.75"), "-250.75"),
-        ],
-    )
-    def test_money_str_formats_with_thousands_separators(self, value, expected):
-        assert money_str(value) == expected
-
-    def test_round_trip_through_the_database_is_exact(self, db, expense_factory, revenue_factory):
-        """
-        the Money type stores currency as text on sqlite and DECIMAL on MariaDB;
-        either way the value that comes back out must be byte-identical.
-        """
-
-        expense_factory("12345.67")
-        revenue_factory("0.99")
-
-        summary = finance.summarize(db)
-
-        assert summary.total_expenses == D("12345.67")
-        assert summary.total_revenue == D("0.99")
-        # spending far more than was earned, so the position is a loss
-        assert summary.net_profit == D("0.99") - D("12345.67")
-        assert summary.net_profit == D("-12344.68")

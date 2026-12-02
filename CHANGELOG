@@ -8,8 +8,19 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 #### <p> </p>
 
+#### Other Changes
+
+- **suite:** Rewrite pytest suite for the async app \[AI-assisted\] ([`7b2811e`](https://github.com/mbvgua/hogwarts/commit/7b2811ec95454f829fe3a3b42b7b839c5bc0962a))
+
+## [1.8.0](https://github.com/mbvgua/hogwarts/releases/tag/1.8.0)
+
+Nov 30, 2026
+
+#### <p> </p>
+
 #### Features
 
+- **contact:** Email homepage enquiries over SMTP ([`caf97e4`](https://github.com/mbvgua/hogwarts/commit/caf97e450426bf87998f1bb6180ec220284765de))
 - **home:** Redirect signed-in visitors to the dashboard ([`0c081c6`](https://github.com/mbvgua/hogwarts/commit/0c081c6efe9c295462bb302abbbe824c039d696e))
 - **config:** Choose the database from the environment ([`7228b3c`](https://github.com/mbvgua/hogwarts/commit/7228b3ce6dcd864de1249e742be6d468350e16cd))
 
@@ -26,6 +37,8 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 - Automate GitHub releases for all repository tags ([`c301d0a`](https://github.com/mbvgua/hogwarts/commit/c301d0a77ef8e0001da354cc1cc724d1602930c2))
 - Update publish-release.yaml ([`87e6ae2`](https://github.com/mbvgua/hogwarts/commit/87e6ae287d9e8f31bcf0f497be89ea6dbd1b813c))
+
+<i>Full changelog: [1.7.0...1.8.0](https://github.com/mbvgua/hogwarts/compare/1.7.0...1.8.0)</i>
 
 ## [1.7.0](https://github.com/mbvgua/hogwarts/releases/tag/1.7.0)
 
