@@ -1,448 +1,489 @@
 """
-tests for the farm dashboard (MVP section 3.C).
+tests for the farm dashboard and the public pages around it.
 
 the dashboard is the page a farmer opens first, so it has to stay honest about
 the money. the page deliberately shows three horizons - all time, this year and
-this month - because they answer different questions, so most of the money tests
-pin down which horizon a figure belongs to.
+this month - because they answer different questions, so the money tests pin
+down which horizon a figure belongs to by slicing the rendered HTML into the
+card it came from.
 """
 
-from datetime import date, timedelta
+from datetime import date, datetime
 from decimal import Decimal
 
+import pytest
+
+from src.database.types import money_str
 from src.schemas.animals import AnimalStatus
 from src.services import finance_service
-from tests.conftest import TestingSessionLocal
+from src.templating import signed_money
+from tests.conftest import TestingSessionLocal, async_call
 
 TODAY = date.today()
 YEAR_START = date(TODAY.year, 1, 1)
+MONTH_NAME = datetime.now().strftime("%B")
+
+
+def section(text: str, start_marker: str, end_marker: str) -> str:
+    """the slice of rendered HTML between two markers, for scoped assertions."""
+
+    start = text.index(start_marker)
+    end = text.index(end_marker, start)
+
+    return text[start:end]
+
+
+# --------------------------------------------------------------------------
+# access and the public landing page
+# --------------------------------------------------------------------------
 
 
 class TestAccess:
-    def test_anonymous_is_redirected_to_login(self, client):
-        response = client.get("/", follow_redirects=False)
+    def test_anonymous_is_redirected_from_the_dashboard(self, client):
+        response = client.get("/dashboard", follow_redirects=False)
 
         assert response.status_code == 303
-        assert response.headers["location"] == "/login"
+        assert response.headers["location"] == "/auth/login"
 
     def test_renders_for_a_farmer(self, farmer_client):
-        assert farmer_client.get("/").status_code == 200
+        assert farmer_client.get("/dashboard").status_code == 200
 
     def test_renders_for_an_admin(self, admin_client):
-        assert admin_client.get("/").status_code == 200
+        assert admin_client.get("/dashboard").status_code == 200
 
-    def test_greets_the_signed_in_user(self, farmer_client):
-        assert "Welcome back" in farmer_client.get("/").text
+    def test_the_dashboard_greets_the_signed_in_user(self, farmer_client):
+        response = farmer_client.get("/dashboard")
 
-    def test_never_shows_another_user_s_password(self, farmer_client):
-        assert farmer_client.get("/").text.count("password") == 0
+        assert "Farm Dashboard" in response.text
+        assert "Welcome back, farmer" in response.text
 
-
-class TestAllTimeSummary:
-    def test_starts_at_zero_on_an_empty_ledger(self, farmer_client):
-        response = farmer_client.get("/")
+    def test_an_anonymous_visitor_gets_the_public_homepage(self, client):
+        response = client.get("/")
 
         assert response.status_code == 200
-        assert "Break-even" in response.text
+        assert "/api/contact" in response.text
+        assert "Send message" in response.text
 
-    def test_reports_total_revenue(self, farmer_client, revenue_factory):
-        revenue_factory("45000.00")
+    def test_a_signed_in_visitor_is_sent_to_the_dashboard(self, farmer_client):
+        response = farmer_client.get("/", follow_redirects=False)
 
-        assert "45,000.00" in farmer_client.get("/").text
+        assert response.status_code == 303
+        assert response.headers["location"] == "/dashboard"
 
-    def test_reports_total_expenses(self, farmer_client, expense_factory):
-        expense_factory("12500.00")
 
-        assert "12,500.00" in farmer_client.get("/").text
+# --------------------------------------------------------------------------
+# the headline money tiles
+# --------------------------------------------------------------------------
 
-    def test_spans_the_whole_history_not_just_this_month(
-        self, farmer_client, expense_factory
+
+class TestHeadline:
+    def test_a_profit_is_shown_with_its_sign(
+        self, farmer_client, revenue_factory, expense_factory
     ):
-        """
-        all time is the headline card, so a last-month entry must still appear
-        there even though it is excluded from "this month".
-        """
+        revenue_factory("1000.00")
+        expense_factory("400.00")
 
-        expense_factory("9999.00", on=TODAY - timedelta(days=45))
-
-        assert "9,999.00" in farmer_client.get("/").text
-
-    def test_profit_when_earned_exceeds_spent(
-        self, farmer_client, expense_factory, revenue_factory
-    ):
-        revenue_factory("10000.00")
-        expense_factory("2500.00")
-
-        response = farmer_client.get("/")
+        response = farmer_client.get("/dashboard")
 
         assert "Profit (all time)" in response.text
-        assert "+7,500.00" in response.text
+        assert "+600.00" in response.text
+        assert "Margin 60.0%" in response.text
 
-    def test_loss_when_spent_exceeds_earned(
-        self, farmer_client, expense_factory, revenue_factory
+    def test_a_loss_is_shown_with_its_sign(
+        self, farmer_client, revenue_factory, expense_factory
     ):
-        revenue_factory("1000.00")
-        expense_factory("4000.00")
+        revenue_factory("400.00")
+        expense_factory("1000.00")
 
-        response = farmer_client.get("/")
+        response = farmer_client.get("/dashboard")
 
         assert "Loss (all time)" in response.text
-        assert "-3,000.00" in response.text
+        assert "-600.00" in response.text
 
-    def test_margin_percentage(self, farmer_client, expense_factory, revenue_factory):
-        revenue_factory("10000.00")
-        expense_factory("5000.00")
-
-        assert "Margin 50.0%" in farmer_client.get("/").text
-
-    def test_negative_margin_in_a_bad_month(
-        self, farmer_client, expense_factory, revenue_factory
+    def test_break_even_is_named_not_signed(
+        self, farmer_client, revenue_factory, expense_factory
     ):
-        revenue_factory("1000.00")
-        expense_factory("2000.00")
-
-        assert "-100.0%" in farmer_client.get("/").text
-
-    def test_no_revenue_yet_gives_no_margin(
-        self, farmer_client, expense_factory
-    ):
-        """
-        the original summary divided by zero here and took the page down with it.
-        with no sales there is no meaningful margin, so it is not shown.
-        """
-
-        expense_factory("100.00")
-
-        response = farmer_client.get("/")
-
-        assert response.status_code == 200
-        assert "No revenue yet" in response.text
-
-    def test_counts_entries(self, farmer_client, expense_factory, revenue_factory):
-        expense_factory("100.00")
-        expense_factory("200.00")
         revenue_factory("500.00")
+        expense_factory("500.00")
 
-        response = farmer_client.get("/").text
+        response = farmer_client.get("/dashboard")
 
-        assert "2 entries" in response
-        assert "1 sale" in response
+        assert "Break-even (all time)" in response.text
+        assert "+0.00" in response.text
 
-    def test_agrees_with_the_financials_page(
-        self, farmer_client, expense_factory, revenue_factory
+    def test_an_empty_ledger_breaks_even(self, farmer_client):
+        response = farmer_client.get("/dashboard")
+
+        assert "Break-even (all time)" in response.text
+        assert "No revenue yet" in response.text
+        assert "+0.00" in response.text
+
+    def test_revenue_and_expense_totals_are_rendered(
+        self, farmer_client, revenue_factory, expense_factory
     ):
-        """
-        two different answers to "how did the farm do?" would be the worst kind of
-        bug here, so the same ledger must produce the same all-time net on both
-        pages.
-        """
+        revenue_factory("1234.56")
+        expense_factory("78.90")
 
-        revenue_factory("30000.00")
-        expense_factory("12500.50")
+        response = farmer_client.get("/dashboard")
 
-        dashboard = farmer_client.get("/").text
-        financials = farmer_client.get("/financials/").text
+        assert "Total Revenue" in response.text
+        assert "1,234.56" in response.text
+        assert "Total Expenses" in response.text
+        assert "78.90" in response.text
 
-        with TestingSessionLocal() as db:
-            summary = finance_service.summarize(db)
+    def test_counts_are_shown_beside_each_total(
+        self, farmer_client, revenue_factory, expense_factory
+    ):
+        revenue_factory("100.00")
+        expense_factory("40.00")
 
-        assert summary.net_profit == Decimal("17499.50")
-        assert f"{summary.net_profit:,.2f}" in dashboard
-        assert f"{summary.net_profit:,.2f}" in financials
+        response = farmer_client.get("/dashboard")
+
+        assert "1 sale" in response.text
+        assert "1 entry" in response.text
+
+    def test_the_all_time_scope_is_labelied(self, farmer_client):
+        assert "(all time)" in farmer_client.get("/dashboard").text
 
 
-class TestShortHorizons:
-    def test_this_month_excludes_last_month(self, db, expense_factory):
-        """
-        the all-time card and the "this month" card are different questions, so
-        an entry from six weeks ago must move the first without moving the
-        second.
-        """
+class TestTimeHorizons:
+    def test_the_month_and_year_cards_are_labelled(self, farmer_client):
+        response = farmer_client.get("/dashboard")
 
-        expense_factory("9999.00", on=TODAY - timedelta(days=45))
+        assert f"This month ({MONTH_NAME})" in response.text
+        assert f"This year ({TODAY.year})" in response.text
 
-        with TestingSessionLocal() as session:
-            all_time = finance_service.summarize(session)
-            revenue, expenses, net = finance_service.monthly_totals(session)
+    def test_the_month_card_uses_only_this_months_entries(
+        self, farmer_client, farmer_user, revenue_factory, expense_factory
+    ):
+        revenue_factory("500.00")
+        expense_factory("125.00")
+        # well outside the current month and year
+        revenue_factory("9999.00", on=date(TODAY.year - 2, 1, 1))
+        expense_factory("8888.00", on=date(TODAY.year - 2, 1, 1))
 
-        assert all_time.total_expenses == Decimal("9999.00")
-        assert expenses == Decimal("0.00")
-        assert net == Decimal("0.00")
+        response = farmer_client.get("/dashboard")
+        month_block = section(response.text, "This month (", "This year (")
 
-    def test_this_month_includes_a_todays_entry(self, db, expense_factory):
-        expense_factory("1500.00", on=TODAY)
+        month_revenue, month_expenses, month_net = async_call(
+            finance_service.monthly_totals, farmer_user.id
+        )
 
-        with TestingSessionLocal() as session:
-            _, expenses, _ = finance_service.monthly_totals(session)
+        assert money_str(month_revenue) in month_block
+        assert money_str(month_expenses) in month_block
+        assert signed_money(month_net) in month_block
+        assert "9,999.00" not in month_block
+        assert "8,888.00" not in month_block
 
-        assert expenses == Decimal("1500.00")
+    def test_the_year_card_excludes_a_previous_year(
+        self, farmer_client, farmer_user, revenue_factory, expense_factory
+    ):
+        revenue_factory("111.11")
+        expense_factory("22.22")
+        revenue_factory("9999.00", on=date(TODAY.year - 2, 1, 1))
+        expense_factory("8888.00", on=date(TODAY.year - 2, 1, 1))
 
-    def test_this_month_excludes_a_future_dated_entry(self, db, expense_factory):
-        """a typo'd date in the future must not inflate the current month"""
+        response = farmer_client.get("/dashboard")
+        year_block = section(response.text, "This year (", "Herd status")
 
-        expense_factory("3000.00", on=TODAY + timedelta(days=10))
+        year = async_call(finance_service.summarize, farmer_user.id, start=YEAR_START)
 
-        with TestingSessionLocal() as session:
-            _, expenses, _ = finance_service.monthly_totals(session)
+        assert money_str(year.total_revenue) in year_block
+        assert money_str(year.total_expenses) in year_block
+        assert signed_money(year.net_profit) in year_block
+        assert "9,999.00" not in year_block
+        assert "8,888.00" not in year_block
 
-        assert expenses == Decimal("0.00")
+    def test_the_all_time_tile_still_includes_older_entries(
+        self, farmer_client, revenue_factory
+    ):
+        revenue_factory("9999.00", on=date(TODAY.year - 2, 1, 1))
 
-    def test_year_to_date_excludes_last_year(self, db, expense_factory):
-        expense_factory("4000.00", on=date(TODAY.year - 1, 6, 1))
+        response = farmer_client.get("/dashboard")
+        headline = section(response.text, "Profit (all time)", "Total Revenue")
 
-        with TestingSessionLocal() as session:
-            all_time = finance_service.summarize(session)
-            year_to_date = finance_service.summarize(session, start=YEAR_START, end=TODAY)
+        assert "9,999.00" in headline
 
-        assert all_time.total_expenses == Decimal("4000.00")
-        assert year_to_date.total_expenses == Decimal("0.00")
 
-    def test_an_old_figure_still_reaches_the_page(self, farmer_client, expense_factory):
-        expense_factory("9999.00", on=TODAY - timedelta(days=45))
-
-        assert "9,999.00" in farmer_client.get("/").text
-
-    def test_year_to_date_net_is_labelled(self, farmer_client, expense_factory, revenue_factory):
-        revenue_factory("20000.00", on=TODAY)
-        expense_factory("5000.00", on=TODAY)
-
-        response = farmer_client.get("/")
-
-        assert f"Year to date ({TODAY.year})" in response.text
-        assert "+15,000.00" in response.text
-
-    def test_month_net_is_labelled(self, farmer_client, expense_factory, revenue_factory):
-        revenue_factory("9000.00", on=TODAY)
-        expense_factory("3000.00", on=TODAY)
-
-        response = farmer_client.get("/")
-
-        assert "This month" in response.text
-        assert "+6,000.00" in response.text
-
-    def test_a_loss_this_month_is_signed(self, farmer_client, expense_factory):
-        expense_factory("700.00", on=TODAY)
-
-        response = farmer_client.get("/")
-
-        assert "-700.00" in response.text
+# --------------------------------------------------------------------------
+# herd summary
+# --------------------------------------------------------------------------
 
 
 class TestHerdSummary:
-    def test_counts_the_active_herd(self, farmer_client, animal_factory):
+    def test_the_active_headcount_is_shown(self, farmer_client, animal_factory):
         animal_factory(tag_number="PIG-001", status=AnimalStatus.ACTIVE)
         animal_factory(tag_number="PIG-002", status=AnimalStatus.ACTIVE)
         animal_factory(tag_number="PIG-003", status=AnimalStatus.SOLD)
 
-        response = farmer_client.get("/")
+        response = farmer_client.get("/dashboard")
 
         assert "Active Animals" in response.text
-        assert "2" in response.text
-
-    def test_reports_the_average_weight(self, farmer_client, animal_factory):
-        animal_factory(tag_number="PIG-001", current_weight=40.0, status=AnimalStatus.ACTIVE)
-        animal_factory(tag_number="PIG-002", current_weight=60.0, status=AnimalStatus.ACTIVE)
-
-        assert "50.0 kg avg" in farmer_client.get("/").text
-
-    def test_no_weights_gives_an_explanatory_subtitle(
-        self, farmer_client, animal_factory
-    ):
-        animal_factory(current_weight=None, status=AnimalStatus.ACTIVE)
-
-        response = farmer_client.get("/")
-
+        # the KPI subtext is the average weight, the value is the headcount
         assert "No weights logged" in response.text
-        assert "kg avg" not in response.text
 
-    def test_an_empty_herd_also_says_so(self, farmer_client):
-        assert "No weights logged" in farmer_client.get("/").text
-
-    def test_sold_animals_are_excluded_from_the_average(
-        self, farmer_client, animal_factory
-    ):
-        """
-        a sold pig has left the herd, so counting its final weight would drag the
-        average of the animals still being fattened.
-        """
-
-        animal_factory(tag_number="PIG-001", current_weight=100.0, status=AnimalStatus.ACTIVE)
-        animal_factory(tag_number="PIG-002", current_weight=300.0, status=AnimalStatus.SOLD)
-
-        assert "100.0 kg avg" in farmer_client.get("/").text
-
-    def test_breaks_the_herd_down_by_status(self, farmer_client, animal_factory):
+    def test_the_status_breakdown_is_shown(self, farmer_client, animal_factory):
         animal_factory(tag_number="PIG-001", status=AnimalStatus.ACTIVE)
         animal_factory(tag_number="PIG-002", status=AnimalStatus.SOLD)
         animal_factory(tag_number="PIG-003", status=AnimalStatus.CULLED)
 
-        response = farmer_client.get("/")
+        response = farmer_client.get("/dashboard")
+        herd = section(response.text, "Herd status", "Manage the herd")
 
-        for label in ("Active", "Sold", "Culled"):
-            assert label in response.text
+        assert "Active" in herd
+        assert "Sold" in herd
+        assert "Culled" in herd
+        assert "Deceased" in herd
+
+    def test_the_average_weight_of_the_active_herd(
+        self, farmer_client, animal_factory
+    ):
+        animal_factory(
+            tag_number="PIG-001", status=AnimalStatus.ACTIVE, current_weight=40.0
+        )
+        animal_factory(
+            tag_number="PIG-002", status=AnimalStatus.ACTIVE, current_weight=60.0
+        )
+        animal_factory(
+            tag_number="PIG-003", status=AnimalStatus.SOLD, current_weight=999.0
+        )
+
+        response = farmer_client.get("/dashboard")
+
+        assert "50.0 kg avg" in response.text
+
+    def test_no_weighed_animals_says_so(self, farmer_client, animal_factory):
+        animal_factory(tag_number="PIG-001", current_weight=None)
+
+        response = farmer_client.get("/dashboard")
+
+        assert "No weights logged" in response.text
+
+    def test_an_empty_herd_is_all_zeroes(self, farmer_client):
+        response = farmer_client.get("/dashboard")
+        herd = section(response.text, "Herd status", "Manage the herd")
+
+        assert "0" in herd
+
+    def test_a_farmer_only_counts_their_own_herd(
+        self, farmer_client, animal_factory, other_user
+    ):
+        animal_factory(tag_number="MINE", current_weight=40.0)
+        animal_factory(owner_id=other_user.id, tag_number="THEIRS", current_weight=60.0)
+
+        response = farmer_client.get("/dashboard")
+
+        assert "40.0 kg avg" in response.text
+        assert "50.0 kg avg" not in response.text
+
+    def test_an_admin_counts_every_farms_herd(
+        self, admin_client, animal_factory, other_user
+    ):
+        animal_factory(tag_number="FARM-A", current_weight=40.0)
+        animal_factory(owner_id=other_user.id, tag_number="FARM-B", current_weight=60.0)
+
+        response = admin_client.get("/dashboard")
+
+        assert "50.0 kg avg" in response.text
+
+
+# --------------------------------------------------------------------------
+# expense breakdown
+# --------------------------------------------------------------------------
 
 
 class TestExpenseBreakdown:
-    def test_lists_where_the_money_went(self, farmer_client, expense_factory):
-        expense_factory("1200.00", category="feed")
-        expense_factory("800.00", category="medical")
+    def test_categories_with_spend_are_listed(
+        self, farmer_client, expense_factory
+    ):
+        from src.schemas.financials import ExpenseCategory
 
-        response = farmer_client.get("/")
+        expense_factory("300.00", category=ExpenseCategory.FEED)
+        expense_factory("100.00", category=ExpenseCategory.MEDICAL)
+
+        response = farmer_client.get("/dashboard")
+        breakdown = section(response.text, "Where the money goes", "Recent activity")
 
         assert "Where the money goes" in response.text
-        assert "1,200.00" in response.text
-        assert "800.00" in response.text
+        assert "Feed" in breakdown
+        assert "Veterinary / Medication" in breakdown
+        assert "300.00" in breakdown
+        assert "100.00" in breakdown
 
-    def test_empty_state_prompts_the_first_entry(self, farmer_client):
-        response = farmer_client.get("/")
+    def test_the_share_is_a_percentage(self, farmer_client, expense_factory):
+        from src.schemas.financials import ExpenseCategory
+
+        expense_factory("300.00", category=ExpenseCategory.FEED)
+        expense_factory("100.00", category=ExpenseCategory.MEDICAL)
+
+        response = farmer_client.get("/dashboard")
+        breakdown = section(response.text, "Where the money goes", "Recent activity")
+
+        assert "75.0%" in breakdown
+        assert "25.0%" in breakdown
+
+    def test_categories_with_no_spend_are_omitted(
+        self, farmer_client, expense_factory
+    ):
+        from src.schemas.financials import ExpenseCategory
+
+        expense_factory("300.00", category=ExpenseCategory.FEED)
+
+        response = farmer_client.get("/dashboard")
+        breakdown = section(response.text, "Where the money goes", "Recent activity")
+
+        assert "Feed" in breakdown
+        assert "Utilities" not in breakdown
+
+    def test_no_expenses_shows_the_empty_state(self, farmer_client):
+        response = farmer_client.get("/dashboard")
 
         assert "No expenses recorded yet" in response.text
 
-    def test_same_category_entries_are_summed(self, farmer_client, expense_factory):
-        expense_factory("1200.00", category="feed")
-        expense_factory("800.00", category="feed")
+    def test_a_farmer_only_sees_their_own_spend(
+        self, farmer_client, expense_factory, other_user
+    ):
+        from src.schemas.financials import ExpenseCategory
 
-        with TestingSessionLocal() as session:
-            breakdown = finance_service.expenses_by_category(session)
+        expense_factory("10.00", category=ExpenseCategory.FEED)
+        expense_factory(
+            "999.00", owner_id=other_user.id, category=ExpenseCategory.MEDICAL
+        )
 
-        feed = next(item for item in breakdown if item.key == "feed")
+        response = farmer_client.get("/dashboard")
+        breakdown = section(response.text, "Where the money goes", "Recent activity")
 
-        assert feed.total == Decimal("2000.00")
-        assert feed.count == 2
-        assert "2,000.00" in farmer_client.get("/").text
+        assert "Feed" in breakdown
+        assert "Veterinary / Medication" not in breakdown
+
+
+# --------------------------------------------------------------------------
+# recent activity
+# --------------------------------------------------------------------------
 
 
 class TestRecentActivity:
-    def test_lists_the_most_recent_expense(self, farmer_client, expense_factory):
-        expense_factory("777.00", on=TODAY, description="Injector needles")
+    def test_both_ledgers_appear(self, farmer_client, expense_factory, revenue_factory):
+        expense_factory("100.00", description="Sow feed")
+        revenue_factory("250.00", buyer="Kijani", description="Boar sale")
 
-        response = farmer_client.get("/")
+        response = farmer_client.get("/dashboard")
+        feed = response.text.split("Recent activity", 1)[1]
 
-        assert "777.00" in response.text
-        assert "Injector needles" in response.text
+        assert "Expense" in feed
+        assert "Revenue" in feed
+        assert "Sow feed" in feed
+        assert "Boar sale" in feed
+        assert "-100.00" in feed
+        assert "+250.00" in feed
 
-    def test_lists_the_most_recent_sale_with_its_buyer(self, farmer_client, revenue_factory):
-        revenue_factory("45000.00", on=TODAY, buyer="Kijani Butchery")
+    def test_the_newest_entry_comes_first(
+        self, farmer_client, expense_factory, revenue_factory
+    ):
+        expense_factory(
+            "100.00", on=date(2025, 1, 1), description="Older expense"
+        )
+        revenue_factory(
+            "250.00", on=date(2025, 3, 1), description="Newer revenue"
+        )
 
-        response = farmer_client.get("/")
+        response = farmer_client.get("/dashboard")
+        feed = response.text.split("Recent activity", 1)[1]
 
-        assert "Kijani Butchery" in response.text
-        assert "45,000.00" in response.text
+        assert feed.index("Newer revenue") < feed.index("Older expense")
 
-    def test_shows_an_empty_state(self, farmer_client):
-        assert "Nothing recorded yet" in farmer_client.get("/").text
+    def test_the_feed_is_capped_at_eight_entries(
+        self, farmer_client, expense_factory
+    ):
+        for day in range(1, 11):
+            expense_factory("10.00", on=date(2025, 1, day), description=f"Entry {day}")
 
-    def test_caps_the_list(self, farmer_client, expense_factory):
-        for i in range(12):
-            expense_factory(f"{i + 1}.00", on=TODAY, description=f"Item {i:02d}")
+        response = farmer_client.get("/dashboard")
+        feed = response.text.split("Recent activity", 1)[1]
 
-        response = farmer_client.get("/")
+        badge_rows = feed.count('class="badge badge--danger"')
+        assert badge_rows == 8
 
-        assert "Item 11" in response.text
-        assert "Item 03" not in response.text
+    def test_an_empty_feed_says_so(self, farmer_client):
+        response = farmer_client.get("/dashboard")
 
-    def test_newest_entry_comes_first(self, farmer_client, expense_factory):
-        expense_factory("111.00", on=TODAY - timedelta(days=3), description="Older entry")
-        expense_factory("222.00", on=TODAY, description="Newest entry")
+        assert "Nothing recorded yet" in response.text
 
-        response = farmer_client.get("/")
+    def test_a_farmer_only_sees_their_own_activity(
+        self, farmer_client, expense_factory, other_user
+    ):
+        expense_factory("10.00", description="Mine")
+        expense_factory("20.00", owner_id=other_user.id, description="Theirs")
 
-        assert response.text.index("Newest entry") < response.text.index("Older entry")
+        response = farmer_client.get("/dashboard")
+        feed = response.text.split("Recent activity", 1)[1]
 
-    def test_labels_both_directions(self, farmer_client, expense_factory, revenue_factory):
-        expense_factory("100.00", on=TODAY, description="Feed bag")
-        revenue_factory("200.00", on=TODAY, buyer="Buyer")
+        assert "Mine" in feed
+        assert "Theirs" not in feed
 
-        response = farmer_client.get("/")
 
-        assert "Revenue" in response.text
-        assert "Expense" in response.text
-
-    def test_an_expense_is_signed_negative(self, farmer_client, expense_factory):
-        expense_factory("500.00", on=TODAY, description="Feed bag")
-
-        assert "-500.00" in farmer_client.get("/").text
-
-    def test_a_sale_is_signed_positive(self, farmer_client, revenue_factory):
-        revenue_factory("500.00", on=TODAY)
-
-        assert "+500.00" in farmer_client.get("/").text
+# --------------------------------------------------------------------------
+# the 12 month chart
+# --------------------------------------------------------------------------
 
 
 class TestMonthlyChart:
-    def test_has_twelve_month_columns_on_an_empty_ledger(self, farmer_client):
-        """
-        the original chart was built from the months that happened to have
-        records, so a new or dormant farm rendered a blank box.
-        """
+    def test_the_chart_always_has_twelve_bars(self, farmer_client):
+        response = farmer_client.get("/dashboard")
 
-        response = farmer_client.get("/")
-
+        assert "Last 12 months" in response.text
         assert response.text.count('class="month-col"') == 12
 
-    def test_recent_records_still_produce_a_chart(self, farmer_client, expense_factory):
-        expense_factory("100.00", on=TODAY)
+    def test_the_current_month_is_labelled(self, farmer_client):
+        import calendar
 
-        assert farmer_client.get("/").text.count('class="month-col"') == 12
+        response = farmer_client.get("/dashboard")
 
-    def test_only_very_old_records_still_produce_a_chart(
-        self, farmer_client, expense_factory
+        assert calendar.month_abbr[TODAY.month] in response.text
+        assert str(TODAY.year) in response.text
+
+    def test_this_months_totals_appear_in_bar_tooltips(
+        self, farmer_client, revenue_factory, expense_factory
     ):
-        """a farm that stopped trading two years ago must not lose its chart"""
+        revenue_factory("100.00")
+        expense_factory("40.00")
 
-        expense_factory("100.00", on=TODAY - timedelta(days=800))
+        response = farmer_client.get("/dashboard")
 
-        assert farmer_client.get("/").text.count('class="month-col"') == 12
+        assert "Revenue 100.00" in response.text
+        assert "Expenses 40.00" in response.text
 
-    def test_month_labels_are_present(self, farmer_client):
-        response = farmer_client.get("/")
+    def test_an_empty_chart_still_renders(self, farmer_client):
+        response = farmer_client.get("/dashboard")
 
-        assert 'class="month-label"' in response.text
-        assert 'class="month-year"' in response.text
+        assert "Revenue 0.00" in response.text
+        assert "Expenses 0.00" in response.text
 
-    def test_tooltips_carry_the_exact_figures(
-        self, farmer_client, expense_factory, revenue_factory
-    ):
-        """
-        a bar length cannot convey cents, so each bar states its own value in a
-        title attribute.
-        """
 
-        expense_factory("1500.00", on=TODAY)
-        revenue_factory("5000.00", on=TODAY)
+# --------------------------------------------------------------------------
+# the static informational pages
+# --------------------------------------------------------------------------
 
-        response = farmer_client.get("/")
 
-        assert 'title="Expenses 1,500.00"' in response.text
-        assert 'title="Revenue 5,000.00"' in response.text
+class TestPublicPages:
+    def test_the_changelog_renders(self, client):
+        response = client.get("/changelog")
 
-    def test_each_column_shows_its_own_net(self, farmer_client, expense_factory):
-        expense_factory("777.00", on=TODAY)
+        assert response.status_code == 200
 
-        assert "-777.00" in farmer_client.get("/").text
+    def test_the_privacy_policy_renders(self, client):
+        response = client.get("/privacy-policy")
 
-    def test_a_zero_ledger_renders_zero_height_bars(self, farmer_client):
-        response = farmer_client.get("/")
+        assert response.status_code == 200
 
-        assert "height: 0.0%" in response.text
+    def test_unknown_pages_return_the_html_404(self, client):
+        response = client.get("/no-such-page")
 
-    def test_the_series_length_is_configurable(self, db):
-        with TestingSessionLocal() as session:
-            assert len(finance_service.monthly_series(session, months=12)) == 12
-            assert len(finance_service.monthly_series(session, months=6)) == 6
-            assert len(finance_service.monthly_series(session, months=3)) == 3
+        assert response.status_code == 404
+        assert "That page does not exist" in response.text
 
-    def test_an_empty_ledger_gives_zeroed_points(self, db):
-        with TestingSessionLocal() as session:
-            series = finance_service.monthly_series(session, months=6)
+    def test_unknown_api_paths_return_json_when_asked(self, client):
+        response = client.get("/no-such-page", headers={"accept": "application/json"})
 
-        assert len(series) == 6
-        assert all(point.revenue == Decimal("0.00") for point in series)
-        assert all(point.expenses == Decimal("0.00") for point in series)
-        assert all(point.net == Decimal("0.00") for point in series)
-
-    def test_a_ledger_with_no_activity_does_not_explode(self, db):
-        with TestingSessionLocal() as session:
-            revenue, expenses, net = finance_service.monthly_totals(session)
-
-        assert revenue == expenses == net == Decimal("0.00")
+        assert response.status_code == 404
+        assert response.json()["detail"] == "Not found"

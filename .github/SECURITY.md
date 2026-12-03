@@ -47,8 +47,3 @@ The following are generally out of scope:
 We will not pursue legal action against researchers who make a good-faith
 effort to follow this policy, avoid privacy violations and service disruption,
 and give us reasonable time to fix an issue before public disclosure.
-
-## No bug bounty
-
-This is a small project and does not offer a paid bug bounty. Responsible
-reports are still appreciated and will be acknowledged.
