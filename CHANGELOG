@@ -1,6 +1,6 @@
 # Changelog
 
-Notable changes to Hogwarts Farm Management, straight from the Git history.
+Notable changes to Sowcrates Farm Management, straight from the Git history.
 
 [GitHub Releases](https://github.com/mbvgua/hogwarts/releases)
 
@@ -10,7 +10,7 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 #### Other Changes
 
-- **suite:** Rewrite pytest suite for the async app \[AI-assisted\] ([`7b2811e`](https://github.com/mbvgua/hogwarts/commit/7b2811ec95454f829fe3a3b42b7b839c5bc0962a))
+- **suite:** Rewrite pytest suite for the async app \[AI-assisted\] ([`e29e110`](https://github.com/mbvgua/hogwarts/commit/e29e1108673eabf751561dc10425f810abf915b9))
 
 ## [1.8.0](https://github.com/mbvgua/hogwarts/releases/tag/1.8.0)
 

@@ -2,7 +2,7 @@
 .DEFAULT_GOAL := help
 
 # project name
-PROJECT := Hogwarts Farm Management System
+PROJECT := Sowcrates Farm Management System
 
 # Configurable tools (can be overridden from the command line).
 PYTHON  ?= python

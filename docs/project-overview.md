@@ -1,6 +1,6 @@
-# Hogwarts — Product Scope and Roadmap
+# Sowcrates — Product Scope and Roadmap
 
-**Purpose of this document.** This is the full product vision for Hogwarts, the farm management system for pig production. The original vision document listed a large feature set across four modules: the web application, business logic, machine learning, and IoT hardware. Building all of that at once was not realistic, so the scope was cut down to a lean Minimum Viable Product focused on record-keeping — animal tracking and financials.
+**Purpose of this document.** This is the full product vision for Sowcrates, the farm management system for pig production. The original vision document listed a large feature set across four modules: the web application, business logic, machine learning, and IoT hardware. Building all of that at once was not realistic, so the scope was cut down to a lean Minimum Viable Product focused on record-keeping — animal tracking and financials.
 
 This document picks up where that cut was made. It takes everything in the original vision, works out what is still outstanding against the code that actually exists, and separates the remainder into two parts:
 

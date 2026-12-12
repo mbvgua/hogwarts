@@ -46,7 +46,7 @@ def configured(**overrides) -> SimpleNamespace:
         "smtp_from_email": "noreply@test.local",
         "smtp_use_tls": True,
         "email": "owner@test.local",
-        "app_name": "Hogwarts",
+        "app_name": "Sowcrates",
         "phone_number": "0700 000 000",
         "templates_dir": str(REAL_SETTINGS.templates_dir),
     }
@@ -349,10 +349,10 @@ class TestBuildEmail:
     def test_headers_and_recipient(self):
         message = emails.build_email(self.make_contact())
 
-        assert message["Subject"] == "[Hogwarts] New enquiry from Jane Doe"
+        assert message["Subject"] == "[Sowcrates] New enquiry from Jane Doe"
         assert str(message["To"]) == REAL_SETTINGS.email
         assert str(message["Reply-To"]) == "Jane Doe <jane@example.com>"
-        assert "Hogwarts" in str(message["From"])
+        assert "Sowcrates" in str(message["From"])
 
     def test_the_sender_prefers_the_from_address(self, monkeypatch):
         monkeypatch.setattr(
@@ -367,7 +367,7 @@ class TestBuildEmail:
 
         message = emails.build_email(self.make_contact())
 
-        assert str(message["From"]) == "Hogwarts <noreply@test.local>"
+        assert str(message["From"]) == "Sowcrates <noreply@test.local>"
 
     def test_the_sender_falls_back_to_the_username(self, monkeypatch):
         monkeypatch.setattr(
@@ -379,7 +379,7 @@ class TestBuildEmail:
 
         message = emails.build_email(self.make_contact())
 
-        assert str(message["From"]) == "Hogwarts <mailer>"
+        assert str(message["From"]) == "Sowcrates <mailer>"
 
     def test_both_bodies_are_present(self):
         message = emails.build_email(self.make_contact())
@@ -570,7 +570,7 @@ class TestSendEmail:
         run_async(emails.send_contact_message(contact))
 
         assert len(sent) == 1
-        assert sent[0]["Subject"] == "[Hogwarts] New enquiry from Jane Doe"
+        assert sent[0]["Subject"] == "[Sowcrates] New enquiry from Jane Doe"
 
 
 # --------------------------------------------------------------------------

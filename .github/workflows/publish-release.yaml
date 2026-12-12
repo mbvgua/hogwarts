@@ -101,13 +101,13 @@ jobs:
 
             # Create a safe archive filename.
             safe_tag="${tag//\//-}"
-            archive="hogwarts-${safe_tag}.tar.gz"
+            archive="sowcrates-${safe_tag}.tar.gz"
 
             echo "Creating archive: $archive"
 
             if ! git archive \
               --format=tar \
-              --prefix="hogwarts-${safe_tag}/" \
+              --prefix="sowcrates-${safe_tag}/" \
               "$commit" | gzip -n > "$archive"; then
               echo "::error::Failed to create archive for $tag."
               rm -f "$archive"
