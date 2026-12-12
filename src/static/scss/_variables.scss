@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------- design tokens
-// Hogwarts' palette borrows from the farm itself: warm straw and cream, deep
+// Sowcrates' palette borrows from the farm itself: warm straw and cream, deep
 // woodland green, weathered barn clay and a soft piglet blush. The scales exist
 // so Tailwind utilities and the compiled component classes share one source of
 // truth.
@@ -99,20 +99,20 @@ $ease: cubic-bezier(0.22, 1, 0.36, 1);
 $ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
 :root {
-  --hog-cream: #{$cream-100};
-  --hog-cream-deep: #{$cream-200};
-  --hog-forest: #{$forest-900};
-  --hog-forest-deep: #{$forest-950};
-  --hog-brand: #{$forest-600};
-  --hog-hay: #{$hay-400};
-  --hog-blush: #{$blush-300};
-  --hog-ink: #{$ink};
-  --hog-muted: #{$muted};
-  --hog-border: #{$border};
-  --hog-profit: #{$profit};
-  --hog-loss: #{$loss};
-  --hog-font-display: #{$font-display};
-  --hog-font-sans: #{$font-sans};
-  --hog-shadow-soft: #{$shadow-soft};
-  --hog-ease: #{$ease};
+  --sow-cream: #{$cream-100};
+  --sow-cream-deep: #{$cream-200};
+  --sow-forest: #{$forest-900};
+  --sow-forest-deep: #{$forest-950};
+  --sow-brand: #{$forest-600};
+  --sow-hay: #{$hay-400};
+  --sow-blush: #{$blush-300};
+  --sow-ink: #{$ink};
+  --sow-muted: #{$muted};
+  --sow-border: #{$border};
+  --sow-profit: #{$profit};
+  --sow-loss: #{$loss};
+  --sow-font-display: #{$font-display};
+  --sow-font-sans: #{$font-sans};
+  --sow-shadow-soft: #{$shadow-soft};
+  --sow-ease: #{$ease};
 }

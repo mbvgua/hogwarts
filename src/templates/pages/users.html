@@ -3,9 +3,9 @@
 
 {% block title %}
     {% if title %}
-        {{ title }} &middot; Hogwarts Farm
+        {{ title }} &middot; Sowcrates Farm
     {% else %}
-        Hogwarts Farm
+        Sowcrates Farm
     {% endif %}
 {% endblock title %}
 
@@ -137,7 +137,7 @@
                     <input type="email"
                            class="form-input {{ 'is-invalid' if errors and errors.email }}"
                            id="email" name="email" value="{{ email or '' }}"
-                           placeholder="farmer@hogwarts.farm" required>
+                           placeholder="farmer@sowcrates.farm" required>
                     {% if errors and errors.email %}
                     <p class="form-error">{{ errors.email }}</p>
                     {% endif %}

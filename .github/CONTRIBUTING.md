@@ -21,8 +21,8 @@ You can contribute to the project by:
 - Create a new branch:
 
 ```bash
-    git clone https://github.com/mbvgua/hogwarts.git
-    cd hogwarts
+    git clone https://github.com/mbvgua/sowcrates.git
+    cd sowcrates
     git checkout -b my-feature-name
 ```
 

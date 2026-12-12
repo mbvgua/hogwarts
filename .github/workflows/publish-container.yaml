@@ -28,4 +28,4 @@ jobs:
       with:
         context: .
         push: true
-        tags: ${{ secrets.DOCKER_USERNAME }}/hogwarts:latest
+        tags: ${{ secrets.DOCKER_USERNAME }}/sowcrates:latest

@@ -1,5 +1,5 @@
 """
-root package of the "hogwarts" application.
+root package of the "sowcrates" application.
 
 keeping this explicit (rather than relying on implicit namespace packages)
 means the import graph behaves predictably across environments and gives us a
