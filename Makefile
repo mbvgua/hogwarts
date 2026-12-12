@@ -51,8 +51,8 @@ hooks: ## Install Git pre-commit hooks
 	$(PYTHON) -m pre_commit install
 
 install: ## Install project dependencies & git commit hooks
-	$(PYTHON) -m pre_commit install
 	$(PYTHON) -m pip install -r requirements.txt
+	$(PYTHON) -m pre_commit install
 
 # ============================================================================
 ##@ Development

@@ -10,7 +10,10 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 #### Other Changes
 
-- **suite:** Rewrite pytest suite for the async app \[AI-assisted\] ([`7b2811e`](https://github.com/mbvgua/hogwarts/commit/7b2811ec95454f829fe3a3b42b7b839c5bc0962a))
+- **legal:** Match dueo reading layout ([`16b468a`](https://github.com/mbvgua/hogwarts/commit/16b468a16dce094611245510c8cf10903220152a))
+- Revert "chore(branding): rename project from hogwarts to sowcrates" ([`97d12ee`](https://github.com/mbvgua/hogwarts/commit/97d12eec2be2045ce69a7f88e6ae2eb3560d145e))
+- **branding:** Rename project from hogwarts to sowcrates ([`4b7a22d`](https://github.com/mbvgua/hogwarts/commit/4b7a22d294e56df6f327e43e2035a133c2eb99a5))
+- **suite:** Rewrite pytest suite for the async app \[AI-assisted\] ([`e29e110`](https://github.com/mbvgua/hogwarts/commit/e29e1108673eabf751561dc10425f810abf915b9))
 
 ## [1.8.0](https://github.com/mbvgua/hogwarts/releases/tag/1.8.0)
 

@@ -1,25 +1,39 @@
 // --------------------------------------------------------------------- legal
-// Long-form public documents: the changelog and the privacy policy. A single
-// readable column on cream, with the Markdown rendered onto a white sheet.
+// Long-form public documents: the changelog and the privacy policy. Dueo-style
+// reading column: no card, no surrounding frame, just a comfortable measure of
+// text on the page's cream background.
 
 .legal-page {
-  padding-block: clamp(3rem, 7vw, 5.5rem);
-  background:
-    radial-gradient(circle at 10% 0%, rgba($hay-300, 0.22), transparent 30%),
-    radial-gradient(circle at 92% 8%, rgba($sage-200, 0.35), transparent 32%),
-    $cream-100;
+  padding-block: clamp(2.75rem, 7vw, 5.5rem) clamp(3.5rem, 9vw, 7rem);
+  background: $cream-100;
 
+  // override .container-hog so the measure is set by the text, not the site
+  // grid, and collapses to a 1rem gutter on small screens
   &__inner {
-    max-width: 54rem;
+    width: min(100% - 2rem, 47.5rem);
+    max-width: 47.5rem;
+    padding-inline: 0;
+    margin-inline: auto;
   }
 
   &__head {
-    margin-bottom: 1.1rem;
+    margin-bottom: clamp(1.25rem, 3vw, 2rem);
+  }
+
+  &__eyebrow {
+    margin: 0;
+    color: $forest-600;
+    font-family: $font-sans;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: -0.005em;
   }
 
   &__back {
-    margin-top: 1.4rem;
-    font-size: 0.82rem;
+    margin-top: clamp(2rem, 5vw, 3.5rem);
+    padding-top: 1.5rem;
+    border-top: 1px solid $border;
+    font-size: 0.9rem;
     font-weight: 700;
 
     a {
@@ -36,14 +50,15 @@
 }
 
 .prose {
-  padding: clamp(1.5rem, 4vw, 3rem);
-  border: 1px solid $border;
-  border-radius: $radius-lg;
-  background: $white;
-  box-shadow: $shadow-sm;
-  color: $forest-900;
-  font-size: 0.95rem;
-  line-height: 1.8;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: $forest-800;
+  font-size: clamp(1rem, 0.2vw + 0.96rem, 1.125rem);
+  line-height: 1.72;
+  overflow-wrap: break-word;
 
   > :first-child {
     margin-top: 0;
@@ -59,34 +74,38 @@
   h4 {
     color: $forest-950;
     font-family: $font-display;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
     text-wrap: balance;
   }
 
   h1 {
-    margin-bottom: 0.85rem;
-    font-size: clamp(2.1rem, 4vw, 3rem);
+    margin-bottom: 1.1rem;
+    font-size: clamp(2.6rem, 7.5vw, 5.25rem);
+    font-weight: 600;
+    line-height: 0.98;
+    letter-spacing: -0.04em;
   }
 
   h2 {
-    margin-top: 2.4rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid $border;
-    font-size: clamp(1.35rem, 2.5vw, 1.8rem);
+    margin-top: clamp(2.5rem, 5vw, 3.5rem);
+    margin-bottom: 0.85rem;
+    font-size: clamp(1.45rem, 2.4vw, 1.75rem);
+    font-weight: 600;
+    line-height: 1.15;
   }
 
   h3 {
-    margin-top: 1.6rem;
+    margin-top: 2rem;
     font-family: $font-sans;
-    font-size: 1.02rem;
+    font-size: 1.0625rem;
     font-weight: 800;
     letter-spacing: 0;
   }
 
   p {
     margin-top: 0.9rem;
-    color: $muted;
+    color: $forest-800;
   }
 
   strong {
@@ -96,6 +115,7 @@
   a {
     color: $forest-700;
     text-decoration: underline;
+    text-decoration-thickness: 1px;
     text-underline-offset: 3px;
 
     &:hover {
@@ -103,16 +123,16 @@
     }
   }
 
-
   ul,
   ol {
-    margin-top: 0.85rem;
+    margin-top: 0.9rem;
     padding-left: 1.3rem;
   }
 
   li {
-    margin-top: 0.35rem;
-    color: $muted;
+    margin-top: 0.4rem;
+    margin-bottom: 0.45rem;
+    color: $forest-800;
   }
 
   li::marker {
@@ -120,17 +140,16 @@
   }
 
   hr {
-    margin-block: 2rem;
+    margin-block: 2.5rem;
     border: 0;
     border-top: 1px solid $border;
   }
 
   blockquote {
-    margin-top: 1.2rem;
-    padding: 0.9rem 1rem;
+    margin-top: 1.5rem;
+    padding: 0.9rem 0 0.9rem 1.1rem;
     border-left: 3px solid $hay-400;
-    border-radius: $radius-xs;
-    background: $hay-100;
+    background: transparent;
     color: $forest-800;
   }
 
@@ -159,21 +178,20 @@
 
   table {
     width: 100%;
-    margin-top: 1rem;
+    margin-top: 1.25rem;
     border-collapse: collapse;
-    font-size: 0.88rem;
+    font-size: 0.9rem;
   }
 
   th,
   td {
-    padding: 0.6rem 0.75rem;
+    padding: 0.65rem 0.75rem;
     border-bottom: 1px solid $border;
     text-align: left;
     vertical-align: top;
   }
 
   th {
-    background: $cream-100;
     color: $forest-900;
     font-size: 0.72rem;
     font-weight: 800;
@@ -182,8 +200,21 @@
   }
 }
 
-// custom bullet list on either privacy policy/changelog
+// the policy opens with an "effective / last updated" line directly under the
+// title; treat it as quiet metadata rather than body copy
 .privacy {
+  h1 + p {
+    margin-top: 0.35rem;
+    margin-bottom: clamp(2rem, 4vw, 2.75rem);
+    color: $muted;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  h1 + p strong {
+    color: $forest-900;
+    font-weight: 800;
+  }
 
   ul,
   ol {
@@ -201,11 +232,23 @@
 
 
 @media (max-width: 639.98px) {
+  .legal-page {
+    padding-block: 2.5rem 4rem;
+
+    &__inner {
+      width: min(100% - 1.5rem, 47.5rem);
+    }
+  }
+
   .prose {
-    border-radius: $radius-md;
+    font-size: 1rem;
+
+    h1 {
+      font-size: clamp(2.35rem, 12vw, 3rem);
+    }
 
     h2 {
-      margin-top: 2rem;
+      margin-top: 2.25rem;
     }
   }
 }
