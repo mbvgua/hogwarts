@@ -1,5 +1,5 @@
 /*
- * Hogwarts interaction layer.
+ * Sowcrates interaction layer.
  *
  * Bootstrap's JavaScript is gone, so this file supplies the handful of
  * behaviours the templates rely on: the sticky header state, the mobile
@@ -216,7 +216,7 @@
         });
 
         document.dispatchEvent(
-          new CustomEvent("hog:tab-change", {
+          new CustomEvent("sow:tab-change", {
             detail: { pane: pane, tab: tab },
           }),
         );
@@ -356,12 +356,12 @@
   });
 
   /* ------------------------------------------------------ chart resize hook */
-  document.addEventListener("hog:tab-change", () => {
+  document.addEventListener("sow:tab-change", () => {
     if (typeof window.Chart === "undefined") {
       return;
     }
-    if (typeof window.hogResizeCharts === "function") {
-      window.hogResizeCharts();
+    if (typeof window.sowResizeCharts === "function") {
+      window.sowResizeCharts();
     }
   });
 })();
