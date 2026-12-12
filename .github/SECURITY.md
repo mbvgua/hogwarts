@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please do not open a public issue for a security problem. Report it privately by sending an email to the [maintainer](mailto:mbvgua+sowcrates@gmail.com).
+Please do not open a public issue for a security problem. Report it privately by sending an email to the [maintainer](mailto:mbvgua+hogwarts@gmail.com).
 
 Include as much detail as you can:
 

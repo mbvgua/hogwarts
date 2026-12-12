@@ -2,11 +2,11 @@
 # since the app uses either a managed database/sqlite, no volumes have been used
 services:
   webapp:
-    image: mbvgua/sowcrates
+    image: mbvgua/hogwarts
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: sowcrates
+    container_name: hogwarts
     restart: unless-stopped
     ports:
       - "8000:8000"

@@ -2,11 +2,11 @@
 
 **Last updated:** 23 November 2026
 
-Sowcrates Farm Management is a record-keeping application for pig farms. This
+Hogwarts Farm Management is a record-keeping application for pig farms. This
 policy explains what personal information the application stores, why it is
 stored, and the choices available to the people who use it.
 
-The person or organisation running a Sowcrates deployment is responsible for the
+The person or organisation running a Hogwarts deployment is responsible for the
 data in that deployment. This document describes the behaviour of the
 application itself.
 
@@ -116,4 +116,4 @@ at the top of this page will change when it does.
 ## Contact
 
 Questions about this policy or a deployment's data can be sent to
-[mbvgua+sowcrates@gmail.com](mailto:mbvgua+sowcrates@gmail.com).
+[mbvgua+hogwarts@gmail.com](mailto:mbvgua+hogwarts@gmail.com).

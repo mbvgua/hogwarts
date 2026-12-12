@@ -1,7 +1,7 @@
 <aside class="app-sidebar" id="sidebarMenu" data-drawer aria-label="Farm navigation">
     <div class="app-sidebar__head lg:hidden">
-        <a class="brand" href="{{ url_for('homepage') }}" style="color: var(--sow-forest)">
-            <span class="brand__word" style="font-size: 1.5rem">Sowcrates<span>.</span></span>
+        <a class="brand" href="{{ url_for('homepage') }}" style="color: var(--hog-forest)">
+            <span class="brand__word" style="font-size: 1.5rem">Hogwarts<span>.</span></span>
         </a>
         <button type="button" class="btn btn--ghost btn--icon" data-drawer-close aria-label="Close navigation">
             <i class="bi bi-x-lg"></i>
@@ -64,7 +64,7 @@
     <div class="app-sidebar__foot">
         <div class="app-sidebar__tip">
             <p class="flex items-start gap-2">
-                <i class="bi bi-lightbulb mt-0.5" style="color: var(--sow-hay)"></i>
+                <i class="bi bi-lightbulb mt-0.5" style="color: var(--hog-hay)"></i>
                 {% set tip = random_tip() %}
                 <span>{{ tip }}</span>
             </p>

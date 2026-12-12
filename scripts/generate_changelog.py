@@ -27,7 +27,7 @@ TARGET = ROOT / "CHANGELOG"
 FIELD_SEPARATOR = "\x1f"
 RECORD_SEPARATOR = "\x1e"
 
-APP_NAME = "Sowcrates Farm Management"
+APP_NAME = "Hogwarts Farm Management"
 
 # Recognise normal version tags, including prereleases.
 VERSION_TAG = re.compile(r"^v?\d+\.\d+(?:\.\d+)?(?:[-+][0-9A-Za-z.-]+)?$")

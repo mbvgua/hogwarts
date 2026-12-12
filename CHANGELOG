@@ -1,21 +1,16 @@
 # Changelog
 
-Notable changes to Sowcrates Farm Management, straight from the Git history.
+Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 [GitHub Releases](https://github.com/mbvgua/hogwarts/releases)
 
-## [1.9.0](https://github.com/mbvgua/hogwarts/releases/tag/1.9.0)
-
-Dec 12, 2026
+## Unreleased
 
 #### <p> </p>
 
 #### Other Changes
 
-- **branding:** Rename project from hogwarts to sowcrates ([`fab4c2b`](https://github.com/mbvgua/hogwarts/commit/fab4c2b8af16aaddf406cf671c3cef161c6ed5db))
-- **suite:** Rewrite pytest suite for the async app \[AI-assisted\] ([`e29e110`](https://github.com/mbvgua/hogwarts/commit/e29e1108673eabf751561dc10425f810abf915b9))
-
-<i>Full changelog: [1.8.0...1.9.0](https://github.com/mbvgua/hogwarts/compare/1.8.0...1.9.0)</i>
+- **suite:** Rewrite pytest suite for the async app \[AI-assisted\] ([`7b2811e`](https://github.com/mbvgua/hogwarts/commit/7b2811ec95454f829fe3a3b42b7b839c5bc0962a))
 
 ## [1.8.0](https://github.com/mbvgua/hogwarts/releases/tag/1.8.0)
 

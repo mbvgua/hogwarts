@@ -36,14 +36,14 @@ class Settings(BaseSettings):
     )
 
     # --- misc app settings ---------------------------------------------------
-    app_name: str = "Sowcrates"
+    app_name: str = "Hogwarts"
     environment: str
 
     # --- database ------------------------------------------------------------
     production_database_url: str
 
     # --- session handling -----------------------------------------------------
-    session_cookie_name: str = "sowcrates_session"
+    session_cookie_name: str = "hogwarts_session"
     session_max_age: int = 60 * 60 * 8  # 8 hours
     session_https_only: bool  # set True behind TLS in production, False in local dev
     secret_key: SecretStr
@@ -92,7 +92,7 @@ class Settings(BaseSettings):
         if self.is_production:
             return self.production_database_url
 
-        return "sqlite+aiosqlite:///./sowcrates.db"
+        return "sqlite+aiosqlite:///./hogwarts.db"
 
     @property
     def is_production(self) -> bool:

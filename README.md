@@ -1,4 +1,4 @@
-# Sowcrates
+# Hogwarts
 
 A role-scoped pig farm management system for tracking animals, weights, transactions, and farm profitability.
 
@@ -10,7 +10,7 @@ A role-scoped pig farm management system for tracking animals, weights, transact
 
 ## Introduction
 
-Sowcrates helps smallholder farmers manage pig production and understand farm performance.
+Hogwarts helps smallholder farmers manage pig production and understand farm performance.
 
 Every animal is tracked by ear tag from acquisition through sale or culling. Periodic weight records make growth issues easier to identify early. Income and expenses are recorded by category and date, providing a clear view of monthly profitability.
 
@@ -24,7 +24,7 @@ The longer-term vision for a fully connected farm is described in [project-overv
 
 ## Architecture
 
-Sowcrates uses a Model-View-Template architecture:
+Hogwarts uses a Model-View-Template architecture:
 
 | Layer            | Technology                                           |
 | ---------------- | ---------------------------------------------------- |
@@ -50,8 +50,8 @@ Farm data is scoped to the account that owns it. Database queries filter by reco
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/mbvgua/sowcrates.git
-cd sowcrates
+git clone https://github.com/mbvgua/hogwarts.git
+cd hogwarts
 ```
 
 ### 2. Create a virtual environment

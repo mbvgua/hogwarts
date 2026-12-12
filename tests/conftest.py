@@ -28,7 +28,7 @@ from pathlib import Path
 import pytest
 
 # --- environment, before any src.* import ------------------------------------
-_TMP_DB = Path(tempfile.gettempdir()) / f"sowcrates_test_{os.getpid()}.db"
+_TMP_DB = Path(tempfile.gettempdir()) / f"hogwarts_test_{os.getpid()}.db"
 
 os.environ.update(
     {
