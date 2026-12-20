@@ -813,8 +813,8 @@
 // ------------------------------------------------------------------ flashes
 .flash-stack {
   position: fixed;
+  top: clamp(1rem, 3vw, 2rem);
   right: clamp(1rem, 3vw, 2rem);
-  bottom: clamp(1rem, 3vw, 2rem);
   z-index: 180;
   display: grid;
   gap: 0.65rem;
@@ -853,7 +853,7 @@
 
   &.is-leaving {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(-8px);
     transition:
       opacity 0.3s $ease,
       transform 0.3s $ease;

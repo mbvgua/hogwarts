@@ -10,6 +10,7 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 #### Features
 
+- **animals:** Display pig ages in weeks ([`9f8e8f6`](https://github.com/mbvgua/hogwarts/commit/9f8e8f60f401f7df024138f7ee5a4abce8f92941))
 - **ui:** Display frontend dates as dd-mm-yyyy ([`cbf453d`](https://github.com/mbvgua/hogwarts/commit/cbf453d20aadfdaf1e5eb139e1f824f5a93027d2))
 
 #### <p> </p>
