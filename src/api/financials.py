@@ -19,6 +19,7 @@ from src.utils.forms import (
     parse_required_date,
 )
 from src.utils.auth import require_user
+from src.utils.dates import format_date
 from src.schemas.animals import AnimalStatus
 from src.schemas.audit import AuditAction
 from src.schemas.financials import ExpenseCategory, RevenueSource
@@ -137,7 +138,7 @@ async def add_expense(
             part
             for part in (
                 parsed_category.value.replace("_", " ").title(),
-                str(entry_date),
+                format_date(entry_date),
                 _linked_animal(animal),
             )
             if part
@@ -229,7 +230,7 @@ async def add_revenue(
             part
             for part in (
                 parsed_source.value.replace("_", " ").title(),
-                str(entry_date),
+                format_date(entry_date),
                 _linked_animal(animal),
                 f"Buyer {revenue.buyer}" if revenue.buyer else None,
             )
@@ -278,7 +279,7 @@ async def delete_expense(
             action=AuditAction.EXPENSE_DELETED,
             owner_id=owner_id,
             summary=f"Deleted expense of {amount}",
-            details=f"{category.value.replace('_', ' ').title()} · {entry_date}",
+            details=f"{category.value.replace('_', ' ').title()} · {format_date(entry_date)}",
             entity_type="expense",
             entity_id=expense_id,
             request=request,
@@ -321,7 +322,7 @@ async def delete_revenue(
             action=AuditAction.REVENUE_DELETED,
             owner_id=owner_id,
             summary=f"Deleted revenue of {amount}",
-            details=f"{source.value.replace('_', ' ').title()} · {entry_date}",
+            details=f"{source.value.replace('_', ' ').title()} · {format_date(entry_date)}",
             entity_type="revenue",
             entity_id=revenue_id,
             request=request,

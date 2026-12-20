@@ -52,7 +52,7 @@
         {% for log in logs %}
         <li class="history-row history-row--{{ log.tone }}">
             <time class="history-row__time" datetime="{{ log.created_at.isoformat() }}">
-                <span class="history-row__date">{{ log.created_at.strftime("%d %b %Y") }}</span>
+                <span class="history-row__date">{{ log.created_at | date }}</span>
                 <span class="history-row__clock">{{ log.created_at.strftime("%H:%M") }}</span>
             </time>
 

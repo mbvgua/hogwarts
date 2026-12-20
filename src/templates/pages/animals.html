@@ -108,7 +108,7 @@
                     <td class="capitalize">{{ animal.sex.value }}</td>
                     <td class="whitespace-nowrap">
                         {% if animal.age_in_days is not none %}
-                            {{ (animal.age_in_days / 30.44) | round(0) | int }} mo
+                            {{ animal.age_in_days | age }}
                         {% else %}
                             -
                         {% endif %}

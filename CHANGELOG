@@ -8,16 +8,23 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 #### <p> </p>
 
+#### Features
+
+- **animals:** Display pig ages in weeks ([`9f8e8f6`](https://github.com/mbvgua/hogwarts/commit/9f8e8f60f401f7df024138f7ee5a4abce8f92941))
+- **ui:** Display frontend dates as dd-mm-yyyy ([`cbf453d`](https://github.com/mbvgua/hogwarts/commit/cbf453d20aadfdaf1e5eb139e1f824f5a93027d2))
+
+#### <p> </p>
+
 #### Other Changes
 
-- **legal:** Match dueo reading layout ([`16b468a`](https://github.com/mbvgua/hogwarts/commit/16b468a16dce094611245510c8cf10903220152a))
+- **legal:** Update changelog page styling ([`eed9077`](https://github.com/mbvgua/hogwarts/commit/eed90770dc772813decc2b165ffafa4213f50bbc))
 - Revert "chore(branding): rename project from hogwarts to sowcrates" ([`97d12ee`](https://github.com/mbvgua/hogwarts/commit/97d12eec2be2045ce69a7f88e6ae2eb3560d145e))
 - **branding:** Rename project from hogwarts to sowcrates ([`4b7a22d`](https://github.com/mbvgua/hogwarts/commit/4b7a22d294e56df6f327e43e2035a133c2eb99a5))
 - **suite:** Rewrite pytest suite for the async app \[AI-assisted\] ([`e29e110`](https://github.com/mbvgua/hogwarts/commit/e29e1108673eabf751561dc10425f810abf915b9))
 
 ## [1.8.0](https://github.com/mbvgua/hogwarts/releases/tag/1.8.0)
 
-Nov 30, 2026
+30-11-2026
 
 #### <p> </p>
 
@@ -45,7 +52,7 @@ Nov 30, 2026
 
 ## [1.7.0](https://github.com/mbvgua/hogwarts/releases/tag/1.7.0)
 
-Nov 24, 2026
+24-11-2026
 
 #### <p> </p>
 
@@ -57,7 +64,7 @@ Nov 24, 2026
 
 ## [1.6.0](https://github.com/mbvgua/hogwarts/releases/tag/1.6.0)
 
-Nov 24, 2026
+24-11-2026
 
 #### <p> </p>
 
@@ -70,7 +77,7 @@ Nov 24, 2026
 
 ## [1.5.0](https://github.com/mbvgua/hogwarts/releases/tag/1.5.0)
 
-Nov 24, 2026
+24-11-2026
 
 #### <p> </p>
 
@@ -88,7 +95,7 @@ Nov 24, 2026
 
 ## [1.4.0](https://github.com/mbvgua/hogwarts/releases/tag/1.4.0)
 
-Nov 23, 2026
+23-11-2026
 
 #### <p> </p>
 
@@ -102,7 +109,7 @@ Nov 23, 2026
 
 ## [1.3.0](https://github.com/mbvgua/hogwarts/releases/tag/1.3.0)
 
-Nov 22, 2026
+22-11-2026
 
 #### <p> </p>
 
@@ -128,7 +135,7 @@ Nov 22, 2026
 
 ## [1.2.0](https://github.com/mbvgua/hogwarts/releases/tag/1.2.0)
 
-Nov 17, 2026
+17-11-2026
 
 #### <p> </p>
 
@@ -141,7 +148,7 @@ Nov 17, 2026
 
 ## [1.1.3](https://github.com/mbvgua/hogwarts/releases/tag/1.1.3)
 
-Nov 16, 2026
+16-11-2026
 
 #### <p> </p>
 
@@ -159,7 +166,7 @@ Nov 16, 2026
 
 ## [1.0.3](https://github.com/mbvgua/hogwarts/releases/tag/1.0.3)
 
-Nov 5, 2026
+05-11-2026
 
 #### <p> </p>
 
@@ -172,7 +179,7 @@ Nov 5, 2026
 
 ## [1.0.1](https://github.com/mbvgua/hogwarts/releases/tag/1.0.1)
 
-Nov 5, 2026
+05-11-2026
 
 #### <p> </p>
 
@@ -184,7 +191,7 @@ Nov 5, 2026
 
 ## [1.0.0](https://github.com/mbvgua/hogwarts/releases/tag/1.0.0)
 
-Nov 5, 2026
+05-11-2026
 
 #### <p> </p>
 

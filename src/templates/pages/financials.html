@@ -219,7 +219,7 @@
                     <tbody>
                         {% for expense in expenses %}
                         <tr>
-                            <td class="whitespace-nowrap">{{ expense.date }}</td>
+                            <td class="whitespace-nowrap">{{ expense.date | date }}</td>
                             <td><span class="badge badge--warning">{{ expense.category.label }}</span></td>
                             <td>{{ expense.description or '-' }}</td>
                             <td>
@@ -274,7 +274,7 @@
                     <tbody>
                         {% for revenue in revenues %}
                         <tr>
-                            <td class="whitespace-nowrap">{{ revenue.date }}</td>
+                            <td class="whitespace-nowrap">{{ revenue.date | date }}</td>
                             <td><span class="badge badge--success">{{ revenue.source.label }}</span></td>
                             <td>{{ revenue.buyer or '-' }}</td>
                             <td>{{ revenue.description or '-' }}</td>

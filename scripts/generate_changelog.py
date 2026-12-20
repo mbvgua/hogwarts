@@ -138,14 +138,14 @@ def _tag_dates() -> dict[str, str]:
 
 
 def _format_date(value: str) -> str:
-    """Format ISO dates like 'Nov 23, 2026'."""
+    """Format ISO dates like '23-11-2026'."""
 
     try:
         parsed = date.fromisoformat(value)
     except ValueError:
         return value
 
-    return f"{parsed.strftime('%b')} {parsed.day}, {parsed.year}"
+    return parsed.strftime("%d-%m-%Y")
 
 
 def _extra_tag_labels(decoration: str, release_tag: str | None) -> str:
