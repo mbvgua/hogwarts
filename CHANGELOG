@@ -8,6 +8,12 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 #### <p> </p>
 
+#### Features
+
+- **ui:** Display frontend dates as dd-mm-yyyy ([`cbf453d`](https://github.com/mbvgua/hogwarts/commit/cbf453d20aadfdaf1e5eb139e1f824f5a93027d2))
+
+#### <p> </p>
+
 #### Other Changes
 
 - **legal:** Update changelog page styling ([`eed9077`](https://github.com/mbvgua/hogwarts/commit/eed90770dc772813decc2b165ffafa4213f50bbc))

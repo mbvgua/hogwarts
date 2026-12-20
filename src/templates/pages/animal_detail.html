@@ -120,7 +120,7 @@
                     <dd class="text-right">
                         {% if animal.birth_date %}
                             {{ animal.birth_date | date }}
-                            <span class="text-xs text-muted">({{ (animal.age_in_days / 30.44) | round(0) | int }} months)</span>
+                            <span class="text-xs text-muted">({{ animal.age_in_days | age }})</span>
                         {% else %}
                             -
                         {% endif %}

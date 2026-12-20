@@ -17,7 +17,7 @@ from fastapi.templating import Jinja2Templates
 from src.config import get_settings
 from src.database.types import money_str, to_decimal
 from src.data import CONTACT, FLASH_STYLES, FARMING_TIPS
-from src.utils.dates import format_date
+from src.utils.dates import format_age, format_date
 
 settings = get_settings()
 templates = Jinja2Templates(directory=str(settings.templates_dir))
@@ -88,6 +88,7 @@ templates.env.filters["percent"] = percent
 templates.env.filters["signed_money"] = signed_money
 templates.env.filters["humanize"] = humanize
 templates.env.filters["date"] = format_date
+templates.env.filters["age"] = format_age
 
 # register custom globals
 templates.env.globals["flash_style"] = flash_style
