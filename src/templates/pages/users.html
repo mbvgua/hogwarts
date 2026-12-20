@@ -72,7 +72,7 @@
                             <span class="badge badge--neutral">Deactivated</span>
                         {% endif %}
                     </td>
-                    <td class="whitespace-nowrap text-xs text-muted">{{ u.created_at.strftime('%d %b %Y') }}</td>
+                    <td class="whitespace-nowrap text-xs text-muted">{{ u.created_at | date }}</td>
                     <td class="num whitespace-nowrap">
                         {% if u.id != current_user.id %}
                         <form action="{{ url_for('toggle_active', user_id=u.id) }}" method="POST" class="inline">

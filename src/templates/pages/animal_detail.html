@@ -119,7 +119,7 @@
                     <dt class="text-muted">Birth date</dt>
                     <dd class="text-right">
                         {% if animal.birth_date %}
-                            {{ animal.birth_date }}
+                            {{ animal.birth_date | date }}
                             <span class="text-xs text-muted">({{ (animal.age_in_days / 30.44) | round(0) | int }} months)</span>
                         {% else %}
                             -
@@ -128,7 +128,7 @@
                 </div>
                 <div class="flex items-baseline justify-between gap-3 border-b border-forest-950/10 py-1.5">
                     <dt class="text-muted">Acquired</dt>
-                    <dd>{{ animal.acquisition_date or '-' }}</dd>
+                    <dd>{{ animal.acquisition_date | date }}</dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-3 border-b border-forest-950/10 py-1.5">
                     <dt class="text-muted">Source</dt>
@@ -147,7 +147,7 @@
                 </div>
                 <div class="flex items-baseline justify-between gap-3 py-1.5">
                     <dt class="text-muted">Registered</dt>
-                    <dd>{{ animal.created_at.strftime('%Y-%m-%d') }}</dd>
+                    <dd>{{ animal.created_at | date }}</dd>
                 </div>
             </dl>
         </div>
@@ -181,7 +181,7 @@
                     <tbody>
                         {% for entry in history %}
                         <tr>
-                            <td class="whitespace-nowrap">{{ entry.recorded_on }}</td>
+                            <td class="whitespace-nowrap">{{ entry.recorded_on | date }}</td>
                             <td class="num font-bold">{{ entry.weight_kg | round(1) }} kg</td>
                             <td class="num hidden sm:table-cell {{ 'text-profit' if entry.gain_kg and entry.gain_kg > 0 else ('text-loss' if entry.gain_kg and entry.gain_kg < 0 else 'text-muted') }}">
                                 {% if entry.gain_kg is not none %}{{ '%+.1f' | format(entry.gain_kg) }} kg{% else %}-{% endif %}
@@ -245,7 +245,7 @@
                     <tbody>
                         {% for expense in expenses %}
                         <tr>
-                            <td class="whitespace-nowrap">{{ expense.date }}</td>
+                            <td class="whitespace-nowrap">{{ expense.date | date }}</td>
                             <td><span class="badge badge--danger">Expense</span></td>
                             <td class="hidden sm:table-cell">
                                 {{ expense.category.label }}
@@ -256,7 +256,7 @@
                         {% endfor %}
                         {% for revenue in revenues %}
                         <tr>
-                            <td class="whitespace-nowrap">{{ revenue.date }}</td>
+                            <td class="whitespace-nowrap">{{ revenue.date | date }}</td>
                             <td><span class="badge badge--success">Revenue</span></td>
                             <td class="hidden sm:table-cell">{{ revenue.source.label }}{% if revenue.buyer %} &middot; {{ revenue.buyer }}{% endif %}</td>
                             <td class="num font-bold text-profit">{{ revenue.amount | money }}</td>

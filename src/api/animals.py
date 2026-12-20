@@ -18,6 +18,7 @@ from src.database.config import get_db
 from src.database import models
 from src.utils.forms import clean_str, parse_optional_date
 from src.utils.auth import require_user
+from src.utils.dates import format_date
 from src.schemas.animals import AnimalSex, AnimalStatus
 from src.schemas.audit import AuditAction
 from src.services import animal_service
@@ -353,7 +354,7 @@ async def add_weight_log(
         details=" · ".join(
             part
             for part in (
-                f"Recorded {log.recorded_on}" if log.recorded_on else None,
+                f"Recorded {format_date(log.recorded_on)}" if log.recorded_on else None,
                 log.notes,
             )
             if part
@@ -411,7 +412,7 @@ async def delete_weight_log(
             action=AuditAction.WEIGHT_DELETED,
             owner_id=animal.owner_id,
             summary=f"Deleted a {weight} kg weight entry for {_animal_label(animal)}",
-            details=f"Recorded {recorded_on}" if recorded_on else None,
+            details=f"Recorded {format_date(recorded_on)}" if recorded_on else None,
             entity_type="animal",
             entity_id=animal.id,
             request=request,

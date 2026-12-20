@@ -185,7 +185,7 @@
             <tbody>
                 {% for t in transactions %}
                 <tr>
-                    <td class="whitespace-nowrap">{{ t.date }}</td>
+                    <td class="whitespace-nowrap">{{ t.date | date }}</td>
                     <td>
                         {% if t.kind == 'revenue' %}
                         <span class="badge badge--success"><i class="bi bi-arrow-up-right"></i> Revenue</span>
