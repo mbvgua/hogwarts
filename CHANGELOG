@@ -10,6 +10,7 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 #### Features
 
+- **pwa:** Add web app manifest and icons ([`dfaa625`](https://github.com/mbvgua/hogwarts/commit/dfaa625997caa1c7f7125652adf9266a1a82a777))
 - Made the webapp a PWA ([`358d7d4`](https://github.com/mbvgua/hogwarts/commit/358d7d4e2e63ebe3b5997515a04b051a19e4dad4))
 
 ## [1.10.0](https://github.com/mbvgua/hogwarts/releases/tag/1.10.0)
