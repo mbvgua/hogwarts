@@ -1,10 +1,12 @@
 {
+    "id": "/",
     "name": "Hogwarts Farm Management",
     "short_name": "Hogwarts",
     "description": "Hogwarts is a piggery management system for herd records, feed and health logs, sales and a live profit view.",
     "lang": "en",
     "dir": "ltr",
-    "start_url": "/",
+    "start_url": "/auth/login",
+    "scope": "/",
     "display": "standalone",
     "background_color": "#1f3d33",
     "theme_color": "#0c211c",
