@@ -10,6 +10,16 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 #### Features
 
+- Made the webapp a PWA ([`358d7d4`](https://github.com/mbvgua/hogwarts/commit/358d7d4e2e63ebe3b5997515a04b051a19e4dad4))
+
+## [1.10.0](https://github.com/mbvgua/hogwarts/releases/tag/1.10.0)
+
+20-12-2026
+
+#### <p> </p>
+
+#### Features
+
 - **animals:** Display pig ages in weeks ([`9f8e8f6`](https://github.com/mbvgua/hogwarts/commit/9f8e8f60f401f7df024138f7ee5a4abce8f92941))
 - **ui:** Display frontend dates as dd-mm-yyyy ([`cbf453d`](https://github.com/mbvgua/hogwarts/commit/cbf453d20aadfdaf1e5eb139e1f824f5a93027d2))
 
@@ -17,10 +27,13 @@ Notable changes to Hogwarts Farm Management, straight from the Git history.
 
 #### Other Changes
 
+- **ui:** Move flash notifications to top right ([`d9e6daa`](https://github.com/mbvgua/hogwarts/commit/d9e6daa33f6fa4385ab23c1c90e1e968fbd81fa7))
 - **legal:** Update changelog page styling ([`eed9077`](https://github.com/mbvgua/hogwarts/commit/eed90770dc772813decc2b165ffafa4213f50bbc))
 - Revert "chore(branding): rename project from hogwarts to sowcrates" ([`97d12ee`](https://github.com/mbvgua/hogwarts/commit/97d12eec2be2045ce69a7f88e6ae2eb3560d145e))
 - **branding:** Rename project from hogwarts to sowcrates ([`4b7a22d`](https://github.com/mbvgua/hogwarts/commit/4b7a22d294e56df6f327e43e2035a133c2eb99a5))
 - **suite:** Rewrite pytest suite for the async app \[AI-assisted\] ([`e29e110`](https://github.com/mbvgua/hogwarts/commit/e29e1108673eabf751561dc10425f810abf915b9))
+
+<i>Full changelog: [1.8.0...1.10.0](https://github.com/mbvgua/hogwarts/compare/1.8.0...1.10.0)</i>
 
 ## [1.8.0](https://github.com/mbvgua/hogwarts/releases/tag/1.8.0)
 
